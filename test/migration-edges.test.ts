@@ -1,15 +1,115 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
+import { lockMigration } from '../src/core/recovery.js';
 import { addWorktree } from './checkout-name-helpers.js';
 import { readJson, repoPath, runCli } from './helpers.js';
-import { legacyInstall, migrate, newTask, oldTask, snapshot, task, text } from './hewpin-migrate-fixtures.js';
-import { checkouts, inject, recoveryCopies, settings } from './hewpin-migrate-runs.js';
+import {
+  config,
+  legacyInstall,
+  migrate,
+  newTask,
+  oldTask,
+  snapshot,
+  snapshotWithRecovery,
+  task,
+  text,
+} from './hewpin-migrate-fixtures.js';
+import { checkouts, faultEnv, inject, recoveryCopies, settings } from './hewpin-migrate-runs.js';
+import { git, makeBareRepo } from './hooks/helpers.js';
 import { write } from './hooks/pause-change-fixtures.js';
 import { hp, savingTask } from './hooks/hp-save-helpers.js';
 import { lockedTask } from './hooks/pause-fixtures.js';
+
+function bareCheckouts(storage: string) {
+  const seed = makeBareRepo();
+  const bare = join(seed, storage);
+  git(seed, ['clone', '--bare', seed, bare]);
+  const first = addWorktree(bare, 'first', 'first');
+  const second = addWorktree(bare, 'second', 'second');
+  return { bare, first, second };
+}
+
+it.each(['storage.git', 'storage/.git'])('keeps install choices per checkout of %s', (storage) => {
+  const { bare, first, second } = bareCheckouts(storage);
+  const profiles = [
+    [first, 'deep'],
+    [second, 'lean'],
+  ] as const;
+  for (const [repo, profile] of profiles) {
+    const init = runCli(repo, ['init', '--profile', profile]);
+    expect(init.exitCode, init.stderr).toBe(0);
+  }
+  for (const [repo, profile] of profiles) {
+    const update = runCli(repo, ['update']);
+    expect(update.exitCode, update.stderr).toBe(0);
+    expect(readJson(join(repo, '.hewpin/manifest.json')).options.profile).toBe(profile);
+    expect(existsSync(join(repo, '.hewpin/config.json'))).toBe(true);
+  }
+  expect(existsSync(join(bare, '.hewpin'))).toBe(false);
+});
+
+it('explains how to recover shared records beside bare .git storage without treating its parent as a checkout', () => {
+  const { bare, first, second } = bareCheckouts('storage/.git');
+  const { home } = legacyInstall('repo', first);
+  const shared = join(dirname(bare), '.loopwright');
+  const local = join(first, '.loopwright');
+  renameSync(local, shared);
+  write(first, oldTask, text);
+  const roots = [first, second, shared, bare];
+  const before = snapshot(...roots);
+  for (const command of ['init', 'update', 'migrate']) {
+    const result = runCli(second, [command], { home, input: 'y\n' });
+    expect(result.exitCode).toBe(1);
+    for (const part of [shared, 'config.json', 'manifest.json', 'matching', 'hewpin migrate --dry-run'])
+      expect(result.stderr).toContain(part);
+  }
+  expect(snapshot(...roots)).toEqual(before);
+  for (const repo of [first, second]) cpSync(join(shared, 'config.json'), join(repo, '.loopwright/config.json'));
+  cpSync(join(shared, 'manifest.json'), join(local, 'manifest.json'));
+  renameSync(shared, join(home, 'saved-records'));
+  const preview = migrate(second, home, '--dry-run');
+  expect(preview.split(/\r?\n/)).not.toContain(`  ${dirname(bare)}`);
+  migrate(second, home);
+  for (const repo of [first, second]) expect(readJson(join(repo, '.hewpin/config.json'))).toEqual(config);
+  expect(readFileSync(join(first, newTask), 'utf8')).toBe(text);
+  expect(existsSync(join(second, '.hewpin/manifest.json'))).toBe(false);
+});
+
+it('shares the migration lock but not settings across checkouts of a bare repository', () => {
+  const { bare, first, second } = bareCheckouts('storage.git');
+  const { home } = legacyInstall('repo', first);
+  for (const dir of ['.agents', '.claude', '.codex', '.pi', '.loopwright'])
+    cpSync(join(first, dir), join(second, dir), { recursive: true, verbatimSymlinks: true });
+  const models = [
+    [first, 'first-model'],
+    [second, 'second-model'],
+  ] as const;
+  for (const [repo, model] of models) {
+    write(repo, '.loopwright/config.json', JSON.stringify({ models: { claude: { reviewer: model } } }));
+    write(repo, oldTask, model);
+  }
+  const release = lockMigration(join(bare, 'hewpin-migration'));
+  try {
+    for (const repo of [first, second]) {
+      const blocked = runCli(repo, ['migrate', '--dry-run'], { home });
+      expect(blocked.exitCode).toBe(1);
+      expect(blocked.stderr).toContain('Another migration');
+    }
+  } finally {
+    release();
+  }
+  const preview = migrate(second, home, '--dry-run');
+  expect(preview.split(/\r?\n/)).not.toContain(`  ${bare}`);
+  migrate(second, home);
+  for (const [repo, model] of models) {
+    expect(readFileSync(join(repo, newTask), 'utf8')).toBe(model);
+    expect(readJson(join(repo, '.hewpin/config.json')).models.claude.reviewer).toBe(model);
+    expect(readFileSync(join(repo, '.claude/agents/hewpin-reviewer.md'), 'utf8')).toContain(`model: ${model}`);
+  }
+});
 
 it('keeps a legacy hand fix waiting for Review and names the new skill in the next session', () => {
   const { repo } = savingTask();
@@ -82,14 +182,44 @@ it('keeps global model settings and personal hook options across migration and t
   expect(readJson(settings).hooks.Stop[1].hooks[0].timeout).toBe(20);
 });
 
+it.each(['init', 'migrate'])('keeps similarly named personal hooks and marker comments during %s', (command) => {
+  const { repo, home } = legacyInstall(command === 'init' ? 'global' : 'repo');
+  const claude = command === 'init' ? { hooks: { Stop: [] } } : readJson(join(repo, settings));
+  const personal = {
+    hooks: [{ type: 'command', command: 'node my.loopwright/hooks/check.js && node myhewpin/hooks/check.js' }],
+  };
+  claude.hooks.Stop.push(personal);
+  write(repo, settings, JSON.stringify(claude));
+  const file = '.codex/config.toml';
+  const comments = '# BEGIN loopwright-helper\n# END hewpin-helper\n';
+  write(repo, file, comments + (command === 'init' ? '' : readFileSync(join(repo, file), 'utf8')));
+  const result = runCli(repo, [command], { home, input: 'y\n' });
+  expect(result.exitCode, result.stderr).toBe(0);
+  expect(readJson(join(repo, settings)).hooks.Stop).toContainEqual(personal);
+  expect(readFileSync(join(repo, file), 'utf8')).toContain(comments);
+});
+
+it.each([
+  [settings, 'node .agents/loopwright/hooks/check.js'],
+  ['.codex/config.toml', '# END loopwright\r\n'],
+])('detects legacy wiring alone in %s', (file, value) => {
+  const repo = makeBareRepo();
+  write(repo, file, file === settings ? JSON.stringify({ command: value }) : value);
+  const result = runCli(repo, ['init']);
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr).toContain('hewpin migrate');
+});
+
 it('does not claim a directory with only unrelated files as task data', () => {
   const { repo, home } = legacyInstall('global');
   write(repo, '.loopwright/personal.txt', 'mine');
-  const before = snapshot(repo);
+  const before = snapshotWithRecovery(repo);
   const result = runCli(repo, ['migrate'], { home, input: 'y\n' });
   expect(result.exitCode).toBe(1);
   expect(result.stderr).toContain('Uncertain ownership');
-  expect(snapshot(repo)).toEqual(before);
+  expect(result.stderr).toContain('Move unrelated files aside');
+  expect(result.stderr).toContain('hewpin migrate --dry-run');
+  expect(snapshotWithRecovery(repo)).toEqual(before);
 });
 
 it.each(['unknown file', 'edited wiring', 'missing manifest', 'occupied extension folder'])(
@@ -101,11 +231,16 @@ it.each(['unknown file', 'edited wiring', 'missing manifest', 'occupied extensio
       write(repo, '.codex/config.toml', '# BEGIN loopwright\nmodel = "mine"\n# END loopwright\n');
     if (reason === 'missing manifest') unlinkSync(join(repo, '.loopwright/manifest.json'));
     if (reason === 'occupied extension folder') write(repo, '.pi/extensions/hewpin/personal.js', 'mine');
-    const before = snapshot(repo);
+    const before = snapshotWithRecovery(repo);
     const result = runCli(repo, ['migrate'], { home, input: 'y\n' });
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toMatch(/ownership|edited|conflict/i);
-    expect(snapshot(repo)).toEqual(before);
+    if (reason === 'missing manifest' || reason === 'unknown file') {
+      for (const part of ['matching manifest', 'backup', 'hewpin migrate --dry-run', 'Move unrelated files aside'])
+        expect(result.stderr).toContain(part);
+      if (reason === 'missing manifest') expect(result.stderr).toContain(join(repo, '.loopwright/manifest.json'));
+    }
+    expect(snapshotWithRecovery(repo)).toEqual(before);
   },
 );
 
@@ -216,9 +351,61 @@ it('preflights the linked filesystem again before restoring any originals', () =
   run.retry();
 });
 
-function moveCompetingSaveAside(file: string) {
+it.each([
+  ['migration', 'rename'],
+  ['migration', 'link'],
+  ['rollback', 'rename'],
+  ['rollback', 'link'],
+] as const)('recovers a competing save interrupted during %s (%s)', (phase, action) => {
   const run = checkouts();
   const { repo, home } = run;
+  const path = join(repo, settings);
+  const contents = 'Competing settings save\n';
+  const save = { action: 'save', path, contents } as const;
+  const env = phase === 'migration' ? faultEnv(save) : faultEnv({ action: 'fail', path }, save);
+  const displaced = phase === 'migration' ? '.old' : '.undo';
+  const result = runCli(repo, ['migrate'], {
+    home,
+    input: 'y\n',
+    env: {
+      ...env,
+      NODE_OPTIONS: `${env.NODE_OPTIONS} --import=${pathToFileURL(repoPath('test/fixtures/migration-displaced.mjs')).href}`,
+      LIVE: path,
+      DISPLACED: displaced,
+      STOP: action,
+    },
+  });
+  expect(result.exitCode, result.stderr).toBe(83);
+  expect(existsSync(path)).toBe(action === 'link');
+  const before = snapshotWithRecovery(repo);
+  const preview = migrate(repo, home, '--dry-run');
+  expect(preview).toContain(displaced);
+  expect(preview).toContain(path);
+  expect(snapshotWithRecovery(repo)).toEqual(before);
+  const aside = setAside(run, path, contents);
+  expect(recoveryCopies(run)(Buffer.from(contents)).filter((copy) => copy !== aside)).not.toHaveLength(0);
+  run.retry();
+});
+
+function setAside(
+  { repo, home }: ReturnType<typeof checkouts>,
+  path: string,
+  contents: string,
+  name = 'inspect-later',
+) {
+  const conflict = runCli(repo, ['migrate'], { home, input: 'y\n' });
+  expect(conflict.exitCode).toBe(1);
+  expect(conflict.stderr).toContain('Move competing saves aside');
+  expect(readFileSync(path, 'utf8')).toBe(contents);
+  expect(statSync(path).nlink).toBe(1);
+  const aside = join(repo, name);
+  renameSync(path, aside);
+  return aside;
+}
+
+function moveCompetingSaveAside(file: string) {
+  const run = checkouts();
+  const { repo } = run;
   const path = join(repo, file);
   const contents = 'My edit during migration\n';
   const result = inject(run, { action: 'save', path, contents });
@@ -226,10 +413,7 @@ function moveCompetingSaveAside(file: string) {
   expect(result.stderr).toContain('A competing save was put back');
   expect(readFileSync(path, 'utf8')).toBe(contents);
   write(repo, file, 'Later edit\n');
-  const conflict = runCli(repo, ['migrate'], { home, input: 'y\n' });
-  expect(conflict.stderr).toContain('Move competing saves aside');
-  const aside = join(repo, 'inspect-later');
-  renameSync(path, aside);
+  const aside = setAside(run, path, 'Later edit\n');
   return { run, path, aside, contents };
 }
 
@@ -241,13 +425,10 @@ it('restores the task from the backup and keeps both editor saves after the user
 });
 
 it('refuses an identical settings save but recognizes its own interrupted restore from the backup', () => {
-  const { run, path, aside } = moveCompetingSaveAside(settings);
+  const { run, path } = moveCompetingSaveAside(settings);
   const matching = run.saved.get(path)!.toString();
   expect(inject(run, { action: 'save', path, contents: matching }).exitCode).not.toBe(0);
-  expect(readFileSync(path, 'utf8')).toBe(matching);
-  const conflict = runCli(run.repo, ['migrate'], { home: run.home, input: 'y\n' });
-  expect(conflict.stderr).toContain('Move competing saves aside');
-  renameSync(path, `${aside}-matching`);
+  setAside(run, path, matching, 'inspect-matching');
   expect(inject(run, { action: 'kill', path }).exitCode).not.toBe(0);
   run.retry();
 });
@@ -268,10 +449,10 @@ it.each(['an edited file', 'an unrelated path in the journal', 'a matching file 
       },
     });
     expect(result.exitCode).toBe(83);
-    const before = snapshot(repo);
+    const before = snapshotWithRecovery(repo, linked);
     for (const extra of [[], ['--dry-run']]) {
       expect(runCli(repo, ['migrate', ...extra], { home, input: 'n\n' }).stdout).toContain('Interrupted');
-      expect(snapshot(repo)).toEqual(before);
+      expect(snapshotWithRecovery(repo, linked)).toEqual(before);
     }
     if (problem === 'an edited file') write(repo, '.claude/settings.json', '{"model":"personal"}');
     else if (problem === 'a matching file in an untouched worktree') write(linked, newTask, text);
@@ -281,12 +462,12 @@ it.each(['an edited file', 'an unrelated path in the journal', 'a matching file 
       journal[0].after.push({ path: join(repo, 'private.txt'), hash: null });
       write(repo, path, JSON.stringify(journal));
     }
-    const edited = snapshot(repo, linked);
+    const edited = snapshotWithRecovery(repo, linked);
     const retry = runCli(repo, ['migrate'], { home, input: 'y\n' });
     expect(retry.stderr).toContain(
       problem === 'an unrelated path in the journal' ? 'Unsafe recovery path' : 'Changed after interruption',
     );
-    expect(snapshot(repo, linked)).toEqual(edited);
+    expect(snapshotWithRecovery(repo, linked)).toEqual(edited);
     expect(existsSync(join(repo, '.git/hewpin-migration/journal.json'))).toBe(true);
   },
 );

@@ -1,5 +1,5 @@
 import { accessSync, constants, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { git } from '../../content/hooks/lib.mjs';
 import type { CommandOptions } from './options.js';
 import { resolveTargets, type Targets } from './targets.js';
@@ -13,11 +13,28 @@ export function migrationScope(opts: CommandOptions, current: Targets) {
   const common = commonDir(current.root);
   // -z keeps tabs, line breaks and non-ASCII names literal, including missing worktrees.
   const list = git(current.root, ['worktree', 'list', '--porcelain', '-z']);
-  const targets = list
+  const pending = join(common, 'hewpin-migration');
+  const records = list
     .split('\0\0')
     .filter(Boolean)
-    .map((record, _, records) => {
-      const root = resolve(record.split('\0')[0]!.slice('worktree '.length));
+    .map((record) => record.split('\0'));
+  if (
+    basename(common) === '.git' &&
+    records.some((fields) => fields.includes('bare')) &&
+    !lstatSync(pending, { throwIfNoEntry: false })
+  ) {
+    // Older installs treated the bare directory's parent as the main checkout.
+    const folder = basename(legacyPath(current, current.stateDir!));
+    const shared = join(dirname(common), folder);
+    if (['config.json', 'manifest.json'].some((name) => inspect(dirname(common), join(shared, name))))
+      throw new Error(
+        `Check legacy records beside bare Git storage at ${shared}. Back them up. Without overwriting files, copy config.json if present to ${folder} in each worktree and copy manifest.json only to worktrees with the matching installation. Move verified shared records aside and retry \`hewpin migrate --dry-run\`. Stop if ownership is uncertain.`,
+      );
+  }
+  const targets = records
+    .filter((fields) => !fields.includes('bare'))
+    .map(([worktree], _, records) => {
+      const root = resolve(worktree!.slice('worktree '.length));
       // A submodule or separate git directory can be listed by its storage path instead of its checkout.
       if (records.length === 1 && root === common) return current;
       if (!lstatSync(root, { throwIfNoEntry: false })?.isDirectory())
@@ -29,12 +46,14 @@ export function migrationScope(opts: CommandOptions, current: Targets) {
       return t;
     });
   if (!targets.includes(current)) throw new Error(`Missing worktree: ${current.root}`);
-  return { targets, pending: join(common, 'hewpin-migration') };
+  return { targets, pending };
 }
+
+const directoryPrefix = (root: string) => (root.endsWith(sep) ? root : root + sep);
 
 /** Never follow a link, including a dangling one or a junction in a parent folder. */
 export function inspect(root: string, path: string, maxLinks = 1) {
-  if (!path.startsWith(root.endsWith(sep) ? root : root + sep) || path === root || resolve(path) !== path)
+  if (!path.startsWith(directoryPrefix(root)) || path === root || resolve(path) !== path)
     throw new Error(`Unsafe path: ${path}`);
   let at = root;
   for (const part of relative(root, path).split(sep)) {
@@ -48,10 +67,25 @@ export function inspect(root: string, path: string, maxLinks = 1) {
   }
 }
 
+// Only the user-selected ~/.pi may be a link. Keep manifest keys under HOME and check every descendant.
+export function inspectInstallFile(t: Targets, file: string) {
+  const pi = join(t.root, '.pi');
+  if (t.mode === 'global' && file.startsWith(pi + sep) && lstatSync(pi, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    const root = realpathSync.native(pi);
+    if (!lstatSync(root).isDirectory()) throw new Error(`Unsafe link or file: ${pi}`);
+    return inspect(root, directoryPrefix(root) + file.slice(pi.length + 1));
+  }
+  return inspect(t.root, file);
+}
+
 export function skillAndAgentDirs(t: Targets) {
   const dirs = [t.skillsDir, t.claudeAgentsDir, t.codexAgentsDir, t.piAgentsDir];
   if (t.mode === 'global') dirs.push(t.claudeSkillsDir);
   return dirs;
+}
+
+export function hasWiring(text: string, name: 'loopwright' | 'hewpin' = 'loopwright') {
+  return new RegExp(String.raw`(?:^|[/\\\s"'])${name}/hooks/|^# (?:BEGIN|END) ${name}[ \t]*$`, 'm').test(text);
 }
 
 export function legacyEntries(t: Targets, strict: boolean) {
@@ -65,8 +99,7 @@ export function legacyEntries(t: Targets, strict: boolean) {
     for (const name of readdirSync(dir)) if (name.startsWith('loopwright-')) entries.push(join(dir, name));
   }
   for (const file of [t.claudeSettingsPath, t.codexConfigPath]) {
-    if (stat(file)?.isFile() && /loopwright\/hooks\/|^# (?:BEGIN|END) loopwright/m.test(readFileSync(file, 'utf8')))
-      entries.push(file);
+    if (stat(file)?.isFile() && hasWiring(readFileSync(file, 'utf8'))) entries.push(file);
   }
   return entries;
 }

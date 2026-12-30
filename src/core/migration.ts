@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   accessSync,
   chmodSync,
@@ -63,6 +64,7 @@ export interface Step {
   before?: Version;
   after?: Version;
   restoreBytes?: Buffer;
+  competing?: { file: string; entry: Entry };
 }
 
 const restoreDir = (base: string, id: string) => `${base}.restore-${id}`;
@@ -81,7 +83,7 @@ export function matches(step: Step, entry?: Entry, expected?: Version) {
 export function current({ root, path, base }: Step) {
   const entry = readEntry(root, path, 2);
   if (entry?.bytes && lstatSync(path).nlink === 2) {
-    const alias = [`${base}.new`, `${base}.old`, join(restoreDir(base, entry.id!), 'file')].find(
+    const alias = [`${base}.new`, `${base}.old`, `${base}.undo`, join(restoreDir(base, entry.id!), 'file')].find(
       (file) => inspect(dirname(base), file, 2)?.isFile() && identity(file) === entry.id,
     );
     if (!alias) throw new Error(`Conflict: unknown hard link at ${path}`);
@@ -121,13 +123,18 @@ function displace(step: Step, expected: Version, destination: string) {
   if (lstatSync(destination, { throwIfNoEntry: false })) throw new Error(`Conflict at ${destination}`);
   // The name can change after the check. Inspect what actually moved, not another read of the live path.
   renameSync(path, destination);
-  if (!matches(step, readEntry(dirname(base), destination), expected)) {
-    linkSync(destination, path);
-    const saved = `${destination}.conflict`;
-    copyFileSync(destination, saved, constants.COPYFILE_EXCL);
-    unlinkSync(destination);
-    throw new Error(`Conflict at ${path}. A competing save was put back and copied to ${saved}.`);
-  }
+  if (!matches(step, readEntry(dirname(base), destination), expected)) putBack(step, destination);
+}
+
+export function putBack(step: Step, file: string): never {
+  const { path } = step;
+  if (current(step).alias !== file) linkSync(file, path);
+  const saved = `${file}.conflict-${randomUUID()}`;
+  copyFileSync(file, saved, constants.COPYFILE_EXCL);
+  unlinkSync(file);
+  throw new Error(
+    `Conflict at ${path}. A competing save was put back and copied to ${saved}. Move competing saves aside before retrying.`,
+  );
 }
 
 function restoreCopy(step: Step, bytes: Buffer, before: Version) {

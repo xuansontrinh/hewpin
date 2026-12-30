@@ -2,10 +2,10 @@ import { accessSync, constants, lstatSync, readlinkSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { readConfig } from '../core/config.js';
 import { listContent } from '../core/content.js';
-import { inspect, legacyEntries, legacyPath } from '../core/legacy.js';
+import { hasWiring, inspect, legacyEntries, legacyPath } from '../core/legacy.js';
 import { installedFileReader, sha256, type Manifest } from '../core/manifest.js';
 import { Migration } from '../core/migration.js';
-import { keyToAbs, manifestKey, type Targets } from '../core/targets.js';
+import { keyToAbs, manifestKey, wiringFiles, type Targets } from '../core/targets.js';
 import { sameLinkTarget } from '../utils/fs.js';
 import { migrateClaudeHooks } from './claude-settings.js';
 import { renderCodexHookBlock } from './codex-config.js';
@@ -16,7 +16,7 @@ function wiring(t: Targets, file: string, text: string) {
   const tool = file === t.claudeSettingsPath ? 'claude' : 'codex';
   const next = (s: HookSpec) => hookCommand(tool, t, s.script);
   const old = (s: HookSpec) => next(s).replace(`hewpin/hooks/${s.script}`, `loopwright/hooks/${s.script}`);
-  if (/hewpin\/hooks\/|^# (?:BEGIN|END) hewpin/m.test(text)) throw new Error(`Conflicting hook wiring in ${file}`);
+  if (hasWiring(text, 'hewpin')) throw new Error(`Conflicting hook wiring in ${file}`);
   let out: string;
   if (tool === 'claude') out = migrateClaudeHooks(text, file, old, next);
   else {
@@ -26,16 +26,22 @@ function wiring(t: Targets, file: string, text: string) {
       throw new Error(`Missing or edited loopwright block in ${file}`);
     out = text.replace(match, () => renderCodexHookBlock(hookSpecs(tool), next));
   }
-  if (/loopwright\/hooks\/|^# (?:BEGIN|END) loopwright/m.test(out))
-    throw new Error(`Unrecognized loopwright hook in ${file}`);
+  if (hasWiring(out)) throw new Error(`Unrecognized loopwright hook in ${file}`);
   return Buffer.from(out);
+}
+
+function ownershipError(t: Targets, reason: string) {
+  const command = `hewpin migrate${t.mode === 'global' ? ' --global' : ''} --dry-run`;
+  return new Error(
+    `${reason}. Back up local edits and tasks. Move unrelated files aside only if you recognize them, including the folder if it is unrelated. For an installation, restore the originals and matching manifest from backup. Never invent a manifest. Retry \`${command}\`.`,
+  );
 }
 
 function manifestAt(t: Targets, plan: Migration) {
   const file = legacyPath(t, t.manifestPath);
   const entry = plan.before.get(file);
   if (!entry) return;
-  if (!entry.bytes) throw new Error(`Expected a manifest file: ${file}`);
+  if (!entry.bytes) throw ownershipError(t, `Expected a manifest file: ${file}`);
   const m: Required<Manifest> = JSON.parse(entry.bytes.toString());
   if (
     m.version !== 1 ||
@@ -45,7 +51,7 @@ function manifestAt(t: Targets, plan: Migration) {
     typeof m.options?.hook !== 'boolean' ||
     typeof m.options.symlink !== 'boolean'
   )
-    throw new Error(`Invalid manifest: ${file}`);
+    throw ownershipError(t, `Invalid manifest: ${file}`);
   return m;
 }
 
@@ -70,10 +76,7 @@ function planInstall(t: Targets, plan: Migration, manifest: Required<Manifest>, 
     if (!allowed.has(f.path) || recorded.has(f.path)) throw new Error(`Unsafe or unknown manifest path: ${f.path}`);
     recorded.set(f.path, f.sha256);
   }
-  const settings = new Map([
-    [t.claudeSettingsPath, 'claude-hooks'],
-    [t.codexConfigPath, 'codex-block'],
-  ] as const);
+  const settings = wiringFiles(t);
   for (const c of manifest.config) {
     if (![...settings].some(([file, kind]) => c.file === key(file) && c.kind === kind))
       throw new Error(`Unsafe manifest setting: ${c.file}`);
@@ -85,17 +88,17 @@ function planInstall(t: Targets, plan: Migration, manifest: Required<Manifest>, 
     if (file === config || file === legacyPath(t, t.manifestPath)) continue;
     const kind = settings.get(file);
     if (kind) {
-      if (!manifest.config.some((c) => c.kind === kind)) throw new Error(`Uncertain ownership: ${file}`);
+      if (!manifest.config.some((c) => c.kind === kind)) throw ownershipError(t, `Uncertain ownership: ${file}`);
       plan.after.set(file, { mode: entry.mode, bytes: wiring(t, file, entry.bytes!.toString()) });
       result.config.push({ file: key(file), kind });
     } else {
       const name = key(file);
       if (entry.bytes ? !recorded.has(name) || sha256(read(name)) !== recorded.get(name) : !dirs.has(file))
-        throw new Error(`Modified file or uncertain ownership: ${file}`);
+        throw ownershipError(t, `Modified file or uncertain ownership: ${file}`);
     }
   }
   if ((manifest.options.hook || manifest.config.length) && result.config.length !== settings.size)
-    throw new Error(`Missing or edited hook settings in ${t.root}`);
+    throw ownershipError(t, `Missing or edited hook settings in ${t.root}`);
   if (t.mode === 'repo') {
     const link = t.claudeSkillsDir;
     inspect(t.root, dirname(link));
@@ -116,7 +119,6 @@ function planInstall(t: Targets, plan: Migration, manifest: Required<Manifest>, 
 export function planMigration(targets: Targets[], pending: string) {
   const plans: Migration[] = [];
   const main = targets[0]!;
-  const config = legacyPath(main, main.configPath);
   let shared: Required<Manifest> | undefined;
   for (const t of targets) {
     const entries = legacyEntries(t, true);
@@ -125,6 +127,7 @@ export function planMigration(targets: Targets[], pending: string) {
     for (const path of entries) plan.capture(path);
     const local = manifestAt(t, plan);
     if (t === main) shared = local;
+    const config = legacyPath(t.mainManifestPath ? main : t, t.configPath);
     const state = t.stateDir && legacyPath(t, t.stateDir);
     const installed =
       entries.some((file) => file !== state && file !== dirname(config)) || (t.mode === 'global' && !!local);
@@ -137,8 +140,11 @@ export function planMigration(targets: Targets[], pending: string) {
         !plan.before.has(config) &&
         !['tasks', 'state'].some((dir) => inspect(state, join(state, dir))?.isDirectory())
       )
-        throw new Error(`Uncertain ownership: no loopwright tasks or settings in ${state}`);
-      if (t !== main && (plan.before.has(join(state, 'config.json')) || plan.before.has(join(state, 'manifest.json'))))
+        throw ownershipError(t, `Uncertain ownership: no loopwright tasks or settings in ${state}`);
+      if (
+        t.mainManifestPath &&
+        (plan.before.has(join(state, 'config.json')) || plan.before.has(join(state, 'manifest.json')))
+      )
         throw new Error(`Conflicting shared settings in ${state}`);
       for (const [file, entry] of plan.before) {
         if (file !== state && !file.startsWith(state + sep)) continue;
@@ -150,18 +156,22 @@ export function planMigration(targets: Targets[], pending: string) {
         !installed &&
         (!settings?.bytes || [...plan.before.keys()].some((p) => p !== config && p !== dirname(config)))
       )
-        throw new Error(`Uncertain installation ownership in ${t.root}`);
+        throw ownershipError(t, `Uncertain installation ownership in ${t.root}`);
       if (settings) plan.create(t.configPath, settings);
     }
     if (t.stateDir && !plan.after.has(join(t.stateDir, '.gitignore')))
       plan.create(join(t.stateDir, '.gitignore'), { mode: 0o644, bytes: Buffer.from('*\n') });
     if (installed) {
-      const manifest = local ?? shared;
-      if (!manifest) throw new Error(`Cannot establish ownership without a loopwright manifest in ${t.root}`);
+      const manifest = local ?? (t.mainManifestPath ? shared : undefined);
+      if (!manifest) {
+        const path = t.mainManifestPath ? legacyPath(main, t.mainManifestPath) : legacyPath(t, t.manifestPath);
+        throw ownershipError(t, `Cannot establish ownership in ${t.root} without a loopwright manifest at ${path}`);
+      }
       planInstall(t, plan, manifest, config);
     } else if (local) {
       // Older installers recorded a linked checkout's install only in the main manifest.
-      if (!t.stateDir || targets.length === 1) throw new Error(`Uncertain installation ownership in ${t.root}`);
+      if (!targets.some((other) => other.mainManifestPath === t.manifestPath))
+        throw ownershipError(t, `Uncertain installation ownership in ${t.root}`);
       plan.create(t.manifestPath, {
         mode: 0o600,
         bytes: Buffer.from(JSON.stringify({ ...local, files: [], config: [] }, null, 2) + '\n'),

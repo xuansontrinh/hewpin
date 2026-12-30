@@ -1,8 +1,9 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { addWorktree } from './checkout-name-helpers.js';
-import { readJson } from './helpers.js';
+import { readJson, runCli } from './helpers.js';
+import { snapshot } from './hewpin-migrate-fixtures.js';
 import { commitAll } from './hooks/fingerprint-submodule-helpers.js';
 import { git, makeBareRepo } from './hooks/helpers.js';
 import { refusesWith } from './hooks/refusal-helpers.js';
@@ -24,6 +25,58 @@ function checkouts({ flags = [], committed }: { flags?: string[]; committed?: 'l
 const reviewer = (repo: string) => join(repo, '.claude/agents/hewpin-reviewer.md');
 const changeReviewer = (repo: string) =>
   writeFileSync(join(repo, '.hewpin/config.json'), '{"models":{"claude":{"reviewer":"sonnet"}}}');
+
+function expectUnsafe({ main, linked }: ReturnType<typeof checkouts>) {
+  const roots = [main.repo, dirname(linked.repo)];
+  const before = snapshot(...roots);
+  for (const command of ['init', 'update', 'uninstall']) {
+    const result = runCli(linked.repo, [command, '--force'], { home: linked.home });
+    expect(result.exitCode, result.stdout).toBe(1);
+    expect(result.stderr).toMatch(/unsafe|manifest/i);
+    expect(snapshot(...roots)).toEqual(before);
+  }
+}
+
+describe.each(['local', 'inherited'])('%s installation record in a linked worktree', (source) => {
+  it.each(['parent', 'absolute', 'personal skill', 'settings', 'hooks', 'tool', 'agent', 'stale link', 'file link'])(
+    'refuses an unsafe entry (%s) before changing either checkout',
+    (problem) => {
+      const pair = checkouts({ committed: 'lf' });
+      const { main, linked } = pair;
+      if (source === 'local') linked.run(['update']);
+      const path = source === 'local' ? join(linked.repo, '.hewpin/worktree-install.json') : pair.manifest;
+      const record = readJson(path);
+      if (problem === 'settings')
+        record.config.push({ file: join(main.repo, '.codex/config.toml'), kind: 'codex-block' });
+      else if (problem === 'hooks') record.config.push({ file: '.other/config.json', kind: 'other-hooks' });
+      else if (problem === 'file link') {
+        rmSync(linked.agentPath('tester'));
+        symlinkSync(main.agentPath('tester'), linked.agentPath('tester'), 'file');
+      } else {
+        let key = '../notes.txt';
+        if (problem === 'personal skill') key = '.agents/skills/personal/SKILL.md';
+        if (problem === 'absolute') key = join(linked.repo, key);
+        if (problem === 'tool' || problem === 'agent') {
+          const [tool, role] = problem === 'tool' ? ['github', 'reviewer'] : ['junie', 'review'];
+          record.config.push({ file: `.${tool}/config.json`, kind: `${tool}-hooks` });
+          key = `.${tool}/agents/hewpin-${role}.md`;
+        }
+        if (problem === 'stale link') {
+          const dir = '.agents/hewpin/retired';
+          symlinkSync(dirname(linked.repo), join(linked.repo, dir), 'junction');
+          key = `${dir}/notes.txt`;
+        }
+        const file = resolve(linked.repo, key);
+        mkdirSync(dirname(file), { recursive: true });
+        const entry = record.files[0];
+        writeFileSync(file, readFileSync(join(linked.repo, entry.path)));
+        record.files.push({ ...entry, path: key });
+      }
+      writeFileSync(path, JSON.stringify(record));
+      expectUnsafe(pair);
+    },
+  );
+});
 
 describe('uninstall in a linked worktree without a local install record', () => {
   it.each(['lf', 'crlf'] as const)('previews and removes only unchanged files in the %s checkout', (committed) => {
@@ -86,10 +139,13 @@ describe('uninstall in a linked worktree without a local install record', () => 
   });
 
   it('does not follow a linked folder back into the main install', () => {
-    const { main, linked } = checkouts({ committed: 'lf' });
+    const pair = checkouts({ committed: 'lf' });
+    const { main, linked } = pair;
     const claude = join(linked.repo, '.claude');
     rmSync(claude, { recursive: true });
     symlinkSync(join(main.repo, '.claude'), claude, 'junction');
+    expectUnsafe(pair);
+    rmSync(claude);
     linked.run(['uninstall']);
     expect(existsSync(linked.extension)).toBe(false);
     expect(git(main.repo, ['status', '--porcelain'])).toBe('');
@@ -104,6 +160,17 @@ describe('uninstall in a linked worktree without a local install record', () => 
     linked.run(['uninstall']);
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
   });
+});
+
+it('checks new output paths before creating state, even without a manifest', () => {
+  const { repo, home } = piTarget('repo', makeBareRepo());
+  mkdirSync(join(repo, '.claude'));
+  symlinkSync(home, join(repo, '.claude/agents'), 'junction');
+  const before = snapshot(repo, home);
+  const result = runCli(repo, ['init', '--force'], { home });
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr).toContain('Unsafe link');
+  expect(snapshot(repo, home)).toEqual(before);
 });
 
 describe('update in a new linked worktree', () => {

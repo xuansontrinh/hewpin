@@ -21,8 +21,7 @@ it('retains a recovery copy of the originals across retries and later edits to t
   }
   write(repo, newTask, 'After restarting\n');
   const settings = readFileSync(join(repo, '.claude/settings.json'), 'utf8');
-  const result = runCli(repo, ['migrate'], { home, input: 'y\n' });
-  expect(result.stdout + result.stderr).not.toMatch(/unknown command|uncaught|TypeError/i);
+  expect(migrate(repo, home)).not.toMatch(/unknown command|uncaught|TypeError/i);
   expect(readFileSync(join(repo, newTask), 'utf8')).toBe('After restarting\n');
   expect(readFileSync(join(linked, newTask))).toEqual(saved.get(join(linked, oldTask)));
   expect(readFileSync(join(repo, '.claude/settings.json'), 'utf8')).toBe(settings);

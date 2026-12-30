@@ -40,11 +40,16 @@ it('guides using state tool commands show or link the Node setup for both instal
   const setup = docSection('docs/installation.md', 'Run the state tool');
   expect(setup).toContain('worktree root');
   expect(setup).toContain('node "$HEWPIN" tasks');
-  for (const text of [setup, readRepoFile('docs/headless-launch.md')]) {
-    expect(text).toContain('HEWPIN=".agents/hewpin/hooks/hewpin.mjs"');
-    expect(text).toContain('HEWPIN="$HOME/.config/hewpin/hooks/hewpin.mjs"');
-  }
-  for (const guide of ['configuration', 'workflow', 'enforcement', 'benchmarking', 'dogfood-checklist']) {
+  expect(setup).toContain('HEWPIN=".agents/hewpin/hooks/hewpin.mjs"');
+  expect(setup).toContain('HEWPIN="$HOME/.config/hewpin/hooks/hewpin.mjs"');
+  for (const guide of [
+    'configuration',
+    'workflow',
+    'enforcement',
+    'benchmarking',
+    'dogfood-checklist',
+    'headless-launch',
+  ]) {
     expect(readRepoFile(`docs/${guide}.md`), guide).toContain('](installation.md#run-the-state-tool)');
   }
 });

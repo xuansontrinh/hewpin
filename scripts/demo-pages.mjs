@@ -8,7 +8,7 @@ if (project && !/^[\w.-]+\/[\w.-]+$/.test(project)) throw new Error('Expected ow
 const repo = `https://github.com/${project ?? 'xuansontrinh/loopwright'}`;
 const install = `${project ? repo : '../README.md'}#quick-start`;
 const folder = new URL('../demo-site/', import.meta.url);
-const html = buildPreview(loadTimeline(), { repo, install });
+const html = buildPreview(loadTimeline(), { repo, install, label: project ? 'Install Hewpin' : 'Quick start' });
 mkdirSync(folder, { recursive: true });
 writeFileSync(new URL('index.html', folder), html);
 console.log('Wrote demo-site/index.html');

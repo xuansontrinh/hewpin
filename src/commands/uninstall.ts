@@ -1,9 +1,9 @@
-import { existsSync, lstatSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { pruneEmptyDirs, pruneStops, sameLinkTarget, symlinkTarget } from '../utils/fs.js';
 import { dirname, resolve } from 'node:path';
 import type { CommandOptions } from '../core/options.js';
-import { inWorktree, keyToAbs, NotAGitRepoError, resolveTargets, type Targets } from '../core/targets.js';
-import { installedFileReader, readManifest, sha256, type Manifest } from '../core/manifest.js';
+import { keyToAbs, NotAGitRepoError, resolveTargets, wiringFiles, type Targets } from '../core/targets.js';
+import { installationRecord, installedFileReader, sha256 } from '../core/manifest.js';
 import { removeClaudeHooks, SettingsParseError } from '../install/claude-settings.js';
 import { hookCommand } from '../install/hook-wiring.js';
 import { removeCodexBlock } from '../install/codex-config.js';
@@ -23,9 +23,7 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
     throw e;
   }
   // A linked worktree can inherit committed files, but never owns the main manifest.
-  const local = existsSync(targets.manifestPath);
-  const path = local ? targets.manifestPath : targets.mainManifestPath;
-  const manifest = path && readManifest(path);
+  const { local, manifest } = installationRecord(targets);
   if (!manifest) {
     console.log('hewpin: nothing to uninstall (no manifest found)');
     return 0;
@@ -41,8 +39,7 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
   const would = dry ? 'Would remove' : 'Removed';
   const abs = (k: string): string => keyToAbs(targets, k);
   const readInstalled = installedFileReader(manifest, abs);
-  const installedFile = (file: string) =>
-    existsSync(file) && (local || (lstatSync(file).isFile() && inWorktree(targets, dirname(file))));
+  const installedFile = (file: string) => lstatSync(file, { throwIfNoEntry: false })?.isFile();
   const dirsToPrune = new Set<string>();
   let removedPi = false;
 
@@ -59,16 +56,9 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
     if (inPiExtension(targets, p)) removedPi = true;
   }
 
-  // Also check the default paths in case the manifest lost a wiring record.
+  // Check both paths even if the manifest lost a wiring record.
   let cleanedWiring = false;
-  const configs = new Map<string, Manifest['config'][number]['kind']>();
-  for (const c of manifest.config) {
-    // An earlier version's manifest can record a wiring kind this one has no cleanup for.
-    if (c.kind === 'claude-hooks' || c.kind === 'codex-block') configs.set(resolve(abs(c.file)), c.kind);
-  }
-  configs.set(resolve(targets.claudeSettingsPath), 'claude-hooks');
-  configs.set(resolve(targets.codexConfigPath), 'codex-block');
-  for (const [file, kind] of configs) {
+  for (const [file, kind] of wiringFiles(targets)) {
     if (!installedFile(file)) continue;
     const cur = readFileSync(file, 'utf-8');
     let out: string;
@@ -96,7 +86,8 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
 
   const link = targets.claudeSkillsDir;
   if (
-    (local || (dirsToPrune.size > 0 && inWorktree(targets, dirname(link)))) &&
+    targets.mode === 'repo' &&
+    (local || dirsToPrune.size > 0) &&
     lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink() &&
     sameLinkTarget(symlinkTarget(link), '../.agents/skills')
   ) {

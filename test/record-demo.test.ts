@@ -8,6 +8,6 @@ it('keeps the published transcript and chapter times in sync with the player', a
   const timeline: { scenes: Record<string, { startMs: number }> } = loadTimeline();
   const text = readRepoFile('docs/assets/demo-session.txt');
   expect(text).toBe(transcript(timeline));
-  const starts = [...text.matchAll(/^([\d.]+)s · /gm)].map((match) => Number(match[1]) * 1000);
-  expect(starts).toEqual(Object.values(timeline.scenes).map((scene) => scene.startMs));
+  const starts = [...text.matchAll(/^([\d.]+)s · /gm)].map((match) => match[1]);
+  expect(starts).toEqual(Object.values(timeline.scenes).map((scene) => (scene.startMs / 1000).toFixed(2)));
 });

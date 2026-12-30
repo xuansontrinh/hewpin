@@ -249,22 +249,38 @@ export function interrupted(pending: string, targets: Targets[], command: string
   const paths = new Set(steps.map((step) => step.path));
   for (const step of steps) {
     const { root, path, before, after, base } = step;
-    const { entry } = current(step);
+    const { entry, alias } = current(step);
+    // A stop after rename or link can strand an editor save under either private name.
+    const old = `${base}.old`;
+    const undo = `${base}.undo`;
+    const displacedAt = (file: string) => (alias === file ? entry : readEntry(dirname(base), file));
+    const saved = displacedAt(old);
+    for (const [file, displaced, expected] of [
+      [old, saved, before],
+      [undo, displacedAt(undo), after],
+    ] as const) {
+      if (!displaced || matches(step, displaced, expected)) continue;
+      if (!displaced.bytes || (entry && alias !== file))
+        throw new Error(
+          `Conflict at ${path}. Compare ${file} with the live file and originals in ${pending}. Move competing saves aside and run \`${command}\` again.`,
+        );
+      step.competing = { file, entry: displaced };
+    }
+    if (step.competing) continue;
     const original = matches(step, entry, before);
     const changed = entry && !original && !matches(step, entry, after);
     if (changed && !entry.bytes && (before?.hash === null || after?.hash === null) && !readdirSync(path).length)
       throw new Error(
         `Cannot verify ownership of this folder after interruption: ${path}. Check for files and subfolders, including hidden ones. Only if it is empty, move it aside to an unused path outside the installation and task folders. Keep the recovery copy at ${pending} and run \`${command}\` again to restore the originals.`,
       );
-    const needsCopy =
-      !changed && !original && before?.hash && !matches(step, readEntry(dirname(base), `${base}.old`), before);
+    const needsCopy = !changed && !original && before?.hash && !saved;
     if (
       changed ||
       (entry && needsCopy) ||
       (entry && !entry.bytes && !before && readdirSync(path).some((name) => !paths.has(join(path, name))))
     )
       throw new Error(
-        `Changed after interruption: ${path}. Compare with the originals in ${pending} and any displaced files at ${base}.old or ${base}.undo. Move competing saves aside before retrying.`,
+        `Changed after interruption: ${path}. Compare with the originals in ${pending} and any displaced files at ${old} or ${undo}. Move competing saves aside before retrying.`,
       );
     const plan = plans.find((plan) => plan.root === root)!;
     if (entry) plan.before.set(path, entry);

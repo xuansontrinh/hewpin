@@ -10,7 +10,7 @@ import {
   migrate,
   newTask,
   oldTask,
-  snapshot,
+  snapshotWithRecovery as snapshot,
   text,
   userHook,
   userToml,

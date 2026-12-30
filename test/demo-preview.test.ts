@@ -101,20 +101,19 @@ it('shows Hewpin and the shared multiline chat story in both previews', () => {
 });
 
 function expectStory(html: string, scenes: Scene[]) {
-  const times = new Set(html.match(/\b\d+\b/g));
-  let end = 0;
-  let from = 0;
+  const data = /\}\)\((\{.*\}),\s*[^)]*\);\s*<\/script>/.exec(html)?.[1];
+  expect(data, 'timeline passed to the preview player').toBeDefined();
+  const timeline = JSON.parse(data!);
+  expect(Object.keys(timeline.scenes)).toEqual(scenes.map(({ id }) => id));
+  let startMs = 0;
   for (const { id, caption, durationMs } of scenes) {
     expect(id.trim()).not.toBe('');
-    expect(html).toContain(id);
     expect(caption.trim()).not.toBe('');
-    const at = html.indexOf(caption, from);
-    expect(at, caption).toBeGreaterThanOrEqual(0);
-    from = at + caption.length;
     expect(durationMs).toBeGreaterThan(0);
-    end += durationMs;
-    expect(times.has(String(end)), `${id} ends at ${end} ms`).toBe(true);
+    expect(timeline.scenes[id]).toMatchObject({ id, caption, durationMs, startMs });
+    startMs += durationMs;
   }
+  expect(timeline.durationMs).toBe(startMs);
 }
 
 it('includes the six story captions in order and their chapter boundaries over a 30-second loop', () => {
@@ -130,9 +129,13 @@ it('picks up a caption change and shifts later chapters and the loop end after a
   const path = join(cwd, storyPath);
   const story: { scenes: Scene[] } = readJson(path);
   const scene = story.scenes[1];
-  scene.caption = 'A reminder from the temporary checkout';
+  scene.caption = 'A reminder: <Enter> & send';
   scene.durationMs += 731;
   writeFileSync(path, JSON.stringify(story));
 
-  for (const html of generate(cwd)) expectStory(html, story.scenes);
+  for (const html of generate(cwd)) {
+    expectStory(html, story.scenes);
+    const reminders = /<section id="stack"[^>]*>\s*<p>(.*?)<\/p>/.exec(html)?.[1];
+    expect(reminders).toMatch(/^A reminder: &lt;Enter(?:>|&gt;) &amp; send$/);
+  }
 });

@@ -12,14 +12,14 @@ Hewpin makes the Claude Code launch itself where a session runs a helper through
 
 Requirements: Claude Code installed and signed in, [Hewpin installed](installation.md) (the role files in `.claude/agents/` or `~/.claude/agents/`), an active task and Bash.
 
-1. Go to the worktree root and name the state tool once. In the descriptions, `hewpin.mjs` stands for `node "$HEWPIN"`. The locked tests and the task file are found from the root, so start every launch there. A global install keeps the state tool in your home folder; a repo-mode install keeps it in the repo, so use only the `HEWPIN` line for your install. The JSON output of each launch goes to a folder outside the working tree, so it never becomes part of the change that is reviewed and committed:
+1. Start every launch at the worktree root so Hewpin can find the task file and locked tests. Keep the JSON output outside the working tree so it stays out of the change under review:
 
    ```bash
    UP=$(git rev-parse --show-cdup) && cd -P "./$UP" && ROOT=$PWD || exit 1
-   HEWPIN="$HOME/.config/hewpin/hooks/hewpin.mjs"   # global install
-   # HEWPIN=".agents/hewpin/hooks/hewpin.mjs"       # repo-mode install: use this line instead
-   OUT=$(mktemp -d)
+   OUT=$(mktemp -d) || exit 1
    ```
+
+   In the same shell, [set `HEWPIN` for your installation](installation.md#run-the-state-tool).
 
 2. Set the stage the role works in. No role changes the stage itself, so the caller does it before the launch:
 

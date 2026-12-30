@@ -218,8 +218,11 @@ export function gitTopLevel(cwd) {
 
 export function mainWorktreeRoot(cwd) {
   const common = git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  if (basename(common) === '.git') return resolve(dirname(common));
-  return gitTopLevel(cwd);
+  const root = gitTopLevel(cwd);
+  const main = resolve(dirname(common));
+  if (basename(common) !== '.git' || root === main) return root;
+  // Bare storage can itself be named .git. Its parent isn't a checkout with shared settings.
+  return git(cwd, ['--git-dir', common, 'rev-parse', '--is-bare-repository']) === 'true' ? root : main;
 }
 
 /** This worktree's .hewpin path (tasks and state live per worktree; whether or not it exists); null outside git. */

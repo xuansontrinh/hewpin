@@ -119,14 +119,14 @@ export function summarize(messages) {
 // Saved transcripts can predate the rename. Anchoring on `node` skips text that only quotes a stage call
 // (a heredoc body, a sed script), and `$VAR` covers calls made through a shell variable like `node $L stage test`.
 const STAGE_CALL =
-  /\bnode\s+(?:"(?:[^"]*[/\\])?(?:hewpin|lw)\.mjs"|'(?:[^']*[/\\])?(?:hewpin|lw)\.mjs'|(?:\S*[/\\])?(?:hewpin|lw)\.mjs|\$\{?\w+\}?)\s+stage\s+["']?([\w-]+)/;
+  /\bnode\s+(?:"(?:[^"]*[/\\])?(?:hewpin|lw)\.mjs"|'(?:[^']*[/\\])?(?:hewpin|lw)\.mjs'|(?:\S*[/\\])?(?:hewpin|lw)\.mjs|("?)\$(?:\w+|\{\w+\})\1)\s+stage\s+["']?(?<stage>[\w-]+)/;
 
 // The last Bash call that starts a stage wins.
 function stageStarted(msg) {
   let stage = null;
   for (const t of msg.tools) {
     const hit = t.name === 'Bash' && t.command ? STAGE_CALL.exec(t.command) : null;
-    if (hit) stage = hit[1];
+    if (hit) stage = hit.groups.stage;
   }
   return stage;
 }

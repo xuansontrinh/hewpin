@@ -1,12 +1,11 @@
 import type { CommandOptions } from '../core/options.js';
 import { keyToAbs, manifestKey, NotAGitRepoError, resolveTargets, type Targets } from '../core/targets.js';
 import { readConfig } from '../core/config.js';
-import { refuseLegacy } from '../core/legacy.js';
-import { readManifest, writeManifest, type Manifest } from '../core/manifest.js';
+import { inspect, refuseLegacy } from '../core/legacy.js';
+import { installationRecord, writeManifest, type Manifest } from '../core/manifest.js';
 import { InstallWriter } from '../core/writer.js';
 import { installAll, planWiring, restartPiWarning } from '../install/install.js';
 import { planLink } from '../install/symlink.js';
-import { scaffoldHewpinDir } from '../install/hewpin-dir.js';
 import { SettingsParseError } from '../install/claude-settings.js';
 import { confirm } from '../utils/prompt.js';
 import { log } from '../utils/log.js';
@@ -45,9 +44,7 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
   try {
     targets = resolveTargets(opts);
     refuseLegacy(opts, targets);
-    prior = readManifest(targets.manifestPath);
-    // A new worktree can already contain the main checkout's committed install.
-    if (!prior && targets.mainManifestPath) prior = readManifest(targets.mainManifestPath);
+    prior = installationRecord(targets).manifest;
     if (!isInit) {
       opts = withRecordedOptions(opts, prior?.options);
       targets = resolveTargets(opts);
@@ -70,7 +67,7 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
       console.error('hewpin: aborted; nothing was written.');
       return 1;
     }
-    if (!opts.dryRun && targets.stateDir) scaffoldHewpinDir(targets.stateDir, targets.configPath);
+    inspect(targets.configRoot, targets.configPath);
     const config = readConfig(targets.configPath, opts.profile);
 
     if (targets.mode === 'global' && !opts.dryRun && !opts.force) {

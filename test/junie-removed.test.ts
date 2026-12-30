@@ -79,6 +79,18 @@ describe('update over an install that has the Junie agent files and hooks', () =
     expect(readJson(join(repo, '.hewpin/manifest.json')).options).not.toHaveProperty('experimental');
   });
 
+  it('keeps an edited agent and its ownership record across repeated declined deletions', () => {
+    const repo = olderInstall();
+    const file = join(repo, AGENTS[0]!);
+    writeFileSync(file, 'my instructions');
+    for (let i = 0; i < 2; i++) {
+      const result = runCli(repo, ['update'], { input: 'n\n' });
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(result.stdout).toContain(`${file} is no longer shipped`);
+      expect(readFileSync(file, 'utf8')).toBe('my instructions');
+    }
+  });
+
   it('prints no error or warning about Junie, junie-hooks or models.junie', () => {
     const r = runCli(olderInstall(), ['update'], { input: '' });
     expect(r.exitCode, r.stderr).toBe(0);

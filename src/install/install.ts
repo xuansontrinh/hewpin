@@ -6,6 +6,8 @@ import type { Targets } from '../core/targets.js';
 import type { HewpinConfig, Role } from '../core/config.js';
 import type { InstallWriter } from '../core/writer.js';
 import { listContent, readContent, renderTemplate } from '../core/content.js';
+import { inspectInstallFile } from '../core/legacy.js';
+import { scaffoldHewpinDir } from './hewpin-dir.js';
 import { parseAgentSource, renderClaudeAgent, renderCodexAgent, renderPiAgent } from '../generate/agents.js';
 import { hookCommand, hookSpecs } from './hook-wiring.js';
 import { mergeClaudeHooks } from './claude-settings.js';
@@ -86,8 +88,12 @@ export async function installAll(
     return existsSync(abs) || (targets.mode === 'global' && writer.isRecorded(abs));
   });
 
+  const files = renderFiles(targets, config, piFiles);
+  for (const file of files.keys()) inspectInstallFile(targets, file);
+  if (!opts.dryRun && targets.stateDir) scaffoldHewpinDir(targets.stateDir, targets.configPath);
+
   let piWritten = false;
-  for (const [abs, content] of renderFiles(targets, config, piFiles)) {
+  for (const [abs, content] of files) {
     const outcome = await writer.writeFile(abs, content);
     if (outcome === 'created' || outcome === 'updated') {
       changed = true;

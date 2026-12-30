@@ -14,9 +14,9 @@ const legacy = (text: string) =>
     .replaceAll('Hewpin', 'loopwright')
     .replaceAll('HEWPIN_', 'LOOPWRIGHT_');
 
-function entries(dir: string, visit: (path: string) => void) {
+function entries(dir: string, visit: (path: string) => void, include = (name: string) => name !== '.git') {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === '.git') continue;
+    if (!include(entry.name)) continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) entries(path, visit);
     visit(path);
@@ -71,14 +71,29 @@ export const newTask = `.hewpin/${task}`;
 export const text =
   '# Notes\n\nstatus: proposed\nstage: plan\n\n## Goal\n\nKeep `.loopwright/` and `lw.mjs` in my examples.\n';
 
+function fileState(path: string) {
+  const info = lstatSync(path);
+  const content = info.isSymbolicLink() ? readlinkSync(path) : info.isFile() ? digest(path) : 'directory';
+  return `${info.mode}:${info.mtimeMs}:${content}`;
+}
+
 export function snapshot(...roots: string[]) {
   const files: Record<string, string> = {};
-  for (const root of roots)
-    entries(root, (path) => {
-      const info = lstatSync(path);
-      const content = info.isSymbolicLink() ? readlinkSync(path) : info.isFile() ? digest(path) : 'directory';
-      files[path] = `${info.mode}:${info.mtimeMs}:${content}`;
-    });
+  for (const root of roots) entries(root, (path) => (files[path] = fileState(path)));
+  return files;
+}
+
+export function snapshotWithRecovery(...roots: string[]) {
+  const files = snapshot(...roots);
+  for (const root of roots) {
+    const common = join(root, '.git');
+    if (lstatSync(common, { throwIfNoEntry: false })?.isDirectory())
+      entries(
+        common,
+        (path) => (files[path] = fileState(path)),
+        (name) => name.startsWith('hewpin-migration'),
+      );
+  }
   return files;
 }
 

@@ -101,7 +101,7 @@ export function buildPreview(timeline = loadTimeline(), links) {
         links
           ? `<nav aria-label="Hewpin">
         <a href="${links.repo}">GitHub</a>
-        <a class="install" href="${links.install}">Install Hewpin</a>
+        <a class="install" href="${links.install}">${links.label}</a>
       </nav>`
           : `<nav aria-label="Preview size">
         <button aria-pressed="true">${icon('pc')}Desktop</button>
@@ -136,7 +136,8 @@ export function buildPreview(timeline = loadTimeline(), links) {
 `;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+const entry = process.argv[1];
+if (entry && entry !== '-' && import.meta.url === pathToFileURL(realpathSync(entry)).href) {
   const folder = new URL('../research/', import.meta.url);
   mkdirSync(folder, { recursive: true });
   writeFileSync(new URL('hewpin-demo.html', folder), buildPreview());

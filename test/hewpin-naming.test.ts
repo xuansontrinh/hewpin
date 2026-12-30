@@ -1,14 +1,16 @@
-import { existsSync, lstatSync } from 'node:fs';
+import { lstatSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename } from 'node:path';
 import { expect, it } from 'vitest';
 import { readRepoFile, repoPath } from './helpers.js';
 import { git } from './hooks/helpers.js';
 
-const files = git(repoPath('.'), ['ls-files', '-z'])
+const root = repoPath('.');
+const sources = ['test', 'content', 'src', 'scripts', 'docs', '.github', 'bench'];
+const tracked = git(root, ['ls-files', '-z']);
+const untracked = git(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...sources]);
+const files = (tracked + untracked)
   .split('\0')
-  // Follow unstaged hook renames without scanning unrelated untracked files.
-  .map((path) => (/^test\/hooks\/lw[-.]/.test(path) && !existsSync(repoPath(path)) ? path.replace('/lw', '/hp') : path))
   .filter((path) => path && lstatSync(repoPath(path), { throwIfNoEntry: false })?.isFile());
 
 const obsolete = /loopwright|\bhp\.mjs\b/i;
@@ -42,7 +44,6 @@ const savedExample = 'Keep loopwright, .loopwright/ and lw.mjs in the example.';
 const oldTool = '.agents/loopwright/hooks/lw.mjs';
 const oldSkill = 'Use loopwright and lw.mjs as literal examples.';
 const oldProgress = 'hewpin|loopwright) progress';
-const oldHooks = String.raw`loopwright\/hooks`;
 const liveWorkflow = 'https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml';
 
 // Exempt only the reviewed fragments, so a migration fixture cannot hide a stale helper or command.
@@ -53,23 +54,14 @@ const legacy: Record<string, string[]> = {
   'content/hooks/task-file.mjs': ["'loopwright:'", oldProgress],
   'src/cli.ts': ['migration from loopwright'],
   'src/commands/migrate.ts': ['loopwright data', 'loopwright tools', 'loopwright files', 'loopwright to Hewpin'],
-  'src/core/legacy.ts': [
-    "'lw.mjs'",
-    "'loopwright'",
-    "'loopwright-'",
-    oldHooks,
-    'END) loopwright',
-    'Found loopwright files',
-  ],
+  'src/core/legacy.ts': ["'lw.mjs'", "'loopwright'", "'loopwright-'", 'Found loopwright files'],
   'src/core/recovery.ts': ["'loopwright-'"],
   'src/install/claude-settings.ts': ['edited loopwright hook'],
   'src/install/migration-plan.ts': [
     'loopwright/hooks/',
-    oldHooks,
     '$1 loopwright',
     'BEGIN loopwright',
     'END loopwright',
-    'END) loopwright',
     'loopwright block',
     'loopwright hook',
     'loopwright tasks',

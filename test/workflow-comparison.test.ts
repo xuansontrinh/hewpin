@@ -58,7 +58,7 @@ it('dates the comparison and links readers to primary material for each alternat
     /^https:\/\/github\.com\/obra\/superpowers\b/i,
     /^https:\/\/(?:github\.com\/github\/spec-kit|github\.github\.io\/spec-kit)\b/i,
     /^https:\/\/(?:github\.com\/Fission-AI\/OpenSpec\b|(?:docs\.)?openspec\.dev\/)/i,
-    /^https:\/\/(?:github\.com\/(?:gsd-build|glittercowboy)\/(?:get-shit-done|gsd-2)\b|(?:docs\.)?gsd\.build\/)/i,
+    /^https:\/\/github\.com\/open-gsd\/gsd-core\/blob\/[^/]+\/(?:docs|commands)\//i,
   ])
     expect(links).toContainEqual(expect.stringMatching(source));
 });

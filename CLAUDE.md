@@ -45,7 +45,7 @@ ESLint is dropped until typescript-eslint supports TypeScript 7 (typescript-esli
   - `prompts/user-overrides.md` — how the main thread overrules a rule when the user insists (one warning, a yes, that one case); every skill points to it.
   - `prompts/reviewer.md`, `schemas/verdict.json` — reviewer procedure and verdict schema; both also serve headless cross-agent review.
 - `src/cli.ts` — `node:util` `parseArgs` dispatch to `src/commands/{init,update,migrate,uninstall}.ts`. `migrate` previews all worktrees together or the global install separately; `src/install/migration-plan.ts` checks ownership, `src/core/migration.ts` applies the move and `src/core/recovery.ts` keeps the recovery copy and lock.
-- `src/core/` — `targets.ts` (repo vs global paths; each worktree has its own `.hewpin/` for tasks and state, `config.json` and `manifest.json` live in the main checkout's), `config.ts` (`DEFAULT_CONFIG`), `manifest.ts` + `writer.ts` (hash manifest; writes idempotent, honor `dryRun`, keep user-edited files).
+- `src/core/` — `targets.ts` (repo vs global paths; each worktree keeps its own tasks and state in `.hewpin/`. See [worktree install records](docs/installation.md#worktrees) for shared settings, local manifests and bare repositories). `config.ts` (`DEFAULT_CONFIG`), `manifest.ts` + `writer.ts` (hash manifest; writes idempotent, honor `dryRun`, keep user-edited files).
 - `src/install/` — `install.ts` orchestrates; `claude-settings.ts` merges hooks into JSON; `hook-wiring.ts` lists the hooks each tool gets; `codex-config.ts` upserts the `# BEGIN/END hewpin` TOML block; `symlink.ts` handles `.claude/skills`; `hewpin-dir.ts` scaffolds `.hewpin/`.
 
 ## Topic pages

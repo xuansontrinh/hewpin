@@ -1,11 +1,10 @@
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'smol-toml';
 import { describe, expect, it, vi } from 'vitest';
 import { repoPath } from './helpers.js';
 import { blockReason, loadFixture, makeBareRepo } from './hooks/helpers.js';
-import { GOAL, LOCKED, SILENT, stubNoSession, TASK } from './hooks/session-fixtures.js';
+import { GOAL, LOCKED, node, SILENT, stubNoSession, TASK } from './hooks/session-fixtures.js';
 import { expectLockedTestBlocked, filesIn, GUARDED_ROLES, MODES, piFields, piTarget } from './pi-install-helpers.js';
 
 const helpers = { plan: 'scout', test: 'tester', build: 'implementer', review: 'reviewer' };
@@ -105,14 +104,11 @@ describe.each(MODES)('Hewpin integrations in a %s install', (mode) => {
     const stateTool = join(tools, 'hooks/hewpin.mjs');
     expect(existsSync(stateTool), stateTool).toBe(true);
     stubNoSession();
-    vi.stubEnv('HOME', home);
-    vi.stubEnv('USERPROFILE', home);
-    vi.stubEnv('CODEX_HOME', join(home, '.codex'));
-    vi.stubEnv('HEWPIN_HOOKS', undefined);
-    vi.stubEnv('HEWPIN_ROLE', undefined);
+    const isolated = { HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex'), HEWPIN_HOOKS: undefined };
+    for (const [name, value] of Object.entries(isolated)) vi.stubEnv(name, value);
     const state = (args: string[], input?: string) => {
-      const result = spawnSync(process.execPath, [stateTool, ...args], { cwd: repo, input, encoding: 'utf8' });
-      expect(result.status, result.stderr).toBe(0);
+      const result = node(stateTool, args, repo, isolated, input);
+      expect(result.code, result.stderr).toBe(0);
       return result.stdout;
     };
     state(['start', TASK], 'Widget\n');
@@ -133,13 +129,8 @@ describe.each(MODES)('Hewpin integrations in a %s install', (mode) => {
     for (const tool of ['claude', 'codex']) {
       const hook = (script: string, event: string, env: Record<string, string> = {}) => {
         const payload = loadFixture(repoPath(`test/fixtures/hooks/${tool}-${event}.json`), repo);
-        const result = spawnSync(process.execPath, [join(tools, 'hooks', `${script}.mjs`), '--tool', tool], {
-          cwd: repo,
-          input: JSON.stringify(payload),
-          encoding: 'utf8',
-          env: { ...process.env, ...env },
-        });
-        return { code: result.status, stdout: result.stdout, stderr: result.stderr };
+        const path = join(tools, 'hooks', `${script}.mjs`);
+        return node(path, ['--tool', tool], repo, { ...isolated, ...env }, JSON.stringify(payload));
       };
       const guard = (env: Record<string, string>) => hook('guard-locked-tests', 'pretooluse', env);
       const blocked = guard({ LOOPWRIGHT_HOOKS: 'off' });

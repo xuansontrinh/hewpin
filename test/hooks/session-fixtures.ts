@@ -30,7 +30,7 @@ export const LOCKED = 'test/t.test.ts';
 export const GOAL = 'Ship the widget.';
 export const SILENT = { code: 0, stdout: '', stderr: '' };
 
-function node(script: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input: string | undefined) {
+export function node(script: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input: string | undefined) {
   const r = spawnSync('node', [script, ...args], {
     cwd,
     input,

@@ -1,5 +1,4 @@
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { isSymlink } from '../utils/fs.js';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import type { CommandOptions } from './options.js';
 import { gitTopLevel, mainWorktreeRoot, WORKTREE_INSTALL } from './git.js';
 
@@ -11,6 +10,7 @@ export class NotAGitRepoError extends Error {
 }
 
 export const REPO_HOME = '.agents/hewpin';
+export const RETIRED_TOOL = 'junie';
 
 export interface Targets {
   mode: 'repo' | 'global';
@@ -30,6 +30,7 @@ export interface Targets {
   codexConfigPath: string;
   manifestPath: string;
   mainManifestPath?: string;
+  configRoot: string;
   configPath: string;
   stateDir: string | null;
 }
@@ -43,12 +44,26 @@ export function keyToAbs(targets: Targets, key: string): string {
   return isAbsolute(key) ? key : join(targets.root, key);
 }
 
-// A committed path can point into a different checkout through a symlink.
-export function inWorktree(targets: Targets, path: string): boolean {
-  const file = resolve(path);
-  if (!file.startsWith(targets.root + sep)) return false;
-  for (let p = file; p !== targets.root; p = dirname(p)) if (isSymlink(p)) return false;
-  return true;
+export function wiringFiles(t: Targets) {
+  return new Map([
+    [t.claudeSettingsPath, 'claude-hooks'],
+    [t.codexConfigPath, 'codex-block'],
+  ] as const);
+}
+
+// Stale files need not be in this release, but must still be in Hewpin's part of each tool's directory.
+export function isInstallFile(t: Targets, file: string): boolean {
+  const parts = relative(t.root, file).split(sep);
+  if (parts.slice(1).some((part) => !/^[\w-]+(?:\.[\w-]+)*$/.test(part))) return false;
+  if (file.startsWith(t.piExtensionDir + sep)) return true;
+  if (file.startsWith(t.hewpinHome + sep)) return dirname(file) !== t.hewpinHome;
+  const skills = t.mode === 'global' ? [t.skillsDir, t.claudeSkillsDir] : [t.skillsDir];
+  if (skills.some((dir) => file.startsWith(dir + sep + 'hewpin-') && dirname(file) !== dir)) return true;
+  const dir = dirname(file);
+  if (dir === t.codexAgentsDir) return /^hewpin-[\w-]+\.toml$/.test(basename(file));
+  if (dir === join(t.root, `.${RETIRED_TOOL}/agents`))
+    return /^hewpin-(scout|tester|implementer|reviewer)\.md$/.test(basename(file));
+  return (dir === t.claudeAgentsDir || dir === t.piAgentsDir) && /^hewpin-[\w-]+\.md$/.test(basename(file));
 }
 
 export function resolveTargets(opts: CommandOptions): Targets {
@@ -70,6 +85,7 @@ export function resolveTargets(opts: CommandOptions): Targets {
       claudeSettingsPath: join(h, '.claude/settings.json'),
       codexConfigPath: join(h, '.codex/config.toml'),
       manifestPath: join(hewpinHome, 'manifest.json'),
+      configRoot: h,
       configPath: join(hewpinHome, 'config.json'),
       stateDir: null,
     };
@@ -100,6 +116,7 @@ export function resolveTargets(opts: CommandOptions): Targets {
     codexConfigPath: join(root, '.codex/config.toml'),
     manifestPath: join(stateDir, linked ? WORKTREE_INSTALL : 'manifest.json'),
     mainManifestPath: linked ? join(main, '.hewpin/manifest.json') : undefined,
+    configRoot: main,
     configPath: join(main, '.hewpin/config.json'),
     stateDir,
   };

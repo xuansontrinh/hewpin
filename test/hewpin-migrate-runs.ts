@@ -98,9 +98,9 @@ export function recover(
   original: string,
   restored: (message: string) => void,
 ) {
-  const result = runCli(repo, ['migrate'], { home, input: 'y\n' });
+  const output = migrate(repo, home);
   if (existsSync(original)) {
-    restored(result.stderr);
+    restored(output);
     migrate(repo, home);
-  } else expect(result.exitCode, result.stderr).toBe(0);
+  }
 }

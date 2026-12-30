@@ -26,6 +26,8 @@ describe('usage report stage calls', () => {
       'test',
     ]);
     expect(stages(['node ${HEWPIN} stage build'])).toEqual(['build']);
+    expect(stages(['node "$HEWPIN" stage test', 'node "${HEWPIN}" stage build'])).toEqual(['test', 'build']);
+    expect(stages(["node '$HEWPIN' stage done"])).toEqual(['(before first stage)']);
   });
 
   it.each(['hewpin.mjs', 'lw.mjs'])('splits at quoted and bare paths to %s in saved transcripts', (script) => {

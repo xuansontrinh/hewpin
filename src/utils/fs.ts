@@ -54,8 +54,8 @@ export function isEmptyDir(path: string): boolean {
 export function pruneEmptyDirs(start: string, stops: Set<string>): void {
   let dir = resolve(start);
   while (!stops.has(dir)) {
+    if (!isEmptyDir(dir)) return;
     try {
-      if (readdirSync(dir).length > 0) return;
       rmdirSync(dir);
     } catch {
       return;
