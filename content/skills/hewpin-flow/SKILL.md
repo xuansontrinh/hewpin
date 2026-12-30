@@ -14,7 +14,7 @@ Before your first message to the user, read `{{HEWPIN_HOME}}/prompts/user-messag
 When the user insists on something a Hewpin rule refuses, at any point, follow `{{HEWPIN_HOME}}/prompts/user-overrides.md`.
 
 1. Run every Hewpin command from the worktree root: `cd -P "./$(git rev-parse --show-cdup)"`.
-2. `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" dir` → `<hewpin>`. `null` inside a git repo → no task has started here yet; `hewpin.mjs start` creates `.hewpin/` with the first task, so continue. Not a git repo → tell the user Hewpin must run inside a git repo, stop.
+2. `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" dir` → `<hewpin>`. If it calls for `hewpin migrate`, relay the instructions and stop. `null` inside a git repo → no task has started here yet; `hewpin.mjs start` creates `.hewpin/` with the first task, so continue. Not a git repo → tell the user Hewpin must run inside a git repo, stop.
 3. Hooks check: in a pi session, read `{{HEWPIN_HOME}}/prompts/pi-sessions.md` (the pi rules, for every step that depends on the tool) and do its check instead. Otherwise `grep -l "hewpin/hooks/" .claude/settings.json .codex/config.toml ~/.claude/settings.json ~/.codex/config.toml 2>/dev/null`. No match → warn the user once: "Hewpin hooks are not installed, so nothing stops the implementer from editing the locked tests, nothing keeps the agent from stopping with work unfinished (stop gate), and a shortened conversation loses track of the task (context restore); run `hewpin init` to install them." Continue unless the user objects. In Codex, hooks also need approval via `/hooks`.
 
 ## Resume

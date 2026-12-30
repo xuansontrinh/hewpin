@@ -12,7 +12,7 @@ export interface Manifest {
   options?: { hook: boolean; symlink: boolean; profile?: string };
 }
 
-export function sha256(text: string): string {
+export function sha256(text: string | Buffer): string {
   return createHash('sha256').update(text).digest('hex');
 }
 

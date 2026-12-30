@@ -5,6 +5,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -39,6 +40,7 @@ import {
   gitTopLevel,
   hewpinDir,
   hewpinPath,
+  lstatOrNull,
   mainHewpinPath,
   mainWorktreeRoot,
   openWait,
@@ -768,7 +770,7 @@ function headerResult(misses) {
 const PROGRESS_OPEN = '<!-- hewpin progress: written by the state tool, edits are overwritten -->';
 const PROGRESS_CLOSE = '<!-- /hewpin progress -->';
 // Markers only count at a line start, so a decision that quotes them in running text is never taken for the block.
-const PROGRESS_BLOCK = /^<!-- hewpin progress[^\r\n]*-->[\s\S]*?^<!-- \/hewpin progress -->/m;
+const PROGRESS_BLOCK = /^<!-- (hewpin|loopwright) progress[^\r\n]*-->[\s\S]*?^<!-- \/\1 progress -->/m;
 
 /**
  * The slices the last go-back recorded, which hold until a passing verdict after it and every one of them marked
@@ -1419,6 +1421,25 @@ const listWorktrees = () =>
     ([, path, rest]) => ({ path: resolve(path), branch: /^branch refs\/heads\/(.+)$/m.exec(rest)?.[1] ?? null }),
   );
 
+// Global tools can be ready before the repository's tasks and locks have moved.
+function migratedWorktrees(lookup) {
+  if (!hewpinPath(cwd)) return [];
+  const trees = listWorktrees();
+  const here = gitTopLevel(cwd);
+  const common = resolve(gitOut(['rev-parse', '--path-format=absolute', '--git-common-dir']));
+  const present = (path) => lstatSync(path, { throwIfNoEntry: false });
+  const elsewhere = lookup ? lstatOrNull : present;
+  if (
+    present(join(common, 'hewpin-migration')) ||
+    present(join(here, '.loopwright')) ||
+    trees.some(({ path }) => path !== here && elsewhere(join(path, '.loopwright')))
+  )
+    fail(
+      'hewpin: loopwright data or an unfinished migration. Close sessions, stop helpers and reviews, then run `hewpin migrate` in this repository before restarting.',
+    );
+  return trees;
+}
+
 /** A move copies; the source is kept, marked so no listing offers it again. */
 function markMoved(file, to) {
   const status = new RegExp(`^(${ICON_PREFIX})status:.*$`, 'm');
@@ -1999,6 +2020,9 @@ function usableSnapshot(dir, state) {
 
 const [cmd, ...rest] = process.argv.slice(2);
 try {
+  const lookup = ['dir', 'status', 'brief', 'tasks'].includes(cmd);
+  const create = ['start', 'continue', 'adopt', 'worktree', 'carry', 'park', 'explore'];
+  const trees = lookup || create.includes(cmd) ? migratedWorktrees(lookup) : [];
   switch (cmd) {
     case 'dir':
       refuseUnused(cmd, rest);
@@ -2809,7 +2833,6 @@ try {
       refuseUnused(cmd, rest);
       const real = (p) => realpathLoose(resolve(p));
       const here = real(gitTopLevel(cwd));
-      const trees = listWorktrees();
       const [main] = trees;
       const live = trees.filter((t) => t !== main && existsSync(t.path));
       const result = { inProgress: [], paused: [], proposed: [], olderLayout: [], worktreeGone: [], unreadable: [] };
@@ -2827,7 +2850,7 @@ try {
         const root = join(wt.path, '.hewpin');
         let names = [];
         try {
-          if (!existsSync(wt.path)) throw new Error('folder missing');
+          if (!statSync(wt.path).isDirectory()) throw new Error('folder missing');
           names = ['tasks', PAUSED_TASKS].flatMap((folder) =>
             existsSync(join(root, folder))
               ? readdirSync(join(root, folder))

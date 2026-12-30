@@ -1,7 +1,7 @@
-import { relative } from 'node:path';
 import type { CommandOptions } from '../core/options.js';
-import { keyToAbs, NotAGitRepoError, resolveTargets, type Targets } from '../core/targets.js';
+import { keyToAbs, manifestKey, NotAGitRepoError, resolveTargets, type Targets } from '../core/targets.js';
 import { readConfig } from '../core/config.js';
+import { refuseLegacy } from '../core/legacy.js';
 import { readManifest, writeManifest, type Manifest } from '../core/manifest.js';
 import { InstallWriter } from '../core/writer.js';
 import { installAll, planWiring, restartPiWarning } from '../install/install.js';
@@ -17,7 +17,7 @@ function makeWriter(targets: Targets, opts: CommandOptions, manifest: Manifest |
     dryRun: opts.dryRun,
     force: opts.force,
     confirm: (q) => confirm(q, false),
-    toKey: (abs) => (targets.mode === 'repo' ? relative(targets.root, abs).split('\\').join('/') : abs),
+    toKey: (abs) => manifestKey(targets, abs),
     toAbs: (key) => keyToAbs(targets, key),
     mode: targets.mode,
   });
@@ -44,6 +44,7 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
   let prior: Manifest | null;
   try {
     targets = resolveTargets(opts);
+    refuseLegacy(opts, targets);
     prior = readManifest(targets.manifestPath);
     // A new worktree can already contain the main checkout's committed install.
     if (!prior && targets.mainManifestPath) prior = readManifest(targets.mainManifestPath);

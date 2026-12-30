@@ -6,7 +6,6 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { TASK_FILE_ICONS, settingValue, writeFileAtomic } from './lib.mjs';
 import {
   CLOSED,
-  FOLDER_MARK,
   HEADING_LINES,
   ID_SECTIONS,
   MINOR_ANSWER,
@@ -18,6 +17,7 @@ import {
   changeLines,
   crossOutReplaced,
   entriesOf,
+  hasFolderMark,
   hasSlices,
   header,
   labelOf,
@@ -533,7 +533,7 @@ function readFiles(file) {
   const folder = folderOf(file);
   const names = existsSync(folder) ? readdirSync(folder).flatMap((name) => FILE_NAME.exec(name)?.[1] ?? []) : [];
   const files = Object.fromEntries(names.map((name) => [name, readFileSync(join(folder, `${name}.md`), 'utf8')]));
-  const hasFolder = names.length > 0 || header(main).includes(FOLDER_MARK);
+  const hasFolder = names.length > 0 || hasFolderMark(main);
   return { main, files, folder, hasFolder };
 }
 

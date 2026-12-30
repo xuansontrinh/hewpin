@@ -226,7 +226,7 @@ describe('tasks: open-task listing across worktrees', () => {
 });
 
 describe('tasks: unreadable worktrees', () => {
-  it('reports a registered worktree whose folder is missing as unreadable, and still lists the others', () => {
+  it.each(['missing', 'a file'])('reports a worktree whose folder is %s and still lists the others', (problem) => {
     const { repo, wt } = repoWithWorktree();
     const gone = addWorktree(repo, 'wt', 'vanished');
     writeTask(
@@ -235,6 +235,8 @@ describe('tasks: unreadable worktrees', () => {
       taskText({ title: 'Main open task', status: 'active', stage: 'build', worktree: repo, branch: 'main' }),
     );
     rmSync(gone, { recursive: true, force: true });
+    if (problem === 'a file') writeFileSync(gone, 'not a checkout');
+    expect(runLw(wt, ['dir']).code).toBe(0);
     const { all } = listTasks(wt);
     const hits = all.filter((n) => n.obj.worktree === gone);
     expect(hits, 'the missing worktree is not omitted').not.toHaveLength(0);

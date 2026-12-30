@@ -24,7 +24,7 @@ function parseObject(text: string, filePath?: string): JsonObject {
   return parsed;
 }
 
-function filterCommand(groups: Json[], spec: HookSpec, command: string, keepFirst: boolean) {
+function filterCommand(groups: Json[], spec: HookSpec, command: string, keepFirst: boolean, replacement?: string) {
   let found = false;
   const kept = groups.filter((group) => {
     if (!isObj(group) || group['matcher'] !== spec.matcher || !Array.isArray(group['hooks'])) return true;
@@ -33,6 +33,7 @@ function filterCommand(groups: Json[], spec: HookSpec, command: string, keepFirs
     group['hooks'] = entries.filter((hook) => {
       if (!isObj(hook) || hook['type'] !== 'command' || hook['command'] !== command) return true;
       const keep = keepFirst && !found;
+      if (replacement) hook['command'] = replacement;
       found = true;
       return keep;
     });
@@ -72,6 +73,24 @@ export function mergeClaudeHooks(
     hooks[spec.event] = kept;
   }
   return JSON.stringify({ ...settings, hooks }, null, 2) + '\n';
+}
+
+export function migrateClaudeHooks(
+  text: string,
+  file: string,
+  old: (s: HookSpec) => string,
+  next: (s: HookSpec) => string,
+) {
+  const settings = parseObject(text, file);
+  const hooks = hooksOf(settings, file);
+  for (const spec of hookSpecs('claude')) {
+    const groups = hooks?.[spec.event];
+    const result = Array.isArray(groups) && filterCommand(groups, spec, old(spec), true, next(spec));
+    if (!hooks || !result || !result.found)
+      throw new Error(`Missing or edited loopwright hook in ${file}: ${spec.script}`);
+    hooks[spec.event] = result.kept;
+  }
+  return JSON.stringify(settings, null, 2) + '\n';
 }
 
 export function removeClaudeHooks(

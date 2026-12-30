@@ -1,4 +1,4 @@
-import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isSymlink } from '../utils/fs.js';
 import type { CommandOptions } from './options.js';
 import { gitTopLevel, mainWorktreeRoot, WORKTREE_INSTALL } from './git.js';
@@ -35,6 +35,10 @@ export interface Targets {
 }
 
 /** Manifest keys are relative to the root in repo mode and absolute in global mode. */
+export function manifestKey(targets: Targets, file: string): string {
+  return targets.mode === 'repo' ? relative(targets.root, file).replaceAll(sep, '/') : file;
+}
+
 export function keyToAbs(targets: Targets, key: string): string {
   return isAbsolute(key) ? key : join(targets.root, key);
 }

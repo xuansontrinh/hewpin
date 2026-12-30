@@ -13,15 +13,15 @@ describe('installer refuses input it would ignore', () => {
     expect(readdirSync(repo)).toEqual(before);
   });
 
+  const flags = [['--profile', 'lean'], ['--no-hook'], ['--no-symlink']];
   it.each([
-    [['--profile', 'lean'], '--profile'],
-    [['--no-hook'], '--no-hook'],
-    [['--no-symlink'], '--no-symlink'],
-  ])('uninstall %j names the flag and removes nothing', (flagArgs, name) => {
+    ...flags.map((args) => ['uninstall', ...args]),
+    ...[...flags, ['--force']].map((args) => ['migrate', ...args]),
+  ])('%s %s names the flag and removes nothing', (command, name, ...values) => {
     const repo = createTempGitRepo();
     expect(runCli(repo, ['init']).exitCode).toBe(0);
     const before = readdirSync(join(repo, '.claude'), { recursive: true });
-    const r = runCli(repo, ['uninstall', ...flagArgs]);
+    const r = runCli(repo, [command, name, ...values]);
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain(name);
     expect(existsSync(join(repo, '.hewpin'))).toBe(true);

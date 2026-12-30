@@ -63,7 +63,9 @@ const REPORT_SAVED =
   "The implementer's report is saved, but Build may not have dealt with it yet: go on at step 3 of the Build skill (root cause, deviations no recorded decision or work item settles, blocked checks), then continue /hewpin-review.";
 
 /** The waits of the fix-round cap: a plain `resume` loses the answer, because a new session then goes on with Build. */
-export const CAP_WAITS = ['the fix-round cap is reached', 'the hand fix, then /hewpin-review again'];
+const handFix = 'the hand fix, then /hewpin-review again';
+const legacyHandFix = 'the hand fix, then /loopwright-review again';
+export const CAP_WAITS = ['the fix-round cap is reached', handFix, legacyHandFix];
 
 /** Interruptions whose yes the next session still acts on, before `resume` ends them. */
 const YES_GIVEN = {
@@ -166,7 +168,9 @@ function opening(role, task, state, slice, next, fileGone, answers) {
     const then = CAP_WAITS.includes(wait)
       ? 'follow Setup of the Review skill, which says what ends this wait, and run no hewpin.mjs resume before that'
       : 'run hewpin.mjs resume';
-    lines.push(`Waiting on the user: ${wait} — do not proceed until they answer; then ${then}.`);
+    lines.push(
+      `Waiting on the user: ${wait === legacyHandFix ? handFix : wait} — do not proceed until they answer; then ${then}.`,
+    );
   } else if (!fileGone) lines.push(...nextLines(state, next, !!wait && !yesGiven(open), others));
   const approved = (state.lockedTests ?? []).filter((l) => l.approved).map((l) => l.path);
   if (approved.length && !fileGone)
