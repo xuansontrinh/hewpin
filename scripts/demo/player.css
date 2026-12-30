@@ -1,0 +1,232 @@
+:root {
+  color-scheme: dark;
+  font:
+    16px/1.35 system-ui,
+    sans-serif;
+  --graphite: #191918;
+  --cream: #f7f4ed;
+  --accent: #f56b32;
+  --mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  background: var(--graphite);
+  color: var(--cream);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vw, 36px) 12px;
+}
+main {
+  width: min(100%, 1040px);
+  min-width: 0;
+  container-type: inline-size;
+}
+main.small {
+  max-width: 390px;
+}
+[hidden] {
+  display: none !important;
+}
+svg {
+  height: 1.2em;
+  width: 1.2em;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+header,
+nav,
+.brand,
+.transport,
+.row,
+footer {
+  display: flex;
+  align-items: center;
+}
+header,
+footer {
+  justify-content: space-between;
+  gap: 12px;
+}
+header {
+  margin-bottom: 18px;
+}
+.brand {
+  font-size: 21px;
+  font-family: system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  gap: 9px;
+}
+.brand .mark {
+  width: 1.75em;
+}
+header nav {
+  gap: 8px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button,
+kbd {
+  --edge: #41403b;
+  --cap: #2b2a27;
+  --press: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  border: 1px solid #514f48;
+  border-radius: 10px;
+  background-color: var(--cap);
+  box-shadow:
+    inset 0 1px var(--shine, #ffffff26),
+    0 calc(var(--depth) * (1 - var(--press))) var(--edge);
+  translate: 0 calc(var(--depth) * var(--press));
+}
+button {
+  --depth: 4px;
+  font-size: 14px;
+  font-weight: 650;
+  min-height: 42px;
+  padding: 8px 14px;
+}
+button:hover {
+  filter: brightness(1.2);
+}
+button[aria-pressed='true'] {
+  --cap: #41291e;
+  --edge: #8e3b17;
+  --shine: #ffc39e;
+  border-color: var(--accent);
+}
+button:active {
+  filter: brightness(0.88);
+}
+main:not(.reduced) button {
+  transition:
+    translate 75ms,
+    box-shadow 75ms;
+}
+main:not(.reduced) button:active {
+  --press: 1;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+kbd {
+  --depth: 0.16em;
+  --cap: var(--cream);
+  --edge: #66544a;
+  border-radius: 0.48em;
+  border-color: #85746b;
+  padding: 0.37em 0.75em 0.4em;
+  font: 650 0.87em var(--mono);
+  letter-spacing: -0.04em;
+  background-color: color-mix(in srgb, var(--cap), var(--accent) calc(100% * var(--press)));
+}
+.reduced kbd {
+  translate: none;
+  box-shadow: 0 var(--depth) var(--edge);
+}
+header button {
+  min-height: 36px;
+  font-size: 13px;
+}
+.transport {
+  gap: 10px;
+  margin: 15px 0;
+}
+.transport button {
+  flex: none;
+  width: 46px;
+  height: 42px;
+  padding: 0;
+  font-size: 18px;
+}
+#play {
+  --cap: var(--accent);
+  --edge: #9c3910;
+  color: var(--graphite);
+  border-color: var(--accent);
+}
+#seek {
+  min-width: 0;
+  flex: 1;
+  margin: 0 6px;
+  height: 38px;
+  appearance: none;
+  background: linear-gradient(to right, var(--accent) var(--progress, 0%), #494740 var(--progress, 0%)) center / 100%
+    5px no-repeat;
+}
+#seek::-moz-range-thumb {
+  background: var(--cream);
+  border: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+#seek::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--cream);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.time {
+  font: 14px var(--mono);
+  color: #c3bfb6;
+  white-space: nowrap;
+}
+output {
+  color: var(--cream);
+}
+#chapters {
+  gap: 12px 9px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+#chapters button {
+  padding: 8px 6px;
+  white-space: nowrap;
+  gap: 0.65em;
+}
+#chapters button[aria-pressed='true'] {
+  background: var(--cap) linear-gradient(var(--accent), var(--accent)) bottom left / var(--played, 0%) 3px no-repeat;
+}
+#chapters span {
+  font: 12px var(--mono);
+  color: #c7c3b9;
+}
+#chapters button[aria-pressed='true'] span {
+  color: #ffa87b;
+}
+#motion {
+  font-size: 13px;
+  min-height: 32px;
+  padding: 4px 10px;
+}
+footer {
+  margin-top: 22px;
+  border-top: 1px solid #403d37;
+  padding-top: 14px;
+  color: #c3bfb6;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+footer b {
+  color: #e6e2d9;
+  font-weight: 550;
+}
