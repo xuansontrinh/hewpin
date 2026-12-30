@@ -9,10 +9,10 @@ const launch = /^### implementer$[\s\S]*?```bash\n([\s\S]*?)```/m.exec(readRepoF
 
 function expectNoLaunch(flags: string[], lockedTests: unknown, setup = '') {
   const dir = mkdtempSync(join(tmpdir(), 'lw-launch-'));
-  const lw = join(dir, 'lw.mjs');
+  const lw = join(dir, 'hewpin.mjs');
   writeFileSync(lw, `console.log(${JSON.stringify(JSON.stringify({ lockedTests }))});\n`);
   const run = spawnSync('bash', [...flags, '-c', `claude() { :; }\n${setup}\n${launch}`], {
-    env: { ...process.env, ROOT: dir, LW: lw, OUT: dir, PROMPT: 'Task file: task.md' },
+    env: { ...process.env, ROOT: dir, HEWPIN: lw, OUT: dir, PROMPT: 'Task file: task.md' },
   });
   expect(run.status).not.toBe(0);
   // The launch redirects into run.json, so the file exists once claude is started.

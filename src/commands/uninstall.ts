@@ -2,9 +2,10 @@ import { existsSync, lstatSync, readFileSync, rmSync, unlinkSync, writeFileSync 
 import { pruneEmptyDirs, pruneStops, sameLinkTarget, symlinkTarget } from '../utils/fs.js';
 import { dirname, resolve } from 'node:path';
 import type { CommandOptions } from '../core/options.js';
-import { keyToAbs, NotAGitRepoError, resolveTargets, type Targets } from '../core/targets.js';
-import { readManifest, sha256, type Manifest } from '../core/manifest.js';
+import { inWorktree, keyToAbs, NotAGitRepoError, resolveTargets, type Targets } from '../core/targets.js';
+import { installedFileReader, readManifest, sha256, type Manifest } from '../core/manifest.js';
 import { removeClaudeHooks, SettingsParseError } from '../install/claude-settings.js';
+import { hookCommand } from '../install/hook-wiring.js';
 import { removeCodexBlock } from '../install/codex-config.js';
 import { inPiExtension, restartPiWarning } from '../install/install.js';
 import { confirm } from '../utils/prompt.js';
@@ -16,18 +17,21 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
     targets = resolveTargets(opts);
   } catch (e) {
     if (e instanceof NotAGitRepoError) {
-      console.error('loopwright: not a git repository (run inside a repo, or use --global)');
+      console.error('hewpin: not a git repository (run inside a repo, or use --global)');
       return 1;
     }
     throw e;
   }
-  const manifest = readManifest(targets.manifestPath);
+  // A linked worktree can inherit committed files, but never owns the main manifest.
+  const local = existsSync(targets.manifestPath);
+  const path = local ? targets.manifestPath : targets.mainManifestPath;
+  const manifest = path && readManifest(path);
   if (!manifest) {
-    console.log('loopwright: nothing to uninstall (no manifest found)');
+    console.log('hewpin: nothing to uninstall (no manifest found)');
     return 0;
   }
   if (targets.mode === 'global' && !opts.dryRun && !opts.force) {
-    if (!(await confirm('Remove loopwright from your user configuration?', false))) {
+    if (!(await confirm('Remove Hewpin from your user configuration?', false))) {
       log.dim('No changes made.');
       return 0;
     }
@@ -36,13 +40,16 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
   const dry = opts.dryRun;
   const would = dry ? 'Would remove' : 'Removed';
   const abs = (k: string): string => keyToAbs(targets, k);
+  const readInstalled = installedFileReader(manifest, abs);
+  const installedFile = (file: string) =>
+    existsSync(file) && (local || (lstatSync(file).isFile() && inWorktree(targets, dirname(file))));
   const dirsToPrune = new Set<string>();
   let removedPi = false;
 
   for (const f of manifest.files) {
     const p = abs(f.path);
-    if (!existsSync(p)) continue;
-    if (sha256(readFileSync(p, 'utf-8')) !== f.sha256) {
+    if (!installedFile(p)) continue;
+    if (sha256(readInstalled(f.path)) !== f.sha256) {
       log.warn(`kept modified file ${p}`);
       continue;
     }
@@ -52,8 +59,8 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
     if (inPiExtension(targets, p)) removedPi = true;
   }
 
-  // Manifest entries plus the target's default paths: hint-based removal is safe on any file,
-  // and covers wiring whose manifest record was lost.
+  // Also check the default paths in case the manifest lost a wiring record.
+  let cleanedWiring = false;
   const configs = new Map<string, Manifest['config'][number]['kind']>();
   for (const c of manifest.config) {
     // An earlier version's manifest can record a wiring kind this one has no cleanup for.
@@ -62,11 +69,11 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
   configs.set(resolve(targets.claudeSettingsPath), 'claude-hooks');
   configs.set(resolve(targets.codexConfigPath), 'codex-block');
   for (const [file, kind] of configs) {
-    if (!existsSync(file)) continue;
+    if (!installedFile(file)) continue;
     const cur = readFileSync(file, 'utf-8');
     let out: string;
     try {
-      if (kind === 'claude-hooks') out = removeClaudeHooks(cur, 'loopwright/hooks/', file);
+      if (kind === 'claude-hooks') out = removeClaudeHooks(cur, (s) => hookCommand('claude', targets, s.script), file);
       else out = removeCodexBlock(cur);
     } catch (e) {
       if (e instanceof SettingsParseError) {
@@ -76,13 +83,20 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
       throw e;
     }
     if (out === cur) continue;
+    cleanedWiring = true;
     log.dim(`  ${dry ? 'Would update' : 'Updated'} ${file}`);
     if (dry) continue;
     writeFileSync(file, kind !== 'codex-block' && out.trim() === '{}' ? '{}\n' : out, 'utf-8');
   }
 
+  if (!local && dirsToPrune.size === 0 && !cleanedWiring) {
+    console.log('hewpin: nothing to uninstall (no matching files in this worktree)');
+    return 0;
+  }
+
   const link = targets.claudeSkillsDir;
   if (
+    (local || (dirsToPrune.size > 0 && inWorktree(targets, dirname(link)))) &&
     lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink() &&
     sameLinkTarget(symlinkTarget(link), '../.agents/skills')
   ) {
@@ -93,17 +107,18 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
     }
   }
 
-  if (!dry) {
-    rmSync(targets.manifestPath, { force: true });
+  if (local) {
+    if (dry) log.dim(`  Would remove ${targets.manifestPath}`);
+    else rmSync(targets.manifestPath, { force: true });
     dirsToPrune.add(dirname(targets.manifestPath));
+  }
+  if (!dry) {
     const stops = pruneStops(targets.root);
-    // .loopwright (repo state) is never removed: it holds config/state/tasks.
+    // .hewpin (repo state) is never removed: it holds config/state/tasks.
     if (targets.stateDir) stops.add(resolve(targets.stateDir));
     for (const d of dirsToPrune) pruneEmptyDirs(d, stops);
-    log.success('loopwright uninstalled.');
+    log.success('Hewpin uninstalled.');
     if (removedPi) log.warn(restartPiWarning('removed', 'unload'));
-  } else {
-    log.dim(`  Would remove ${targets.manifestPath}`);
   }
   return 0;
 }

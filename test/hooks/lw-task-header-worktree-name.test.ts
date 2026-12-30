@@ -5,7 +5,7 @@ import { addWorktree, makeCheckout } from '../checkout-name-helpers.js';
 import { git, makeRepo, runLw } from './helpers.js';
 
 const TASK = 'tasks/t.md';
-const taskFile = (root: string) => join(root, '.loopwright', TASK);
+const taskFile = (root: string) => join(root, '.hewpin', TASK);
 
 /** Has the state tool write a new task in `root` and returns the file's text. */
 function createTask(root: string): string {
@@ -57,7 +57,7 @@ describe.skipIf(process.platform === 'win32')('task header worktree line', () =>
       const main = makeRepo();
       const wt = addWorktree(main, name, 'feat');
       writeTask(main, createTask(wt));
-      rmSync(join(wt, '.loopwright'), { recursive: true });
+      rmSync(join(wt, '.hewpin'), { recursive: true });
       expectRefused(addWorktree(main, 'other', 'other'), ['adopt', TASK]);
       const r = runLw(wt, ['adopt', TASK]);
       expect(r.code, r.stderr).toBe(0);

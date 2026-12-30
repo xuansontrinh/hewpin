@@ -34,7 +34,7 @@ it('the lock icons stay away after a go-back to Plan until a file is locked agai
 it('a lock icon typed with a test path is not stored in a task that is not the active one', () => {
   const { repo } = widgetLockedSession();
   const other = 'tasks/other.md';
-  writeFileSync(join(repo, '.loopwright', other), layoutTask());
+  writeFileSync(join(repo, '.hewpin', other), layoutTask());
   const typed = `🔒 ${WIDGET}, 🔒 test/other.test.ts`;
   const stored = `- test: ${WIDGET}, test/other.test.ts`;
   const edited = write(repo, ['edit', 'AC1', '--test', typed, '--file', other], undefined, other);

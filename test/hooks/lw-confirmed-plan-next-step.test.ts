@@ -17,13 +17,13 @@ describe.each([
   it(`is ${stage} once the plan is confirmed`, () => {
     const repo = draftTask(kind, tier);
     lw(repo, ['set', 'plan', 'confirmed']);
-    expect(nextStep(repo)).toMatch(new RegExp(`/loopwright-${stage}\\b`));
-    expect(nextStep(repo)).not.toContain('loopwright-plan');
+    expect(nextStep(repo)).toMatch(new RegExp(`/hewpin-${stage}\\b`));
+    expect(nextStep(repo)).not.toContain('hewpin-plan');
   });
 
   it('is Plan while the plan is a draft', () => {
     expect(nextStep(draftTask(kind, tier))).toBe(
-      'Continue /loopwright-plan: finish the assumption ledger and confirm the tier.',
+      'Continue /hewpin-plan: finish the assumption ledger and confirm the tier.',
     );
   });
 });

@@ -56,9 +56,9 @@ describe('save findings refuses a review result that does not fit the verdict sc
 describe('save findings and a reviewer that could not load its starting context', () => {
   it.each([
     undefined,
-    '`node "C:\\lw\\hooks\\lw.mjs" context reviewer --pass change`',
-    'node /lw/hooks/lw.mjs context reviewer --pass blind (denied)',
-    'lw.mjs context reviewer',
+    '`node "C:\\lw\\hooks\\hewpin.mjs" context reviewer --pass change`',
+    'node /lw/hooks/hewpin.mjs context reviewer --pass blind (denied)',
+    'hewpin.mjs context reviewer',
   ])('refuses its result with the reason and keeps the other findings of the round (%s)', (location) => {
     const { repo } = savingTask();
     saveFindings(repo, good.blocking);
@@ -68,7 +68,10 @@ describe('save findings and a reviewer that could not load its starting context'
   });
 
   it.each([
-    ['a finding about the line of code that holds the command', [finding('a.md:3: lw.mjs context reviewer', 'bravo')]],
+    [
+      'a finding about the line of code that holds the command',
+      [finding('a.md:3: hewpin.mjs context reviewer', 'bravo')],
+    ],
     ['the command next to another finding', [...contextFailure().blocking, bad]],
   ])('saves %s', (_name, blocking) => {
     const { repo } = savingTask();

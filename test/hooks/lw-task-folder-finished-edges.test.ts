@@ -30,7 +30,7 @@ import { folderOf, wholeTask } from './task-folder-fixtures.js';
 
 const PICKED = 'src/one.ts:9 — first-minor; proof';
 
-const folder = (repo: string) => join(repo, '.loopwright', folderOf(TASK));
+const folder = (repo: string) => join(repo, '.hewpin', folderOf(TASK));
 
 /** Each work item and finding of the first slice is on one line of the main file and its folder. */
 function expectOnce(repo: string): void {

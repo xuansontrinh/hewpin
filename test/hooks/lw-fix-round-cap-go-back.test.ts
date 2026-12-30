@@ -28,7 +28,7 @@ describe('going back to Plan at the fix-round cap', () => {
 
     s.lw('resume');
     s.lw('reopen', 'plan', REASON);
-    expect(nextStep(s.repo)).toMatch(/^Continue \/loopwright-plan\b/);
+    expect(nextStep(s.repo)).toMatch(/^Continue \/hewpin-plan\b/);
 
     s.lw('stage', 'build');
     reviewRound(s, 'fail', 3);
@@ -52,7 +52,7 @@ describe('a session that starts while the task waits at the fix-round cap', () =
     for (const line of [nextStep(repo), restore(repo).split('\n')[2]]) {
       expect(line).toContain(`Waiting on the user: ${reason} — do not proceed until they answer; `);
       expect(line).toMatch(/Setup of the Review skill, which says what ends this wait/);
-      expect(line).not.toMatch(/then run lw\.mjs resume/);
+      expect(line).not.toMatch(/then run hewpin\.mjs resume/);
     }
   });
 

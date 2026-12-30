@@ -11,7 +11,7 @@ import { trailSession } from './progress-trail-fixtures.js';
 const REASON = 'the empty name must be refused instead';
 
 const step = itemsOf(sectionOf(readSkill('build'), 'Steps')).find((i) => i.includes('"deviations in build"'))!;
-const reopen = /lw\.mjs" (resume && node "[^"]*lw\.mjs" )?reopen <plan\|test>/.exec(step)!;
+const reopen = /hewpin\.mjs" (resume && node "[^"]*hewpin\.mjs" )?reopen <plan\|test>/.exec(step)!;
 const before = step.slice(0, reopen.index);
 const recordAt = before.lastIndexOf('add decision');
 
@@ -40,7 +40,7 @@ describe('a go-back chosen for a deviation in Build', () => {
 
     s.lw('resume');
     s.lw('reopen', target.toLowerCase(), REASON);
-    expect(nextStep(s.repo)).toMatch(new RegExp(`^Continue /loopwright-${target.toLowerCase()}\\b`));
+    expect(nextStep(s.repo)).toMatch(new RegExp(`^Continue /hewpin-${target.toLowerCase()}\\b`));
 
     s.lw('stage', 'test');
     writeFileSync(join(s.repo, 'a.txt'), 'rewritten\n');

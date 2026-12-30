@@ -22,7 +22,7 @@ describe('add minor-answer', () => {
     s.lw('resume');
     write(s.repo, NONE, 'none to fix\n');
     expect(sectionLines(s.repo, 'Review log')).toContain('- Minor findings answered: none to fix');
-    expect(nextStep(s.repo)).toMatch(/loopwright-done/);
+    expect(nextStep(s.repo)).toMatch(/hewpin-done/);
     refused(s.repo, ADD, /already holds one/, PICKED);
     refused(s.repo, NONE, /already holds one/, 'none to fix\n');
   });

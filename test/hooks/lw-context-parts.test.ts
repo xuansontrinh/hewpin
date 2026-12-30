@@ -56,7 +56,7 @@ describe('a starting context that is too long for one part', () => {
   });
 
   it('starts with the next step, then the goal, then the criteria', () => {
-    expect(nextStep(repo)).toContain('/loopwright-build');
+    expect(nextStep(repo)).toContain('/hewpin-build');
     const [first] = contextParts(repo, 'main');
     const places = [nextStep(repo)!, GOAL[0]!, CRITERIA[0]!, 'choice-0 '].map((text) => first!.indexOf(text));
     expect(places).not.toContain(-1);

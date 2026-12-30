@@ -12,7 +12,7 @@ describe.skipIf(process.platform !== 'win32')('short-form paths', () => {
       .soft(repo, 'the repo path is not in the Windows short form (are short names turned off on this drive?)')
       .toContain('~');
 
-    writeFileSync(join(repo, '.loopwright/tasks/2026-11-08-x.md'), '# T\n\n## Goal\n\nx\n');
+    writeFileSync(join(repo, '.hewpin/tasks/2026-11-08-x.md'), '# T\n\n## Goal\n\nx\n');
     expect(runLw(repo, ['start', 'tasks/2026-11-08-x.md']).code).toBe(0);
     expect(runLw(repo, ['stage', 'test']).code).toBe(0);
     mkdirSync(join(repo, 'test'));

@@ -17,13 +17,13 @@ it('adopt copies the folder of the task with the task file', () => {
   const shown = show(wt, 'D1');
   // Older versions kept a worktree's task and state in the main checkout.
   for (const part of ['tasks', 'state']) {
-    rmSync(join(repo, '.loopwright', part), { recursive: true });
-    renameSync(join(wt, '.loopwright', part), join(repo, '.loopwright', part));
+    rmSync(join(repo, '.hewpin', part), { recursive: true });
+    renameSync(join(wt, '.hewpin', part), join(repo, '.hewpin', part));
   }
-  rmSync(join(wt, '.loopwright'), { recursive: true });
+  rmSync(join(wt, '.hewpin'), { recursive: true });
   const details = taskText(repo, DETAILS);
   const other = `${folderOf(TASK)}/S1.md`;
-  writeFileSync(join(repo, '.loopwright', other), '# First slice\n');
+  writeFileSync(join(repo, '.hewpin', other), '# First slice\n');
 
   expect(JSON.parse(lw(wt, ['adopt', TASK]))).toEqual({ task: TASK, state: true });
   expect(taskText(wt, DETAILS)).toBe(details);
@@ -36,7 +36,7 @@ it.each(['Add a widget', 'Shorten README.md'])('tasks lists the task "%s" once a
   const repo = makeRepo();
   const task: string = JSON.parse(lw(repo, ['start'], `${title}\n`)).task;
   decide(repo, WITH_REASON);
-  expect(existsSync(join(repo, '.loopwright', folderOf(task), 'decisions.md')), 'decisions.md exists').toBe(true);
+  expect(existsSync(join(repo, '.hewpin', folderOf(task), 'decisions.md')), 'decisions.md exists').toBe(true);
   const { inProgress, ...others } = JSON.parse(lw(repo, ['tasks']));
   expect(inProgress.map((t: { task: string }) => t.task)).toEqual([task]);
   expect(Object.values(others).flat()).toEqual([]);

@@ -16,7 +16,7 @@ function stagedChangeWithHook(kind: (typeof SUB_REPO_KINDS)[number], script: str
   return repo;
 }
 
-describe.each(SUB_REPO_KINDS)('lw.mjs commit when a hook rewrites a file inside $name', (kind) => {
+describe.each(SUB_REPO_KINDS)('hewpin.mjs commit when a hook rewrites a file inside $name', (kind) => {
   it('commits and names the rewritten file inside it', () => {
     const repo = stagedChangeWithHook(kind, `echo formatted > ${DIR}/a.txt`);
     const r = runLw(repo, ['commit'], MESSAGE);

@@ -22,7 +22,7 @@ function fixture(name: string, repo: string): string {
 function setup(stage: string): string {
   const repo = makeRepo();
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     '# Title\n\n## Goal\n\nShip the widget.\n\n## Decisions\n\n- D1: use sqlite\n\n## Acceptance criteria\n\n- AC1 first criterion\n',
   );
   runLw(repo, ['start', TASK]);

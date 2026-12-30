@@ -15,7 +15,7 @@ function started(): string {
   return repo;
 }
 
-describe('lw.mjs leaves the event history out of the state it prints', () => {
+describe('hewpin.mjs leaves the event history out of the state it prints', () => {
   it('start prints the new state without the history', () => {
     const state = printed(makeRepo(), 'start', TASK);
     expect(state).toMatchObject({ task: TASK, stage: 'plan' });

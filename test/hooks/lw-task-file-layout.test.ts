@@ -10,7 +10,7 @@ const layouts = {
     layoutTask({ settings, plainSettings: true, progress: null, body: '## Goal\n\nShip the widget.\n' }),
 };
 
-describe.each(Object.entries(layouts))('lw.mjs on a task file in the %s', (name, make) => {
+describe.each(Object.entries(layouts))('hewpin.mjs on a task file in the %s', (name, make) => {
   const newLayout = name === 'new layout';
   const stageKey = newLayout ? '📍 stage: ' : 'stage: ';
   const planKey = newLayout ? '📋 plan: ' : 'plan: ';
@@ -56,7 +56,7 @@ describe.each(Object.entries(layouts))('lw.mjs on a task file in the %s', (name,
 
   it('start refuses a task whose worktree line names another worktree', () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, '.loopwright/tasks/t.md'), make({ worktree: '/nowhere/else (branch other)' }));
+    writeFileSync(join(repo, '.hewpin/tasks/t.md'), make({ worktree: '/nowhere/else (branch other)' }));
     const r = runLw(repo, ['start', 'tasks/t.md']);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain(`belongs to the worktree ${resolve(repo, '/nowhere/else')}`);
@@ -64,13 +64,13 @@ describe.each(Object.entries(layouts))('lw.mjs on a task file in the %s', (name,
 
   it('start accepts a task whose worktree line names this worktree', () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, '.loopwright/tasks/t.md'), make({ worktree: `${repo} (branch main)` }));
+    writeFileSync(join(repo, '.hewpin/tasks/t.md'), make({ worktree: `${repo} (branch main)` }));
     expect(runLw(repo, ['start', 'tasks/t.md']).code).toBe(0);
   });
 
   it('tasks lists an active task with its status, stage, title and goal', () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, '.loopwright/tasks/active.md'), make({ stage: 'build' }));
+    writeFileSync(join(repo, '.hewpin/tasks/active.md'), make({ stage: 'build' }));
     const r = runLw(repo, ['tasks']);
     expect(r.code, r.stderr).toBe(0);
     const out = JSON.parse(r.stdout);
@@ -85,8 +85,8 @@ describe.each(Object.entries(layouts))('lw.mjs on a task file in the %s', (name,
 
   it('tasks lists a proposed task as proposed and skips a done one', () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, '.loopwright/tasks/idea.md'), make({ status: 'proposed' }));
-    writeFileSync(join(repo, '.loopwright/tasks/old.md'), make({ status: 'done' }));
+    writeFileSync(join(repo, '.hewpin/tasks/idea.md'), make({ status: 'proposed' }));
+    writeFileSync(join(repo, '.hewpin/tasks/old.md'), make({ status: 'done' }));
     const out = JSON.parse(runLw(repo, ['tasks']).stdout);
     expect(out.proposed.map((t: { task: string }) => t.task)).toEqual(['tasks/idea.md']);
     expect(out.inProgress).toEqual([]);

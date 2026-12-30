@@ -10,7 +10,7 @@ import { runLwWithOpenStdin } from './open-stdin.js';
 function linkedTaskRepo(): string {
   const main = taskRepo();
   const linked = join(main, '..', `${basename(main)}-linked`);
-  writeFileSync(join(main, '.loopwright/tasks/old.md'), '# Old task\n\n## Goal\n\nx\n');
+  writeFileSync(join(main, '.hewpin/tasks/old.md'), '# Old task\n\n## Goal\n\nx\n');
   git(main, ['worktree', 'add', '-q', '-b', 'other', linked]);
   expect(runLw(linked, ['start', TASK], 'Add the widget').code).toBe(0);
   return linked;
@@ -80,7 +80,7 @@ describe('commands that make a stub do not read stdin', () => {
     const r = await runLwWithOpenStdin(repo, ['park', 't']);
     expect(r.finished, 'park waited for stdin to close').toBe(true);
     expect(r.code, r.stderr).toBe(0);
-    expect(existsSync(join(repo, '.loopwright', JSON.parse(r.stdout).stub as string))).toBe(true);
+    expect(existsSync(join(repo, '.hewpin', JSON.parse(r.stdout).stub as string))).toBe(true);
   });
 
   it('worktree --stub finishes with an open stdin and creates the worktree', async () => {

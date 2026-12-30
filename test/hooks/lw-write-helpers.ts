@@ -49,7 +49,7 @@ Ship.
 /** A started task with the settings fence and `WRITER_BODY` (plan still a draft). */
 export const writerTask = (body = WRITER_BODY) => startedTask(layoutTask({ settings: { plan: 'draft' }, body }));
 
-export const taskText = (repo: string, rel = TASK): string => readFileSync(join(repo, '.loopwright', rel), 'utf8');
+export const taskText = (repo: string, rel = TASK): string => readFileSync(join(repo, '.hewpin', rel), 'utf8');
 
 /** Run a writer command that must succeed; returns the task file text afterwards. */
 export function write(repo: string, args: string[], input?: string, rel = TASK): string {

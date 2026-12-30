@@ -2,8 +2,8 @@
 // SessionStart(compact) hook: re-inject the session's starting context after context compaction.
 import { spawnSync } from 'node:child_process';
 import {
-  LW_COMMAND,
-  LW_PATH,
+  HEWPIN_COMMAND,
+  HEWPIN_PATH,
   MAX_BUFFER,
   USER_MESSAGES_RULES,
   allow,
@@ -11,7 +11,7 @@ import {
   exitIfHooksOff,
   failOpen,
   hooksAct,
-  loopwrightDir,
+  hewpinDir,
   readState,
   readStdinJson,
   worktreeId,
@@ -26,7 +26,7 @@ const LIMIT = 10_000;
 function fitted(context, closing, args) {
   const whole = `${context}\n\n${closing}`;
   if (Buffer.byteLength(whole) < LIMIT) return whole;
-  const cut = `The starting context does not fit the hook limit and is cut here: run ${LW_COMMAND} ${args.join(' ')} for the rest.`;
+  const cut = `The starting context does not fit the hook limit and is cut here: run ${HEWPIN_COMMAND} ${args.join(' ')} for the rest.`;
   let room = LIMIT - Buffer.byteLength(`\n${cut}\n${closing}\n`);
   const kept = [];
   for (const line of context.split('\n')) {
@@ -43,7 +43,7 @@ try {
   const tool = process.argv.includes('--tool') ? process.argv[process.argv.indexOf('--tool') + 1] : 'claude';
   const input = await readStdinJson();
   const cwd = input.cwd || process.cwd();
-  const dir = loopwrightDir(cwd);
+  const dir = hewpinDir(cwd);
   if (!dir) allow();
   const state = readState(dir, worktreeId(cwd));
   if (!state || !hooksAct(state, input)) allow();
@@ -52,12 +52,12 @@ try {
 
   // Run through the state tool, which alone picks the slice.
   const inPi = tool === 'pi';
-  const command = [LW_PATH, ...args, '--restore', ...(inPi ? ['--whole'] : [])];
+  const command = [HEWPIN_PATH, ...args, '--restore', ...(inPi ? ['--whole'] : [])];
   const r = spawnSync(process.execPath, command, { cwd, encoding: 'utf8', maxBuffer: MAX_BUFFER });
   if (r.status !== 0) throw new Error(r.error?.message ?? r.stderr);
   const context = r.stdout.trimEnd();
   const closing = `Write every message to the user by ${USER_MESSAGES_RULES}; read it again before your next one.`;
-  // loopwright's own extension puts the text into pi's conversation, where no limit cuts it.
+  // Hewpin's own extension puts the text into pi's conversation, where no limit cuts it.
   const out = inPi ? `${context}\n\n${closing}` : fitted(context, closing, args);
 
   if (tool === 'codex') {

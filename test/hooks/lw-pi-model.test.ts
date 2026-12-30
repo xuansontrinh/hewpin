@@ -26,7 +26,7 @@ interface Session {
 /** What `model <role> --tool pi` answers: the model names it prints, and everything it says. */
 function modelFor(role: string, { models, provider, list = LISTED, exit = 0 }: Session = {}) {
   const repo = makeRepo();
-  if (models) writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify({ models: { pi: models } }));
+  if (models) writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify({ models: { pi: models } }));
   const { PATH } = codexEnv(false);
   if (list !== null) fakePi(PATH, list, exit);
   // pi gives each bash command the provider the session uses now:

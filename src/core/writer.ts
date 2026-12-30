@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { sha256, type Manifest } from './manifest.js';
+import { installedFileReader, sha256, type Manifest } from './manifest.js';
 
 export type WriteOutcome = 'created' | 'updated' | 'unchanged' | 'kept';
 
@@ -19,8 +19,11 @@ type ConfigEntry = Manifest['config'][number];
 export class InstallWriter {
   private readonly recorded = new Map<string, string>();
   private readonly config: ConfigEntry[] = [];
+  private readonly readInstalled;
 
-  constructor(private readonly opts: InstallWriterOptions) {}
+  constructor(private readonly opts: InstallWriterOptions) {
+    this.readInstalled = installedFileReader(opts.manifest, opts.toAbs);
+  }
 
   async writeFile(abs: string, content: string): Promise<WriteOutcome> {
     const key = this.opts.toKey(abs);
@@ -32,7 +35,7 @@ export class InstallWriter {
       return 'created';
     }
 
-    const current = readFileSync(abs, 'utf-8');
+    const current = this.readInstalled(key);
     const currentHash = sha256(current);
     if (current === content) {
       this.recorded.set(key, currentHash);
@@ -68,7 +71,7 @@ export class InstallWriter {
       if (this.recorded.has(f.path)) continue;
       const abs = this.opts.toAbs(f.path);
       if (!existsSync(abs)) continue;
-      const edited = sha256(readFileSync(abs, 'utf-8')) !== f.sha256;
+      const edited = sha256(this.readInstalled(f.path)) !== f.sha256;
       const remove =
         !edited ||
         this.opts.force ||

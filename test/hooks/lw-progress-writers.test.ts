@@ -36,10 +36,10 @@ describe('writer aimed at another file', () => {
     const { repo } = largeSession();
     const other = 'tasks/other.md';
     const content = layoutTask({ settings: { status: 'proposed' } });
-    writeFileSync(join(repo, '.loopwright', other), content);
+    writeFileSync(join(repo, '.hewpin', other), content);
     const r = runLw(repo, ['set', 'status', 'dropped', '--file', other]);
     expect(r.code, r.stderr).toBe(0);
-    const after = readFileSync(join(repo, '.loopwright/tasks/completed/other.md'), 'utf8');
+    const after = readFileSync(join(repo, '.hewpin/tasks/completed/other.md'), 'utf8');
     expect(after).toContain('status: dropped');
     expect(progressOf(after)).toEqual(progressOf(STALE_PROGRESS));
   });

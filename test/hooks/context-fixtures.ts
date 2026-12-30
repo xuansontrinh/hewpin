@@ -112,7 +112,7 @@ ${[...DECISIONS, ...extraDecisions].join('\n')}
     for (const step of STAGES.slice(1, STAGES.indexOf(stage) + 1)) lw(task.repo, ['stage', step]);
     return task.repo;
   });
-  return { repo, file: join(repo, '.loopwright', TASK) };
+  return { repo, file: join(repo, '.hewpin', TASK) };
 }
 
 export const context = (repo: string, ...args: string[]) => lw(repo, ['context', ...args]);

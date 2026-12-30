@@ -33,7 +33,7 @@ describe('a second answer with the same first line as one that moved to the task
     const latest = lw(repo, ['log', 'answer']);
     expect(latest).toContain('later-pick');
     expect(latest).not.toContain('earlier-pick');
-    expect(lw(repo, ['context', 'main'])).not.toContain('Run /loopwright-done.');
+    expect(lw(repo, ['context', 'main'])).not.toContain('Run /hewpin-done.');
   });
 
   it('leaves no finding to ask about when both picked none', () => {

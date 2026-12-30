@@ -10,7 +10,7 @@ const check = {
 const nothingBlocked = { ...validVerdict, blockedChecks: [] };
 const blocked = { ...validVerdict, pass: false, blockedChecks: [check] };
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review blocked checks', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review blocked checks', () => {
   it.each([
     ['an empty list', nothingBlocked],
     ['a listed check', blocked],

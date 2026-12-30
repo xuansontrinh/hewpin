@@ -23,10 +23,11 @@ describe('the work items of the tester', () => {
   });
 
   it('can be marked by a tester started through claude-run', () => {
-    const argv: string[] = claudeArgs('tester', { lw: '/lw/hooks/lw.mjs', checks: [], top: '/repo', locked: [] });
+    const hewpin = '/home/.config/hewpin/hooks/hewpin.mjs';
+    const argv: string[] = claudeArgs('tester', { hewpin, checks: [], top: '/repo', locked: [] });
     const rules = argv.flatMap((arg) => /^Bash\((.*)\)$/.exec(arg)?.[1] ?? []);
-    expect(allows(rules, 'node "/lw/hooks/lw.mjs" mark W1 done')).toBe(true);
-    expect(allows(rules, 'node /lw/hooks/lw.mjs mark W1 done')).toBe(true);
+    expect(allows(rules, `node "${hewpin}" mark W1 done`)).toBe(true);
+    expect(allows(rules, `node ${hewpin} mark W1 done`)).toBe(true);
   });
 
   it('can be marked by a headless tester started by the rules of the docs page', () => {

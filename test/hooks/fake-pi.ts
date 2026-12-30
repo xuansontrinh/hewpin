@@ -30,7 +30,7 @@ interface Runtime {
   unsubscribe: (() => void)[];
 }
 
-/** Copies loopwright's content folder, so that each session evaluates its own modules and a test can damage the scripts. */
+/** Copies Hewpin's content folder, so that each session evaluates its own modules and a test can damage the scripts. */
 export function contentCopy(dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-')))): string {
   cpSync(CONTENT, dir, { recursive: true });
   return dir;
@@ -354,14 +354,14 @@ interface SessionOptions {
   sessionId?: string;
 }
 
-/** Starts a pi session in `cwd` with loopwright's extension; its process environment is undone after the test. */
+/** Starts a pi session in `cwd` with Hewpin's extension; its process environment is undone after the test. */
 export async function startPi(
   cwd: string,
   { copies = [contentCopy()], entry = 'index', others = [], hasUI = true, home, sessionId }: SessionOptions = {},
 ): Promise<PiSession> {
   const env = isolatedEnv(home === undefined ? {} : { HOME: home, USERPROFILE: home });
   for (const name of ['HOME', 'USERPROFILE', 'CODEX_HOME']) vi.stubEnv(name, env[name]);
-  vi.stubEnv('LOOPWRIGHT_ROLE', undefined);
+  vi.stubEnv('HEWPIN_ROLE', undefined);
   onTestFinished(() => void vi.unstubAllEnvs());
   const files = copies.map((copy) => join(copy, 'pi', `${entry}.js`));
   const session = new PiSession(cwd, files, others, hasUI, sessionId);
@@ -383,7 +383,7 @@ export async function startPi(
 
 /** The starting context `copy`'s state tool prints for `role`. */
 export function startingContext(copy: string, repo: string, ...role: string[]): string {
-  const args = [join(copy, 'hooks/lw.mjs'), 'context', ...role];
+  const args = [join(copy, 'hooks/hewpin.mjs'), 'context', ...role];
   const r = spawnSync('node', args, { cwd: repo, encoding: 'utf8', env: isolatedEnv() });
   expect(r.status, r.stderr).toBe(0);
   return r.stdout.trimEnd();

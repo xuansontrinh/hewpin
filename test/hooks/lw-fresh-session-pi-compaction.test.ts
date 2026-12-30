@@ -6,8 +6,8 @@ import { lw } from './session-fixtures.js';
 /** The shell of a pi session whose conversation was compacted `compactions` times. */
 function piShellAfter(compactions: number, tokens: number): NodeJS.ProcessEnv {
   const env = piShellAt(tokens);
-  const report = { ...JSON.parse(env['LOOPWRIGHT_PI_CONVERSATION']!), compactions };
-  return { ...env, LOOPWRIGHT_PI_CONVERSATION: JSON.stringify(report) };
+  const report = { ...JSON.parse(env['HEWPIN_PI_CONVERSATION']!), compactions };
+  return { ...env, HEWPIN_PI_CONVERSATION: JSON.stringify(report) };
 }
 
 it('does not measure a stage in which a pi conversation was compacted and grew past its start again', () => {

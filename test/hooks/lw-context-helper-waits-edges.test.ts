@@ -9,7 +9,7 @@ const WAIT = 'unprotected helpers';
 it('a stop because of unprotected helpers still names the next step of the stage', () => {
   const { repo } = contextTask('build');
   lw(repo, ['await-user', '--aside', WAIT]);
-  expect(opening(repo)).toContain('/loopwright-build');
+  expect(opening(repo)).toContain('/hewpin-build');
 });
 
 it('a question it interrupted is still named, without a second way to end the stop', () => {
@@ -29,5 +29,5 @@ it('an interruption after it ends first, and then the check follows', () => {
 it('the check is for the main session only', () => {
   const { repo } = contextTask('build');
   lw(repo, ['await-user', WAIT]);
-  expect(lw(repo, ['context', 'implementer'])).not.toContain('LOOPWRIGHT_PI');
+  expect(lw(repo, ['context', 'implementer'])).not.toContain('HEWPIN_PI');
 });

@@ -49,11 +49,11 @@ function taskText(o: {
   ].join('\n');
 }
 function writeTask(root: string, name: string, text: string) {
-  mkdirSync(join(root, '.loopwright/tasks'), { recursive: true });
-  // As the scaffold does: keep .loopwright untracked-and-ignored so seeding it leaves `git status` clean.
-  const ignore = join(root, '.loopwright/.gitignore');
+  mkdirSync(join(root, '.hewpin/tasks'), { recursive: true });
+  // As the scaffold does: keep .hewpin untracked-and-ignored so seeding it leaves `git status` clean.
+  const ignore = join(root, '.hewpin/.gitignore');
   if (!existsSync(ignore)) writeFileSync(ignore, '*\n');
-  writeFileSync(join(root, '.loopwright/tasks', name), text);
+  writeFileSync(join(root, '.hewpin/tasks', name), text);
 }
 
 /** Every object nested anywhere in the JSON, with the keys leading to it (the listing's exact shape is the implementer's). */
@@ -81,7 +81,7 @@ function listTasks(cwd: string) {
 describe('tasks: open-task listing across worktrees', () => {
   function seed() {
     const { repo, wt } = repoWithWorktree();
-    const idle = addWorktree(repo, 'wt', 'idle'); // linked worktree with no .loopwright/ at all
+    const idle = addWorktree(repo, 'wt', 'idle'); // linked worktree with no .hewpin/ at all
     writeTask(
       repo,
       'main-open.md',
@@ -199,20 +199,20 @@ describe('tasks: open-task listing across worktrees', () => {
     }
   });
 
-  it('is read-only: it creates no .loopwright, state or task files', () => {
+  it('is read-only: it creates no .hewpin, state or task files', () => {
     const { repo, wt, idle } = seed();
     const before = [
-      files(join(repo, '.loopwright/state')),
-      files(join(repo, '.loopwright/tasks')),
-      files(join(wt, '.loopwright/tasks')),
+      files(join(repo, '.hewpin/state')),
+      files(join(repo, '.hewpin/tasks')),
+      files(join(wt, '.hewpin/tasks')),
     ];
     listTasks(wt);
     listTasks(idle);
-    expect(existsSync(join(idle, '.loopwright'))).toBe(false);
+    expect(existsSync(join(idle, '.hewpin'))).toBe(false);
     expect([
-      files(join(repo, '.loopwright/state')),
-      files(join(repo, '.loopwright/tasks')),
-      files(join(wt, '.loopwright/tasks')),
+      files(join(repo, '.hewpin/state')),
+      files(join(repo, '.hewpin/tasks')),
+      files(join(wt, '.hewpin/tasks')),
     ]).toEqual(before);
     expect(git(wt, ['status', '--porcelain'])).toBe('');
   });
@@ -221,7 +221,7 @@ describe('tasks: open-task listing across worktrees', () => {
     const { repo, wt } = repoWithWorktree();
     const { all } = listTasks(wt);
     expect(all.filter((n) => typeof n.obj.task === 'string')).toEqual([]);
-    expect(existsSync(join(repo, '.loopwright/state'))).toBe(true);
+    expect(existsSync(join(repo, '.hewpin/state'))).toBe(true);
   });
 });
 
@@ -281,9 +281,9 @@ describe('tasks: older-layout entries in the main checkout', () => {
   });
 
   function goneState(repo: string, gone: string, task: string) {
-    mkdirSync(join(repo, '.loopwright/state'), { recursive: true });
+    mkdirSync(join(repo, '.hewpin/state'), { recursive: true });
     writeFileSync(
-      join(repo, '.loopwright/state', `${stateId(gone)}.json`),
+      join(repo, '.hewpin/state', `${stateId(gone)}.json`),
       JSON.stringify({
         version: 1,
         task,
@@ -334,8 +334,8 @@ describe('tasks: older-layout entries in the main checkout', () => {
     writeTask(repo, 'old-wt-task.md', text);
     goneState(repo, gone, 'tasks/orphan.md');
     listTasks(wt);
-    expect(readFileSync(join(repo, '.loopwright/tasks/old-wt-task.md'), 'utf8')).toBe(text);
-    expect(files(join(repo, '.loopwright/state'))).toEqual([`${stateId(gone)}.json`]);
+    expect(readFileSync(join(repo, '.hewpin/tasks/old-wt-task.md'), 'utf8')).toBe(text);
+    expect(files(join(repo, '.hewpin/state'))).toEqual([`${stateId(gone)}.json`]);
   });
 });
 
@@ -363,8 +363,8 @@ describe('adopt: copy an older-layout task and its state into this worktree', ()
       stopBlocks: 0,
       history: [],
     };
-    mkdirSync(join(repo, '.loopwright/state'), { recursive: true });
-    writeFileSync(join(repo, '.loopwright/state', `${stateId(wt)}.json`), JSON.stringify(state));
+    mkdirSync(join(repo, '.hewpin/state'), { recursive: true });
+    writeFileSync(join(repo, '.hewpin/state', `${stateId(wt)}.json`), JSON.stringify(state));
     return { repo, wt, text };
   }
 
@@ -372,18 +372,18 @@ describe('adopt: copy an older-layout task and its state into this worktree', ()
     const { wt, text } = olderLayout();
     const r = runLw(wt, ['adopt', 'tasks/old-wt-task.md']);
     expect(r.code, r.stderr).toBe(0);
-    expect(readFileSync(join(wt, '.loopwright/tasks/old-wt-task.md'), 'utf8')).toBe(text);
-    const copied = JSON.parse(readFileSync(join(wt, '.loopwright/state', `${stateId(wt)}.json`), 'utf8'));
+    expect(readFileSync(join(wt, '.hewpin/tasks/old-wt-task.md'), 'utf8')).toBe(text);
+    const copied = JSON.parse(readFileSync(join(wt, '.hewpin/state', `${stateId(wt)}.json`), 'utf8'));
     expect(copied).toMatchObject({ task: 'tasks/old-wt-task.md', stage: 'build', worktree: wt, lockedTests });
   });
 
   it('marks the source task file status moved with the new path and does not delete it', () => {
     const { repo, wt } = olderLayout();
     expect(runLw(wt, ['adopt', 'tasks/old-wt-task.md']).code).toBe(0);
-    const source = readFileSync(join(repo, '.loopwright/tasks/completed/old-wt-task.md'), 'utf8');
+    const source = readFileSync(join(repo, '.hewpin/tasks/completed/old-wt-task.md'), 'utf8');
     expect(source).toMatch(/^status: moved\s*$/m);
     expect(source).not.toMatch(/^status: active\s*$/m);
-    expect(source).toContain(join(wt, '.loopwright/tasks/old-wt-task.md'));
+    expect(source).toContain(join(wt, '.hewpin/tasks/old-wt-task.md'));
   });
 
   it('makes status in the worktree print the adopted task with its locked tests', () => {
@@ -404,8 +404,8 @@ describe('adopt: copy an older-layout task and its state into this worktree', ()
     const r = runLw(wt, ['adopt', 'tasks/nope.md']);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('tasks/nope.md');
-    expect(files(join(wt, '.loopwright/tasks'))).toEqual([]);
-    expect(files(join(wt, '.loopwright/state'))).toEqual([]);
-    expect(readFileSync(join(repo, '.loopwright/tasks/old-wt-task.md'), 'utf8')).toMatch(/^status: active\s*$/m);
+    expect(files(join(wt, '.hewpin/tasks'))).toEqual([]);
+    expect(files(join(wt, '.hewpin/state'))).toEqual([]);
+    expect(readFileSync(join(repo, '.hewpin/tasks/old-wt-task.md'), 'utf8')).toMatch(/^status: active\s*$/m);
   });
 });

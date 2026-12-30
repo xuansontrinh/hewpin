@@ -12,8 +12,7 @@ const LOCKED = 'test/t.test.ts';
 const TOOLS = ['edit', 'write'];
 // The guard names files in lowercase on Windows, whose paths are case-insensitive.
 const named = (path: string) => (process.platform === 'win32' ? path.toLowerCase() : path);
-const reason = (path: string) =>
-  `loopwright: ${named(path)} is a locked acceptance test. Ask the user before changing it.`;
+const reason = (path: string) => `hewpin: ${named(path)} is a locked acceptance test. Ask the user before changing it.`;
 
 // How pi 1.11 finds the file:
 // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/utils/paths.ts (normalizePath, resolvePath)
@@ -96,7 +95,7 @@ describe('locked tests in a pi session', () => {
     });
 
     it.each([
-      ['a repository without loopwright', makeBareRepo],
+      ['a repository without hewpin', makeBareRepo],
       ['a folder outside git', () => mkdtempSync(join(tmpdir(), 'lw-plain-'))],
     ])('goes through without a warning in %s', async (_where, folder) => {
       const pi = await startPi(folder());

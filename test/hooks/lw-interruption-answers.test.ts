@@ -86,7 +86,7 @@ describe('the saved yes to a remote operation', () => {
     sayYesToPush(repo);
     expect(toldOfOperation(repo)).not.toEqual([]);
     expect(opening(repo)).not.toContain(`Waiting on the user: ${REMOTE_WAIT}`);
-    expect(opening(repo)).not.toMatch(/first run lw\.mjs resume|run lw\.mjs resume, then act/);
+    expect(opening(repo)).not.toMatch(/first run hewpin\.mjs resume|run hewpin\.mjs resume, then act/);
     expect(context(repo, 'main')).toContain(PUSH);
   });
 

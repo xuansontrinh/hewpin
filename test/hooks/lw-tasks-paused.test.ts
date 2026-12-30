@@ -73,10 +73,7 @@ describe('tasks with paused tasks', () => {
     lw(repo, ['pause', 'later']);
     const rel = 'tasks/paused/t.md';
     const gone = `${repo}-before-the-move`;
-    writeFileSync(
-      join(repo, '.loopwright', rel),
-      taskText(repo, rel).replace(`worktree: ${repo} `, `worktree: ${gone} `),
-    );
+    writeFileSync(join(repo, '.hewpin', rel), taskText(repo, rel).replace(`worktree: ${repo} `, `worktree: ${gone} `));
     expect(taskText(repo, rel)).toContain(gone);
 
     const listed = list(repo);

@@ -98,7 +98,7 @@ Cache lookups.
 
   const startedStub = () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, '.loopwright', STUB), stubText);
+    writeFileSync(join(repo, '.hewpin', STUB), stubText);
     const r = runLw(repo, ['start', STUB, '--profile', 'deep']);
     expect(r.code, r.stderr).toBe(0);
     return { repo, text: taskText(repo, STUB) };
@@ -137,9 +137,9 @@ describe('start on an active task file', () => {
   const OLD_BASE = 'abc1234';
   const activeFile = () => {
     const repo = makeRepo();
-    mkdirSync(join(repo, '.loopwright', 'tasks'), { recursive: true });
+    mkdirSync(join(repo, '.hewpin', 'tasks'), { recursive: true });
     const text = layoutTask({ settings: { 'base commit': OLD_BASE } });
-    writeFileSync(join(repo, '.loopwright', TASK), text);
+    writeFileSync(join(repo, '.hewpin', TASK), text);
     return { repo, text };
   };
 
@@ -157,6 +157,6 @@ describe('start on an active task file', () => {
     expect(r.code, r.stderr).toBe(0);
     const head = git(repo, ['rev-parse', 'HEAD']);
     expect(withoutProgress(taskText(repo))).toBe(withoutProgress(text.replace(OLD_BASE, head)));
-    expect(readFileSync(join(repo, '.loopwright', TASK), 'utf8')).toContain(`base commit: ${head}`);
+    expect(readFileSync(join(repo, '.hewpin', TASK), 'utf8')).toContain(`base commit: ${head}`);
   });
 });

@@ -18,7 +18,7 @@ describe('the question about unprotected helpers', () => {
   });
 
   it('ends the wait when the user goes on', () => {
-    expect(step('The user goes on →')).toContain('lw.mjs" resume`');
+    expect(step('The user goes on →')).toContain('hewpin.mjs" resume`');
   });
 
   it('keeps the wait open when the user stops, and says when it ends', () => {
@@ -43,12 +43,12 @@ it('the stop without a tool for helpers keeps a wait open until a session has on
 });
 
 describe('the warning about missing protections', () => {
-  const warning = () => step("loopwright's protections are off in this session");
+  const warning = () => step("Hewpin's protections are off in this session");
 
   it.each([
     ['the start folder', /top folder[^\n]*→ start it there/],
     ['trust', /not trusted in pi → `\/trust`/],
-    ['a missing protection', /`--no-hook` → `npx loopwright init` without `--no-hook`[^\n]*`--global`/],
+    ['a missing protection', /`--no-hook` → `hewpin init` without `--no-hook`[^\n]*`--global`/],
   ])('gives the fix for %s', (_cause, fix) => {
     expect(warning()).toMatch(fix);
   });

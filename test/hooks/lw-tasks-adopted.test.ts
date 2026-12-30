@@ -12,7 +12,7 @@ function olderLayout(status = 'active') {
   const wt = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-wt-'))), 'wt');
   git(repo, ['worktree', 'add', '-q', '-b', 'feat', wt]);
   writeFileSync(
-    join(repo, '.loopwright/tasks/old.md'),
+    join(repo, '.hewpin/tasks/old.md'),
     `# Old task\n\nkind: feature\nstatus: ${status}\nstage: build\nworktree: ${wt} (branch feat)\n\n## Goal\nG\n`,
   );
   const state = {
@@ -27,8 +27,8 @@ function olderLayout(status = 'active') {
     stopBlocks: 0,
     history: [],
   };
-  mkdirSync(join(repo, '.loopwright/state'), { recursive: true });
-  writeFileSync(join(repo, '.loopwright/state', `${stateId(wt)}.json`), JSON.stringify(state));
+  mkdirSync(join(repo, '.hewpin/state'), { recursive: true });
+  writeFileSync(join(repo, '.hewpin/state', `${stateId(wt)}.json`), JSON.stringify(state));
   return { repo, wt };
 }
 

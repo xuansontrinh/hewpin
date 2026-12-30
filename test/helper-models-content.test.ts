@@ -20,28 +20,28 @@ describe('helper models in Plan', () => {
   it('are named in one line above the goal and effort prompt, without a question', () => {
     const named = lines(input, /helper/i, /\bmodels?\b/, /one line/i, /\babove\b/i);
     expect(named.join('\n')).toMatch(/without (a |another |an extra )?question|no (extra |separate |new )?question/i);
-    expect(input).toMatch(/lw\.mjs" model [^`\n]*--tool/);
+    expect(input).toMatch(/hewpin\.mjs" model [^`\n]*--tool/);
   });
 
   it('are saved with set when the user chooses one', () => {
-    expect(plan).toMatch(/lw\.mjs" set ['"][^'"\n]*\bmodel['"]/);
+    expect(plan).toMatch(/hewpin\.mjs" set ['"][^'"\n]*\bmodel['"]/);
   });
 
   it('give the first scout the chosen model by name', () => {
-    expect(sectionOf(plan, '2. Scout')).toMatch(/lw\.mjs" model scout [^`\n]*--name/);
+    expect(sectionOf(plan, '2. Scout')).toMatch(/hewpin\.mjs" model scout [^`\n]*--name/);
   });
 });
 
 describe('helper starts', () => {
   it.each(STARTERS)('%s passes the model of the answer, and in Codex also its effort', (skill, role) => {
     const text = readSkill(skill);
-    expect(text).toMatch(new RegExp(`lw\\.mjs" (brief|model) ${role} [^\`\\n]*--tool`));
+    expect(text).toMatch(new RegExp(`hewpin\\.mjs" (brief|model) ${role} [^\`\\n]*--tool`));
     const codex = lines(text, 'fork_turns', /\bnone\b/, /Codex/, /\bmodel\b/, /effort/);
     expect(codex, `${skill} starts a Codex helper with model and effort`).not.toEqual([]);
   });
 
   it('asks brief for the reviewer of every tool with the tool', () => {
-    expect(readSkill('review')).not.toMatch(/lw\.mjs" brief reviewer`/);
+    expect(readSkill('review')).not.toMatch(/hewpin\.mjs" brief reviewer`/);
   });
 
   it.each(['plan', 'test', 'build', 'review'])('%s stops on a problem or a rejected model', (skill) => {

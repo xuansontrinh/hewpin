@@ -1,10 +1,10 @@
-// The starting context `lw.mjs context <role>` prints: what a role needs from its task, instead of the whole task file.
+// The starting context `hewpin.mjs context <role>` prints: what a role needs from its task, instead of the whole task file.
 import {
   CODEX_REVIEW_WAIT,
   CODEX_REVIEW_WAIT_NOTE,
   GOAL_INTAKE_WAIT,
   ICON_PREFIX,
-  LW_COMMAND,
+  HEWPIN_COMMAND,
   OVERRIDE_WAIT,
   REMOTE_WAIT,
   TIDY_WAIT,
@@ -36,34 +36,34 @@ import {
 } from './task-file.mjs';
 
 const answeredGoBack = (target) =>
-  `Continue /loopwright-review with the go-back to ${target} the user chose for an undecided finding (reopen ${target.toLowerCase()}), without a new review before it`;
+  `Continue /hewpin-review with the go-back to ${target} the user chose for an undecided finding (reopen ${target.toLowerCase()}), without a new review before it`;
 
 /** The next steps the user chose, which run directly after `resume`. */
 const CHOSEN = {
   picked:
-    'Continue /loopwright-review with the picked minor findings still to be sent on, without a new review before their go-back or Build',
+    'Continue /hewpin-review with the picked minor findings still to be sent on, without a new review before their go-back or Build',
   goBack:
-    'Continue /loopwright-review with the go-back to Plan the user chose (reopen plan), without a new review before it',
+    'Continue /hewpin-review with the go-back to Plan the user chose (reopen plan), without a new review before it',
   goBackPlan: answeredGoBack('Plan'),
   goBackTest: answeredGoBack('Test'),
   doneGoBack:
-    'Continue /loopwright-done with the go-back the user chose (reopen plan or test), before anything else in Done',
+    'Continue /hewpin-done with the go-back the user chose (reopen plan or test), before anything else in Done',
 };
 
 const NEXT = {
-  plan: 'Continue /loopwright-plan: finish the assumption ledger and confirm the tier.',
-  test: 'Continue /loopwright-test.',
-  build: 'Continue /loopwright-build; locked tests must not be edited.',
-  review: 'Continue /loopwright-review.',
-  done: 'Run /loopwright-done.',
+  plan: 'Continue /hewpin-plan: finish the assumption ledger and confirm the tier.',
+  test: 'Continue /hewpin-test.',
+  build: 'Continue /hewpin-build; locked tests must not be edited.',
+  review: 'Continue /hewpin-review.',
+  done: 'Run /hewpin-done.',
 };
 
 /** A report outlives a session that ended before the main thread dealt with it; Review has no step for these. */
 const REPORT_SAVED =
-  "The implementer's report is saved, but Build may not have dealt with it yet: go on at step 3 of the Build skill (root cause, deviations no recorded decision or work item settles, blocked checks), then continue /loopwright-review.";
+  "The implementer's report is saved, but Build may not have dealt with it yet: go on at step 3 of the Build skill (root cause, deviations no recorded decision or work item settles, blocked checks), then continue /hewpin-review.";
 
 /** The waits of the fix-round cap: a plain `resume` loses the answer, because a new session then goes on with Build. */
-export const CAP_WAITS = ['the fix-round cap is reached', 'the hand fix, then /loopwright-review again'];
+export const CAP_WAITS = ['the fix-round cap is reached', 'the hand fix, then /hewpin-review again'];
 
 /** Interruptions whose yes the next session still acts on, before `resume` ends them. */
 const YES_GIVEN = {
@@ -75,8 +75,8 @@ const yesGiven = (wait) => wait.answered && YES_GIVEN[wait.awaitingUser];
 const PI_RULES = promptFile('pi-sessions');
 /** The waits of a stop that a repair outside the task ends, not an answer: a new session looks at the cause itself. */
 const CAUSE_CHECKS = {
-  'unprotected helpers': `A pi session stopped before a helper ran unprotected: check whether that is fixed. It is when echo "$LOOPWRIGHT_PI" prints helpers-protected, or when this is no pi session: run lw.mjs resume and go on. Otherwise name the cause and its fix and ask about unprotected helpers again, as ${PI_RULES} says; run resume only when the user goes on.`,
-  'a helper could not start': `A helper could not start: check whether that is fixed. The session had no tool to start helpers: it is when this one has such a tool; otherwise tell the user what to install, as "Start a helper" in ${PI_RULES} says. The helper could not load its starting context: it is when lw.mjs context with its role prints that context here; otherwise tell the user why it fails. Fixed: run lw.mjs resume and start the helper; when it still cannot load its context, that is a new stop, so tell the user its reason. Not fixed: end the turn without resume.`,
+  'unprotected helpers': `A pi session stopped before a helper ran unprotected: check whether that is fixed. It is when echo "$HEWPIN_PI" prints helpers-protected, or when this is no pi session: run hewpin.mjs resume and go on. Otherwise name the cause and its fix and ask about unprotected helpers again, as ${PI_RULES} says; run resume only when the user goes on.`,
+  'a helper could not start': `A helper could not start: check whether that is fixed. The session had no tool to start helpers: it is when this one has such a tool; otherwise tell the user what to install, as "Start a helper" in ${PI_RULES} says. The helper could not load its starting context: it is when hewpin.mjs context with its role prints that context here; otherwise tell the user why it fails. Fixed: run hewpin.mjs resume and start the helper; when it still cannot load its context, that is a new stop, so tell the user its reason. Not fixed: end the turn without resume.`,
 };
 const causeCheck = (wait) => !wait.answered && CAUSE_CHECKS[wait.awaitingUser];
 
@@ -129,26 +129,26 @@ function decisionsFor(text, scope) {
 
 /** `await-user` would drop the question a waiting task has saved, and the stop gate already lets the turn end. */
 const missingFile = (task, waiting) =>
-  `Stop: the task file .loopwright/${task} is missing. Do nothing else on this task: ${waiting ? '' : 'run lw.mjs await-user "the missing task file" and '}ask the user to restore the file. Once it is back, run ${waiting ? '' : 'lw.mjs resume and '}lw.mjs context main again.`;
+  `Stop: the task file .hewpin/${task} is missing. Do nothing else on this task: ${waiting ? '' : 'run hewpin.mjs await-user "the missing task file" and '}ask the user to restore the file. Once it is back, run ${waiting ? '' : 'hewpin.mjs resume and '}hewpin.mjs context main again.`;
 
 /** What the session goes on with. `waits`: the user's answer is recorded, but `resume` has not run yet. */
 function nextLines(state, next, waits, answers) {
   const lines = [];
   if (CHOSEN[next])
     lines.push(
-      `${CHOSEN[next]}${waits ? '. The task still waits: run lw.mjs resume and that command as one call.' : ' and without a second lw.mjs resume (it already ran after the answer).'}`,
+      `${CHOSEN[next]}${waits ? '. The task still waits: run hewpin.mjs resume and that command as one call.' : ' and without a second hewpin.mjs resume (it already ran after the answer).'}`,
     );
   else lines.push(state.stage === 'build' && next === 'review' ? REPORT_SAVED : (NEXT[next] ?? NEXT.plan));
   if (answers)
     lines.push(
-      `The user's answer is saved, see "Saved answers" below: ${waits && !CHOSEN[next] ? 'run lw.mjs resume, then ' : ''}act on it as the skill's Setup says and ask only about what it leaves open.`,
+      `The user's answer is saved, see "Saved answers" below: ${waits && !CHOSEN[next] ? 'run hewpin.mjs resume, then ' : ''}act on it as the skill's Setup says and ask only about what it leaves open.`,
     );
   return lines;
 }
 
 function opening(role, task, state, slice, next, fileGone, answers) {
   const lines = [
-    role === 'main' ? `loopwright: active task ${task}` : `loopwright: starting context for the ${role}, task ${task}`,
+    role === 'main' ? `hewpin: active task ${task}` : `hewpin: starting context for the ${role}, task ${task}`,
     `Stage: ${state.stage}${slice ? `, scope ${slice}` : ''}`,
   ];
   if (role !== 'main') return lines;
@@ -158,20 +158,20 @@ function opening(role, task, state, slice, next, fileGone, answers) {
   if (fileGone) lines.push(missingFile(task, wait));
   if (wait === CODEX_REVIEW_WAIT)
     lines.push(
-      `${CODEX_REVIEW_WAIT_NOTE} Then read the result from the task output; if the notice was lost, check whether the review result is in the background task output, then run lw.mjs resume.`,
+      `${CODEX_REVIEW_WAIT_NOTE} Then read the result from the task output; if the notice was lost, check whether the review result is in the background task output, then run hewpin.mjs resume.`,
     );
   else if (causeCheck(open)) {
     if (!fileGone) lines.push(causeCheck(open), ...nextLines(state, next, true, others));
   } else if (wait && !answered) {
     const then = CAP_WAITS.includes(wait)
-      ? 'follow Setup of the Review skill, which says what ends this wait, and run no lw.mjs resume before that'
-      : 'run lw.mjs resume';
+      ? 'follow Setup of the Review skill, which says what ends this wait, and run no hewpin.mjs resume before that'
+      : 'run hewpin.mjs resume';
     lines.push(`Waiting on the user: ${wait} — do not proceed until they answer; then ${then}.`);
   } else if (!fileGone) lines.push(...nextLines(state, next, !!wait && !yesGiven(open), others));
   const approved = (state.lockedTests ?? []).filter((l) => l.approved).map((l) => l.path);
   if (approved.length && !fileGone)
     lines.push(
-      `The user approved an edit of ${approved.join(', ')}: finish it, then lock the file again (lw.mjs lock <path>, or unlock <path> for a deleted test).`,
+      `The user approved an edit of ${approved.join(', ')}: finish it, then lock the file again (hewpin.mjs lock <path>, or unlock <path> for a deleted test).`,
     );
   // A goal intake is never resumed: the `resume` after the answer above ends it too.
   const interruptions = (yesGiven(open) ? [open, ...during] : during).filter(
@@ -182,7 +182,7 @@ function opening(role, task, state, slice, next, fileGone, answers) {
   const unfinished = interruptions.slice(ownAt + 1).map((w) => w.awaitingUser);
   if (unfinished.length)
     lines.push(
-      `Interrupted by: ${unfinished.join(', then ')}. Still doing that in this conversation? Finish it: its own lw.mjs resume brings back the wait before it. Otherwise first run lw.mjs resume ${unfinished.length === 1 ? 'once' : `${unfinished.length} times`} to end it, then go on with the ${ownAt === -1 ? 'wait above' : yesGiven(interruptions[ownAt]) ? 'yes below' : 'check below'}.`,
+      `Interrupted by: ${unfinished.join(', then ')}. Still doing that in this conversation? Finish it: its own hewpin.mjs resume brings back the wait before it. Otherwise first run hewpin.mjs resume ${unfinished.length === 1 ? 'once' : `${unfinished.length} times`} to end it, then go on with the ${ownAt === -1 ? 'wait above' : yesGiven(interruptions[ownAt]) ? 'yes below' : 'check below'}.`,
     );
   if (ownAt !== -1 && !fileGone) lines.push(ownLine(interruptions[ownAt]));
   // Compaction can also come in the middle of other work, which must not turn to this task.
@@ -269,7 +269,7 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
   ]
     .filter(([, list]) => list.length)
     .map(([name, list]) => `- ${name}: ${[...new Set(list.map((e) => e.id))].join(', ')}`);
-  if (main && saved('report')) left.push(`- the implementer report: ${LW_COMMAND} saved report`);
+  if (main && saved('report')) left.push(`- the implementer report: ${HEWPIN_COMMAND} saved report`);
 
   const fix = settingValue(header(text), 'kind') === 'fix';
   return [
@@ -298,7 +298,7 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
     ...texts,
     ...part(
       'Left out',
-      left.length ? [`Print any of these ids in full with ${LW_COMMAND} show <id>…`, ...left].join('\n') : '',
+      left.length ? [`Print any of these ids in full with ${HEWPIN_COMMAND} show <id>…`, ...left].join('\n') : '',
     ),
   ].join('\n\n');
 }

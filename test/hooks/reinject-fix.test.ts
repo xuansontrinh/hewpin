@@ -20,7 +20,7 @@ function task(opts: { kind?: string; rootCause?: string[]; decisions?: number })
 
 function setup(content: string, stage = 'build'): string {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright', TASK), content);
+  writeFileSync(join(repo, '.hewpin', TASK), content);
   runLw(repo, ['start', TASK]);
   runLw(repo, ['stage', 'test']);
   if (stage !== 'test') runLw(repo, ['stage', stage]);
@@ -68,13 +68,13 @@ describe('reinject-context for fix tasks', () => {
     expect(text).toContain('no user answer is pending');
     expect(text).toContain('completion notice');
     expect(text).toContain('background task output');
-    expect(text).toMatch(/completion notice arrives \(run lw\.mjs resume\)/);
+    expect(text).toMatch(/completion notice arrives \(run hewpin\.mjs resume\)/);
     expect(text).not.toContain('Waiting on the user');
   });
 
   it('gives the Review skill the same wait reason the context restore recognizes', () => {
     const skill = readSkill('review');
-    expect(skill).toContain(`lw.mjs" await-user "${CODEX_REVIEW_WAIT}"`);
+    expect(skill).toContain(`hewpin.mjs" await-user "${CODEX_REVIEW_WAIT}"`);
   });
 
   it('stays within the hook size limit and keeps kind, root cause and next step with many decisions', () => {
@@ -83,7 +83,7 @@ describe('reinject-context for fix tasks', () => {
     expect(Buffer.byteLength(text)).toBeLessThanOrEqual(10_000);
     expect(text).toContain('kind: fix');
     expect(text).toContain(ROOT_CAUSE);
-    expect(text).toContain('Continue /loopwright-build; locked tests must not be edited.');
+    expect(text).toContain('Continue /hewpin-build; locked tests must not be edited.');
   });
 
   it('stays within the hook size limit with a long root cause section', () => {
@@ -99,9 +99,9 @@ describe('reinject-context for fix tasks', () => {
 describe('reinject-context for feature tasks', () => {
   const expected = (...settings: string[]) =>
     [
-      `loopwright: active task ${TASK}`,
+      `hewpin: active task ${TASK}`,
       'Stage: build',
-      'Continue /loopwright-build; locked tests must not be edited.',
+      'Continue /hewpin-build; locked tests must not be edited.',
       '',
       '## Settings',
       '',

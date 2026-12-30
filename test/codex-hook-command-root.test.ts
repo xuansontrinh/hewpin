@@ -7,7 +7,7 @@ import { hookCommand } from '../src/install/hook-wiring.js';
 import { makeCheckout } from './checkout-name-helpers.js';
 
 function writeHook(root: string, output: string) {
-  const hooks = join(root, '.agents/loopwright/hooks');
+  const hooks = join(root, '.agents/hewpin/hooks');
   mkdirSync(hooks, { recursive: true });
   writeFileSync(join(hooks, 'probe.mjs'), `process.stdout.write('${output}');\n`);
 }

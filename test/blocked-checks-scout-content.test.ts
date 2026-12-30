@@ -6,7 +6,7 @@ const plan = readSkill('plan');
 
 describe('scout and a blocked check', () => {
   it('applies the shared rule without copying it', () => {
-    expect(lines(scout, /blocked check/i, '{{LW_HOME}}/prompts/standards.md')).not.toEqual([]);
+    expect(lines(scout, /blocked check/i, '{{HEWPIN_HOME}}/prompts/standards.md')).not.toEqual([]);
     expect(scout).not.toMatch(/outside the project'?s? code/i);
   });
 

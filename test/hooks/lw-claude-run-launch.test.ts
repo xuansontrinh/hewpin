@@ -6,7 +6,7 @@ import { allows, launch } from '../headless-rules.js';
 import { repoPath } from '../helpers.js';
 import { CHECKS, FINAL, PROMPT, claudeTask, claudeTools, listed, writeAgents } from './fake-claude.js';
 import { PI_LISTED, ROLES, fakePi } from './helper-model-fixtures.js';
-import { LW, isolatedEnv, makeRepo, runLw } from './helpers.js';
+import { HEWPIN, isolatedEnv, makeRepo, runLw } from './helpers.js';
 import { EXTRA, refusesWith, taskRepo } from './refusal-helpers.js';
 import { TASK, flagValues } from './fake-codex.js';
 
@@ -17,10 +17,10 @@ const EXAMPLE_CHECKS = /^Bash\((npm run (format|typecheck)|npm test|npx vitest r
 /** The rules docs/headless-launch.md gives `role`, with the state tool at `lw`. */
 function documented(role: string, lw: string) {
   const section = launch(role)
-    .replaceAll(`"'\${LW%/*}'/probe.mjs"`, `"${dirname(lw)}/probe.mjs"`)
-    .replaceAll('${LW%/*}', dirname(lw))
-    .replaceAll(`"'$LW'"`, `"${lw}"`)
-    .replaceAll('$LW', lw);
+    .replaceAll(`"'\${HEWPIN%/*}'/probe.mjs"`, `"${dirname(lw)}/probe.mjs"`)
+    .replaceAll('${HEWPIN%/*}', dirname(lw))
+    .replaceAll(`"'$HEWPIN'"`, `"${lw}"`)
+    .replaceAll('$HEWPIN', lw);
   const tools = /--allowedTools ((?:"[A-Za-z]+" ?)+)/.exec(section)![1]!;
   return {
     tools: [...tools.matchAll(/"(\w+)"/g)].map((m) => m[1]!),
@@ -79,7 +79,7 @@ describe.skipIf(process.platform === 'win32')('claude-run starts claude', () => 
     const [call] = tools.calls();
     expect(call).toMatchObject({ cwd: repo, role, hooks: null });
     expect(call!.argv).toContain('-p');
-    expect(flagValues(call!.argv, '--agent')).toEqual([`loopwright-${role}`]);
+    expect(flagValues(call!.argv, '--agent')).toEqual([`hewpin-${role}`]);
     expect((call!.argv.at(-2) === '--' ? call!.argv.at(-1)! : call!.stdin).trim()).toBe(PROMPT.trim());
   });
 
@@ -124,7 +124,7 @@ describe.skipIf(process.platform === 'win32')('claude-run starts claude', () => 
   ])('runs the scout on %s when no task has started', (_what, flags, model, effort) => {
     const repo = makeRepo();
     writeAgents(join(repo, '.claude'));
-    writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify({ models: { pi: { scout: 'haiku' } } }));
+    writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify({ models: { pi: { scout: 'haiku' } } }));
     const tools = claudeTools();
     fakePi(tools.env['PATH']!, 'provider  model\n');
     const result = tools.run(repo, 'scout', { PI_SESSION_ID: 'pi-session', PI_PROVIDER: 'openai' }, flags);
@@ -137,16 +137,16 @@ describe.skipIf(process.platform === 'win32')('claude-run starts claude', () => 
 
 describe.skipIf(process.platform === 'win32')('claude-run permissions', () => {
   it.each(ROLES)("allows the %s the documented commands and the task's check commands, nothing else", (role) => {
-    expectDocumented(role, LW, started(role).argv);
+    expectDocumented(role, HEWPIN, started(role).argv);
   });
 
   it('allows the state tool by the path a repo install writes into its agent files', () => {
     const repo = claudeTask();
-    const home = join(repo, '.agents/loopwright');
+    const home = join(repo, '.agents/hewpin');
     for (const folder of ['hooks', 'schemas', 'prompts'])
       cpSync(repoPath(`content/${folder}`), join(home, folder), { recursive: true });
     const tools = claudeTools();
-    const lw = '.agents/loopwright/hooks/lw.mjs';
+    const lw = '.agents/hewpin/hooks/hewpin.mjs';
     const r = spawnSync('node', [lw, 'claude-run', 'tester'], {
       cwd: repo,
       input: PROMPT,

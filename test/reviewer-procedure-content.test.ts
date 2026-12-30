@@ -88,7 +88,7 @@ describe('reviewer agent', () => {
   const agent = () => readContent('agents/reviewer.md');
 
   it('follows the reviewer procedure directly and replies as its output section says', () => {
-    expect(agent()).toContain('Read `{{LW_HOME}}/prompts/reviewer.md` and follow it exactly');
+    expect(agent()).toContain('Read `{{HEWPIN_HOME}}/prompts/reviewer.md` and follow it exactly');
     expect(agent()).not.toMatch(/caller names|named procedure/i);
     expect(agent()).toContain('Save your verdict and reply as the procedure\'s "Output" says.');
   });

@@ -13,7 +13,7 @@ const ANSWERS = [
     result: 'fail',
     question: 'go back to Plan or patch',
     record: ['scope-change', REASON],
-    next: /\/loopwright-review\b.*go-back to Plan/,
+    next: /\/hewpin-review\b.*go-back to Plan/,
     act: ['reopen', 'plan', REASON],
   },
   {
@@ -21,7 +21,7 @@ const ANSWERS = [
     result: 'fail',
     question: 'an undecided finding',
     record: ['finding', `src/a.ts:3: back to Test — ${REASON}`],
-    next: /\/loopwright-review\b.*go-back to Test/,
+    next: /\/hewpin-review\b.*go-back to Test/,
     act: ['reopen', 'test', REASON],
   },
   {
@@ -29,7 +29,7 @@ const ANSWERS = [
     result: 'pass',
     question: 'siblings of the fixed bug',
     record: ['scope-change', 'siblings included'],
-    next: /\/loopwright-review\b.*go-back to Plan/,
+    next: /\/hewpin-review\b.*go-back to Plan/,
     act: ['reopen', 'plan', 'include siblings in the fix'],
   },
   {
@@ -37,7 +37,7 @@ const ANSWERS = [
     result: 'pass',
     question: 'minor findings',
     record: ['minor-answer', ONE_PICKED],
-    next: /\/loopwright-review\b.*picked minor findings/,
+    next: /\/hewpin-review\b.*picked minor findings/,
     act: ['stage', 'build'],
   },
   {
@@ -46,7 +46,7 @@ const ANSWERS = [
     atDone: true,
     question: 'go back from done',
     record: ['scope-change', REASON],
-    next: /\/loopwright-done\b.*go-back/,
+    next: /\/hewpin-done\b.*go-back/,
     act: ['reopen', 'plan', REASON],
   },
 ] as const;
@@ -72,7 +72,7 @@ describe.each([
     const waiting = opening(s.repo);
     expect(waiting).toMatch(answer.next);
     expect(waiting).not.toContain(TOLD_TO_WAIT);
-    expect(waiting).toContain('lw.mjs resume');
+    expect(waiting).toContain('hewpin.mjs resume');
     expect(waiting).not.toContain('already ran');
 
     s.lw('resume');
@@ -86,10 +86,10 @@ describe.each([
     const s = finalReview(large, 'pass');
     s.lw('await-user', 'minor findings');
     write(s.repo, minorAnswer(NONE_PICKED), NONE_PICKED);
-    expect(opening(s.repo)).toContain('/loopwright-done');
+    expect(opening(s.repo)).toContain('/hewpin-done');
     expect(opening(s.repo)).not.toContain(TOLD_TO_WAIT);
     s.lw('resume');
-    expect(opening(s.repo)).toContain('/loopwright-done');
+    expect(opening(s.repo)).toContain('/hewpin-done');
   });
 });
 

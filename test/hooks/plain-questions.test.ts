@@ -67,7 +67,7 @@ const withQuestion = (question: string): Question => ({ ...plain, question });
 
 function activeRepo(): string {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright', TASK), TASK_FILE);
+  writeFileSync(join(repo, '.hewpin', TASK), TASK_FILE);
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   return repo;
 }
@@ -96,7 +96,7 @@ function expectDenied(r: { code: number | null; stdout: string; stderr: string }
   expect(reason).toMatch(RULES_FILE);
 }
 
-describe('question check: bare loopwright labels', () => {
+describe('question check: bare Hewpin labels', () => {
   const inField: Record<string, [string, Question]> = {
     'the question text': ['AC1', withQuestion('Should the AC1 checks stay as they are?')],
     'the header': ['AC2', { ...plain, header: 'AC2 scope' }],
@@ -194,13 +194,13 @@ describe('question check: allowing silently', () => {
     expect(ask(repo, bad)).toEqual(SILENT);
   });
 
-  it('allows in a repo without a .loopwright folder', () => {
+  it('allows in a repo without a .hewpin folder', () => {
     expect(ask(makeBareRepo(), bad)).toEqual(SILENT);
   });
 
-  it('allows under LOOPWRIGHT_HOOKS=off', () => {
+  it('allows under HEWPIN_HOOKS=off', () => {
     const repo = activeRepo();
-    expect(check(repo, payload(repo, 'AskUserQuestion', { questions: [bad] }), { LOOPWRIGHT_HOOKS: 'off' })).toEqual(
+    expect(check(repo, payload(repo, 'AskUserQuestion', { questions: [bad] }), { HEWPIN_HOOKS: 'off' })).toEqual(
       SILENT,
     );
   });

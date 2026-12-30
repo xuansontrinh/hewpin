@@ -8,7 +8,7 @@ const baseViewLine = inputs.split('\n').find((line) => line.includes('review-dif
 describe('reviewer round 1 inputs for a change that touches a submodule or nested repo', () => {
   it('tell the reviewer to read it with review-diff --base, run exactly as the allowlist matches it', () => {
     expect(baseViewLine).toBeDefined();
-    expect(baseViewLine).toContain('lw.mjs" review-diff --base');
+    expect(baseViewLine).toContain('hewpin.mjs" review-diff --base');
   });
 
   it('name both submodules and nested repos', () => {

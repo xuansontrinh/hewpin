@@ -25,10 +25,10 @@ const backAfterFail = (s: Pick<Session, 'repo' | 'lw'>) =>
 
 function expectGoBackNext(repo: string) {
   const next = nextStep(repo);
-  expect(next).toMatch(/\/loopwright-review\b/);
+  expect(next).toMatch(/\/hewpin-review\b/);
   expect(next).toMatch(/go(-| )back to Plan|reopen plan/i);
   expect(next).toMatch(/\b(no|not|without|never|before)\b[^.]{0,40}\breview\b/i);
-  expect(next).not.toMatch(/loopwright-(done|build)/);
+  expect(next).not.toMatch(/hewpin-(done|build)/);
 }
 
 /** Versions before the origin labels logged a go-back that ran as the bare scope-change line. */
@@ -65,15 +65,15 @@ describe.each(TASK_SIZES)('next step of a chosen go-back to Plan on %s', (_name,
   it('is no longer named once the go-back has run', () => {
     const s = finalReview(large, 'pass');
     goBackForSiblings(s);
-    expect(nextStep(s.repo)).toMatch(/^Continue \/loopwright-plan\b/);
+    expect(nextStep(s.repo)).toMatch(/^Continue \/hewpin-plan\b/);
 
     buildAgain(s);
     reviewRound(s, 'fail', 2, s.scope);
-    expect(nextStep(s.repo)).toMatch(/^Continue \/loopwright-build\b/);
+    expect(nextStep(s.repo)).toMatch(/^Continue \/hewpin-build\b/);
 
     s.lw('stage', 'build');
     reviewRound(s, 'pass', 3, s.scope);
-    expect(nextStep(s.repo)).toBe('Run /loopwright-done.');
+    expect(nextStep(s.repo)).toBe('Run /hewpin-done.');
   });
 });
 
@@ -88,7 +88,7 @@ describe.each(TASK_SIZES)('next step around a go-back at Done or an older Review
     const s = atDone();
     chooseGoBack(s, 'go back from done', 'the empty name must be refused instead');
     const next = nextStep(s.repo);
-    expect(next).toMatch(/\/loopwright-done\b/);
+    expect(next).toMatch(/\/hewpin-done\b/);
     expect(next).toMatch(/go(-| )back[^.]*\bchose|\bchose[^.]*go(-| )back/i);
     expect(next).toMatch(/\bplan\b.{0,20}\btest\b/i);
     expect(next).toMatch(/\b(before|first)\b/i);
@@ -100,11 +100,11 @@ describe.each(TASK_SIZES)('next step around a go-back at Done or an older Review
     buildAgain(s);
     asOlderVersionLogged(s.file);
     s.lw('stage', 'review');
-    expect(nextStep(s.repo)).toBe('Continue /loopwright-review.');
+    expect(nextStep(s.repo)).toBe('Continue /hewpin-review.');
   });
 
   it('is Done when the user chose no go-back', () => {
-    expect(nextStep(atDone().repo)).toBe('Run /loopwright-done.');
+    expect(nextStep(atDone().repo)).toBe('Run /hewpin-done.');
   });
 
   it.each([
@@ -117,7 +117,7 @@ describe.each(TASK_SIZES)('next step around a go-back at Done or an older Review
     relog(s.file);
     reviewRound(s, 'pass', 2, s.scope);
     s.lw('stage', 'done');
-    expect(nextStep(s.repo)).toBe('Run /loopwright-done.');
+    expect(nextStep(s.repo)).toBe('Run /hewpin-done.');
   });
 });
 

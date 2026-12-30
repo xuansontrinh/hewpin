@@ -48,7 +48,7 @@ describe('support page', () => {
   });
 
   it('says how to start in pi, from which version and with which extension', () => {
-    expect(page()).toContain('/skill:loopwright-flow');
+    expect(page()).toContain('/skill:hewpin-flow');
     expect(lines(page(), /\bpi\b/, '1.11.0')).not.toEqual([]);
     expect(page()).toContain('https://github.com/xuansontrinh/pi-extensions');
   });

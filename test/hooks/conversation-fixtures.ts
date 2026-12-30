@@ -8,8 +8,8 @@ export const NO_CONVERSATION: NodeJS.ProcessEnv = {
   CLAUDE_CONFIG_DIR: undefined,
   CLAUDE_CODE_AUTO_COMPACT_WINDOW: undefined,
   CLAUDE_CODE_DISABLE_1M_CONTEXT: undefined,
-  LOOPWRIGHT_PI_CONVERSATION: undefined,
-  LOOPWRIGHT_HOOKS: undefined,
+  HEWPIN_PI_CONVERSATION: undefined,
+  HEWPIN_HOOKS: undefined,
 };
 
 export const tempDir = (): string => mkdtempSync(join(tmpdir(), 'lw-conversation-'));
@@ -100,7 +100,7 @@ export function claudeSession(id = 'session-1', config = tempDir()) {
 export const piShellAt = (tokens: number | null, limit = 400_000, id = 'pi-1'): NodeJS.ProcessEnv => ({
   ...NO_CONVERSATION,
   PI_SESSION_ID: id,
-  LOOPWRIGHT_PI_CONVERSATION: JSON.stringify({ tokens, limit }),
+  HEWPIN_PI_CONVERSATION: JSON.stringify({ tokens, limit }),
 });
 
 /** Moves the task in `repo` to `stage` and returns what that says about a fresh session. */

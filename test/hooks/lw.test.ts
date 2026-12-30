@@ -3,11 +3,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LW, git, makeRepo, runLw } from './helpers.js';
+import { HEWPIN, git, makeRepo, runLw } from './helpers.js';
 
 const TASK = 'tasks/2026-11-08-x.md';
 
-describe('lw.mjs', () => {
+describe('hewpin.mjs', () => {
   it('start creates state for worktree', () => {
     const repo = makeRepo();
     const r = runLw(repo, ['start', TASK]);
@@ -26,16 +26,16 @@ describe('lw.mjs', () => {
     expect(s.baseCommit).toBe(git(repo, ['rev-parse', 'HEAD']));
   });
 
-  it('keeps state per worktree, in each worktree own .loopwright', () => {
+  it('keeps state per worktree, in each worktree own .hewpin', () => {
     const repo = makeRepo();
     const wt = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-wt-'))), 'wt');
     git(repo, ['worktree', 'add', '-q', '-b', 'feat', wt]);
     expect(runLw(wt, ['start', TASK]).code).toBe(0);
     expect(runLw(repo, ['start', TASK]).code).toBe(0);
-    expect(readdirSync(join(repo, '.loopwright', 'state'))).toHaveLength(1);
-    expect(readdirSync(join(wt, '.loopwright', 'state'))).toHaveLength(1);
+    expect(readdirSync(join(repo, '.hewpin', 'state'))).toHaveLength(1);
+    expect(readdirSync(join(wt, '.hewpin', 'state'))).toHaveLength(1);
     expect(JSON.parse(runLw(wt, ['status']).stdout).branch).toBe('feat');
-    expect(runLw(wt, ['dir']).stdout.trim()).toBe(join(wt, '.loopwright'));
+    expect(runLw(wt, ['dir']).stdout.trim()).toBe(join(wt, '.hewpin'));
   });
 
   it('lock then check-locks passes; edit then fails', () => {
@@ -91,7 +91,7 @@ describe('lw.mjs', () => {
     const f0 = fp();
     expect(fp()).toBe(f0);
     writeFileSync(join(repo, 'ignored.txt'), 'z');
-    writeFileSync(join(repo, '.loopwright', 'tasks', 'n.md'), 'z');
+    writeFileSync(join(repo, '.hewpin', 'tasks', 'n.md'), 'z');
     expect(fp()).toBe(f0);
     writeFileSync(join(repo, 'a.txt'), 'two\n');
     const f1 = fp();
@@ -116,21 +116,21 @@ describe('lw.mjs', () => {
     expect(runLw(repo, ['stage', 'build']).code).toBe(0);
     expect(JSON.parse(runLw(repo, ['status']).stdout).stage).toBe('build');
     expect(runLw(repo, ['done']).code).toBe(0);
-    expect(readdirSync(join(repo, '.loopwright', 'state'))).toHaveLength(0);
+    expect(readdirSync(join(repo, '.hewpin', 'state'))).toHaveLength(0);
     const r = runLw(repo, ['status']);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain('loopwright: no active task (run lw.mjs start <task-file>)');
+    expect(r.stderr).toContain('hewpin: no active task (run hewpin.mjs start <task-file>)');
   });
 
   it('corrupt state reads as null', () => {
     const repo = makeRepo();
     runLw(repo, ['start', TASK]);
-    const dir = join(repo, '.loopwright', 'state');
+    const dir = join(repo, '.hewpin', 'state');
     const f = join(dir, readdirSync(dir)[0]);
     writeFileSync(f, '{nope');
     const r = runLw(repo, ['status']);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain('loopwright: ignoring corrupt state file');
+    expect(r.stderr).toContain('hewpin: ignoring corrupt state file');
     expect(r.stderr).toContain('no active task');
   });
 
@@ -141,7 +141,7 @@ describe('lw.mjs', () => {
     expect(r.stdout.trim()).toBe('null');
     const s = runLw(dir, ['status']);
     expect(s.code).toBe(1);
-    expect(s.stderr).toContain('loopwright: no .loopwright directory found');
+    expect(s.stderr).toContain('hewpin: no .hewpin directory found');
   });
 
   it('lock refused outside stage test', () => {
@@ -150,7 +150,7 @@ describe('lw.mjs', () => {
     runLw(repo, ['stage', 'build']);
     const r = runLw(repo, ['lock', 'a.txt']);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain('loopwright: tests can only be locked in stage test');
+    expect(r.stderr).toContain('hewpin: tests can only be locked in stage test');
   });
 
   it('start refused when active unless --force', () => {
@@ -159,7 +159,7 @@ describe('lw.mjs', () => {
     runLw(repo, ['stage', 'test']);
     const r = runLw(repo, ['start', TASK]);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain('loopwright: task already active (run lw.mjs done first, or start --force)');
+    expect(r.stderr).toContain('hewpin: task already active (run hewpin.mjs done first, or start --force)');
     expect(runLw(repo, ['start', TASK, '--force']).code).toBe(0);
     const h = JSON.parse(runLw(repo, ['status', '--history']).stdout).history;
     expect(h.map((e: { event: string; detail: string }) => `${e.event}:${e.detail}`)).toEqual([
@@ -296,7 +296,7 @@ describe('lw.mjs', () => {
       execFileSync('mkfifo', [join(repo, 'pipe')]);
       symlinkSync(join(outside, 'fifo'), join(repo, 'pipe-link'));
       const t0 = Date.now();
-      const r = spawnSync('node', [LW, 'fingerprint'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+      const r = spawnSync('node', [HEWPIN, 'fingerprint'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
       expect(r.status, `signal=${r.signal} stderr=${r.stderr}`).toBe(0);
       expect(Date.now() - t0).toBeLessThan(5000);
       // A symlink contributes its target string, not the target's content.

@@ -18,7 +18,7 @@ const OTHER = '# Other\n\nstatus: done\n';
 describe('a move never overwrites a task file of the same name', () => {
   it('refuses a pause when paused/ holds that name', () => {
     const repo = lockedTask();
-    write(repo, '.loopwright/tasks/paused/t.md', OTHER);
+    write(repo, '.hewpin/tasks/paused/t.md', OTHER);
 
     refusesWith(repo, ['pause', 'later'], /tasks\/paused\/t\.md already exists/);
   });
@@ -26,15 +26,15 @@ describe('a move never overwrites a task file of the same name', () => {
   it('refuses to continue when tasks/ holds that name', () => {
     const repo = lockedTask();
     lw(repo, ['pause', 'later']);
-    write(repo, '.loopwright/tasks/t.md', OTHER);
+    write(repo, '.hewpin/tasks/t.md', OTHER);
 
     refusesWith(repo, ['continue', 'tasks/paused/t.md'], /tasks\/t\.md already exists/);
   });
 
   it('leaves a closed file in tasks/ with a warning when completed/ holds that name', () => {
     const repo = makeRepo();
-    write(repo, '.loopwright/tasks/old.md', '# Old\n\nstatus: done\n');
-    write(repo, '.loopwright/tasks/completed/old.md', OTHER);
+    write(repo, '.hewpin/tasks/old.md', '# Old\n\nstatus: done\n');
+    write(repo, '.hewpin/tasks/completed/old.md', OTHER);
 
     const r = runLw(repo, ['start', 'tasks/t.md'], 'Title\n');
 
@@ -78,7 +78,7 @@ describe('pause and continue', () => {
   ])('refuses to continue a saved state %s and leaves the task paused', (_name, task, field, value) => {
     const repo = task();
     lw(repo, ['pause', 'later']);
-    const saved = join(repo, '.loopwright/saved/t/state.json');
+    const saved = join(repo, '.hewpin/saved/t/state.json');
     writeFileSync(saved, JSON.stringify({ ...JSON.parse(readFileSync(saved, 'utf8')), [field]: value }));
 
     refusesWith(repo, ['continue', 'tasks/paused/t.md'], /saved state of [^\n]* is missing or damaged/);
@@ -107,7 +107,7 @@ describe('a background review of the task in progress', () => {
   it('is not waited for again by a continued task whose saved state holds that wait', () => {
     const repo = lockedTask();
     lw(repo, ['pause', 'later']);
-    const saved = join(repo, '.loopwright/saved/t/state.json');
+    const saved = join(repo, '.hewpin/saved/t/state.json');
     const paused = JSON.parse(readFileSync(saved, 'utf8'));
     writeFileSync(saved, JSON.stringify({ ...paused, awaitingUser: 'codex review running' }));
 
@@ -188,7 +188,7 @@ describe('starting a completed task again', () => {
     ['task folder', 'tasks/t/notes.md'],
   ])('refuses and changes nothing when tasks/ holds a %s of its name', (_, taken) => {
     const repo = completedTask();
-    write(repo, `.loopwright/${taken}`, OTHER);
+    write(repo, `.hewpin/${taken}`, OTHER);
 
     refusesWith(repo, ['start', 'tasks/completed/t.md'], /tasks[\\/]t(\.md)? already exists/);
   });
@@ -200,7 +200,7 @@ describe('set status with a closed status on a file of another worktree', () => 
     const wt = addWorktree(repo, 'wt', 'feat');
     lw(wt, ['start', 'tasks/w.md'], 'In progress\n');
     const { stub } = JSON.parse(lw(wt, ['park', 'Some idea']));
-    const file = (rel: string) => join(wt, '.loopwright', rel);
+    const file = (rel: string) => join(wt, '.hewpin', rel);
 
     lw(repo, ['set', 'status', 'dropped', '--file', file(stub)]);
     lw(repo, ['set', 'status', 'stopped', '--file', file('tasks/w.md')]);

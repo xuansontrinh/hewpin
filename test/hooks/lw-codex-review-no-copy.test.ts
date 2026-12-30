@@ -26,7 +26,7 @@ function review(codexReviewSetup?: string) {
   };
 }
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review without a throwaway copy', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review without a throwaway copy', () => {
   it('creates no git worktree, during the run or after it', () => {
     const { repo, worktreesDuringRun } = review();
     expect(worktreesDuringRun).toBe(1);

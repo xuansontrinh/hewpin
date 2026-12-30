@@ -71,7 +71,7 @@ describe('plan restates the goal before scouting', () => {
 
 describe('goal restatement placement across skills', () => {
   for (const name of ['plan', 'flow', 'fix']) {
-    it(`loopwright-${name} goal intake carries no restatement step`, () => {
+    it(`hewpin-${name} goal intake carries no restatement step`, () => {
       expect(section(readSkill(name), '## Goal intake')).not.toMatch(/restat/i);
     });
   }

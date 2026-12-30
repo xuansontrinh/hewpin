@@ -150,7 +150,7 @@ describe('skills and the new layout', () => {
     const lines = [...readSkill('flow').split('\n'), ...readSkill('plan').split('\n')].filter((l) =>
       /progress list/i.test(l),
     );
-    expect(lines.some((l) => /state tool|lw\.mjs/.test(l) && /hand|never edit|do not edit|not edit/i.test(l))).toBe(
+    expect(lines.some((l) => /state tool|hewpin\.mjs/.test(l) && /hand|never edit|do not edit|not edit/i.test(l))).toBe(
       true,
     );
   });

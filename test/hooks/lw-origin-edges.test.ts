@@ -98,7 +98,7 @@ describe('review log', () => {
 describe('park', () => {
   it('refuses a title that starts with a typed label before it writes the stub', () => {
     const repo = unreviewedTask();
-    const tasks = () => readdirSync(join(repo, '.loopwright/tasks'));
+    const tasks = () => readdirSync(join(repo, '.hewpin/tasks'));
     const before = tasks();
     refused(repo, ['park', 'R5: cache the thing'], /park: the text starts with the typed label 'R5'/);
     expect(tasks()).toEqual(before);

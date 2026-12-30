@@ -8,14 +8,14 @@ const stamp = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}`;
 const STAMP = String.raw`\d{4}-\d{2}-\d{2}-\d{2}-\d{2}`;
 const tasksOf = (repo: string) => {
-  const d = join(repo, '.loopwright/tasks');
+  const d = join(repo, '.hewpin/tasks');
   return existsSync(d) ? readdirSync(d).sort() : [];
 };
 const writeParkedStub = (repo: string) => {
   const name = '2026-11-01-09-15-Parked-idea.md';
-  mkdirSync(join(repo, '.loopwright/tasks'), { recursive: true });
+  mkdirSync(join(repo, '.hewpin/tasks'), { recursive: true });
   writeFileSync(
-    join(repo, '.loopwright/tasks', name),
+    join(repo, '.hewpin/tasks', name),
     '# Parked idea\n\nkind: feature\nstatus: proposed\nstage: plan\nplan: draft\n\n## Goal\nDo it.\n\n## Evidence\n',
   );
   return name;
@@ -35,13 +35,13 @@ describe('start without a path', () => {
     const made = names[0]!.slice(0, 16);
     expect(made >= before && made <= after).toBe(true);
     expect(JSON.parse(r.stdout).task).toBe(`tasks/${names[0]}`);
-    expect(readFileSync(join(repo, '.loopwright/tasks', names[0]!), 'utf8')).toMatch(/^# Widget builder\n/);
+    expect(readFileSync(join(repo, '.hewpin/tasks', names[0]!), 'utf8')).toMatch(/^# Widget builder\n/);
     expect(JSON.parse(runLw(repo, ['status']).stdout).task).toBe(JSON.parse(r.stdout).task);
   });
 
   it('adds -2 when the name is taken and leaves the existing file unchanged', () => {
     const repo = makeRepo();
-    const dir = join(repo, '.loopwright/tasks');
+    const dir = join(repo, '.hewpin/tasks');
     mkdirSync(dir, { recursive: true });
     const taken = [new Date(), new Date(Date.now() + 60_000)].map((d) => `${stamp(d)}-Widget-builder.md`);
     for (const name of taken) writeFileSync(join(dir, name), 'existing\n');
@@ -65,7 +65,7 @@ describe('start without a path', () => {
     expect(r.code).toBe(1);
     expect(r.stderr).toMatch(/title/i);
     expect(tasksOf(repo)).toEqual([]);
-    expect(readdirSync(join(repo, '.loopwright/state'))).toEqual([]);
+    expect(readdirSync(join(repo, '.hewpin/state'))).toEqual([]);
   });
 });
 
@@ -83,7 +83,7 @@ describe('start with a path', () => {
     const r = runLw(repo, ['start', `tasks/${name}`]);
     expect(r.code, r.stderr).toBe(0);
     expect(tasksOf(repo)).toEqual([name]);
-    expect(readFileSync(join(repo, '.loopwright/tasks', name), 'utf8')).toMatch(/status: active/);
+    expect(readFileSync(join(repo, '.hewpin/tasks', name), 'utf8')).toMatch(/status: active/);
   });
 });
 

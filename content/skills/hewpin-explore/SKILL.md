@@ -1,37 +1,37 @@
 ---
-name: loopwright-explore
+name: hewpin-explore
 description: Use only when the user names this skill. For understanding an unfamiliar codebase, or one folder of it. Produces a newcomer walkthrough where every claim and diagram edge cites path:line and a blind checker has tried to disprove each one.
 disable-model-invocation: true
 ---
-# loopwright explore
+# Hewpin explore
 
-Writes a walkthrough of a codebase (or one folder, `/loopwright-explore services/billing`) for someone new to it. Exploration is staged: map, a confirmed outline, one read-only scout per component, a draft, a repo-answer pass, a blind claim check, questions for the team. Exploring is not a stage of the Plan → Done loop and changes no task.
+Writes a walkthrough of a codebase (or one folder, `/hewpin-explore services/billing`) for someone new to it. Exploration is staged: map, a confirmed outline, one read-only scout per component, a draft, a repo-answer pass, a blind claim check, questions for the team. Exploring is not a stage of the Plan → Done loop and changes no task.
 
 ## Setup
 
-Before your first message to the user, read `{{LW_HOME}}/prompts/user-messages.md` and `{{LW_HOME}}/prompts/glossary.md` unless you already read them in this conversation, and write every message to the user by them, using one term for each idea.
+Before your first message to the user, read `{{HEWPIN_HOME}}/prompts/user-messages.md` and `{{HEWPIN_HOME}}/prompts/glossary.md` unless you already read them in this conversation, and write every message to the user by them, using one term for each idea.
 
-When the user insists on something a loopwright rule refuses, at any point, follow `{{LW_HOME}}/prompts/user-overrides.md`.
+When the user insists on something a Hewpin rule refuses, at any point, follow `{{HEWPIN_HOME}}/prompts/user-overrides.md`.
 
-In a pi session, read `{{LW_HOME}}/prompts/pi-sessions.md` first, unless you already did: the pi rules, for every step that depends on the tool.
+In a pi session, read `{{HEWPIN_HOME}}/prompts/pi-sessions.md` first, unless you already did: the pi rules, for every step that depends on the tool.
 
-1. Run every loopwright command from the worktree root: `cd -P "./$(git rev-parse --show-cdup)"`.
-2. `node "{{LW_HOME}}/hooks/lw.mjs" dir` → `<lw>`. `null` inside a git repo → no task has started here yet; `lw.mjs explore` creates `.loopwright/`, so continue. Not a git repo → tell the user loopwright must run inside a git repo, stop.
-3. `node "{{LW_HOME}}/hooks/lw.mjs" status`. A task in `build` or `review` is active, or one in any stage with an `awaitingUser` (a question still open, or a running Codex review) → run `node "{{LW_HOME}}/hooks/lw.mjs" await-user --aside "exploring the codebase"` before the first question (not again when `awaitingUser` is already that) and `node "{{LW_HOME}}/hooks/lw.mjs" resume` after the last: the stop gate does not push you past the gates, and what the task was waiting for is kept. "no active task" is normal. Remember whether the stage is `test`, `build` or `review` (see Finish).
-4. `node "{{LW_HOME}}/hooks/lw.mjs" explore "<scope>"` (no scope → `.`) → `{dir, resume, commit, head, dirty, present}`; `dirty` lists the changed and untracked paths now (`[]` when clean); `dir` is relative to `<lw>`. An unknown path is an error: tell the user. Call it `<run>`.
+1. Run every Hewpin command from the worktree root: `cd -P "./$(git rev-parse --show-cdup)"`.
+2. `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" dir` → `<hewpin>`. `null` inside a git repo → no task has started here yet; `hewpin.mjs explore` creates `.hewpin/`, so continue. Not a git repo → tell the user Hewpin must run inside a git repo, stop.
+3. `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" status`. A task in `build` or `review` is active, or one in any stage with an `awaitingUser` (a question still open, or a running Codex review) → run `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" await-user --aside "exploring the codebase"` before the first question (not again when `awaitingUser` is already that) and `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" resume` after the last: the stop gate does not push you past the gates, and what the task was waiting for is kept. "no active task" is normal. Remember whether the stage is `test`, `build` or `review` (see Finish).
+4. `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" explore "<scope>"` (no scope → `.`) → `{dir, resume, commit, head, dirty, present}`; `dirty` lists the changed and untracked paths now (`[]` when clean); `dir` is relative to `<hewpin>`. An unknown path is an error: tell the user. Call it `<run>`.
 5. `resume` true and `commit` differs from `head` → tell the user and ask one question, recommending to continue (the header then names both commits) or start over (`explore "<scope>" --new`).
 6. Continue at the first stage whose file is missing from `present`. After any interruption or context compaction, start again from this Setup: the files on disk are the truth, not the conversation.
 
 ## Stages
 
-Spawn each scout on Claude Code with `effort` = the output of `node "{{LW_HOME}}/hooks/lw.mjs" effort scout`; if the spawn rejects `effort`, spawn without it. In pi follow the pi rules. Start each on the model of `node "{{LW_HOME}}/hooks/lw.mjs" model scout --tool <claude|codex|pi> --configured` (`claude` on Claude Code, `codex` on Codex, `pi` in a pi session), never a task's model: pass its `model` when it has one; in Codex pass `model` and, as `reasoning_effort`, `effort` of that answer, with `fork_turns` set to `none`; a start that rejects the model → spawn without it. Scouts only report; this main thread writes every file. Save each report verbatim.
+Spawn each scout on Claude Code with `effort` = the output of `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" effort scout`; if the spawn rejects `effort`, spawn without it. In pi follow the pi rules. Start each on the model of `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" model scout --tool <claude|codex|pi> --configured` (`claude` on Claude Code, `codex` on Codex, `pi` in a pi session), never a task's model: pass its `model` when it has one; in Codex pass `model` and, as `reasoning_effort`, `effort` of that answer, with `fork_turns` set to `none`; a start that rejects the model → spawn without it. Scouts only report; this main thread writes every file. Save each report verbatim.
 
-1. Map: spawn the `loopwright-scout` subagent with the scope and "Explore tasks: map". Save its report to `<run>/map.md`.
+1. Map: spawn the `hewpin-scout` subagent with the scope and "Explore tasks: map". Save its report to `<run>/map.md`.
 2. Outline gate: if `dirty` is not empty, raise it first with one question (recommend commit or stash first, or go on): the walkthrough would describe uncommitted code. Going on → the header says "plus uncommitted changes in N files". Then show the user, recommendation first, the scope; the component list (merge, split, rename or drop; target 4 to 8, more → propose grouping or narrowing the scope); and 1 to 3 key flows with a recommended pick (those touching the most components), one may be an error path. One question per decision (Claude: `AskUserQuestion`; Codex and pi: numbered text, then end the turn). Never a silent default. Save the confirmed outline (scope, components with folders and one-line jobs, key flows) to `<run>/outline.md`.
-3. Components: spawn one read-only `loopwright-scout` subagent per component, in parallel (in pi as the pi rules say), each with "Explore tasks: component", its component and the confirmed flows. Save each report to `<run>/components/<component-slug>.md` as it arrives. On resume spawn only components without a report.
+3. Components: spawn one read-only `hewpin-scout` subagent per component, in parallel (in pi as the pi rules say), each with "Explore tasks: component", its component and the confirmed flows. Save each report to `<run>/components/<component-slug>.md` as it arrives. On resume spawn only components without a report.
 4. Draft: write `<run>/walkthrough.md` from `outline.md` and the saved reports, not from memory of the conversation. Also write `<run>/claims.md`: every factual statement and diagram edge, one per line, `C<n> | claim | path:line`. A statement with no citation is cut or moved to "Questions only the team can answer". Number the open questions `Q<n>`.
-5. Answer: spawn a fresh `loopwright-scout` subagent with "Explore tasks: answer" and only the question list, never the document or your reasoning. Save its report to `<run>/answers.md`. Then: `answered` → state the answer in the prose and add it to `claims.md` with its citation; `problem` → list it under "Possible problems found" and add it to `claims.md`; `open` → keep it under "Questions only the team can answer". The Check step then verifies the new claims.
-6. Check: spawn a fresh `loopwright-scout` subagent with "Explore tasks: check" and only the claim list, never the document or your reasoning (split a long list across several scouts by component). Save results to `<run>/check.md`. Then: fix `refuted` claims with the checker's evidence (cited, not re-checked); for `narrower` claims, narrow the claim or fold the caveat in with the checker's evidence (not re-checked); remove `unconfirmed` claims from prose or keep them only under "Questions only the team can answer"; remove `unconfirmed` diagram edges or draw them dashed labeled `unconfirmed`; put the counts in the header, `narrower` counted separately. One check round.
+5. Answer: spawn a fresh `hewpin-scout` subagent with "Explore tasks: answer" and only the question list, never the document or your reasoning. Save its report to `<run>/answers.md`. Then: `answered` → state the answer in the prose and add it to `claims.md` with its citation; `problem` → list it under "Possible problems found" and add it to `claims.md`; `open` → keep it under "Questions only the team can answer". The Check step then verifies the new claims.
+6. Check: spawn a fresh `hewpin-scout` subagent with "Explore tasks: check" and only the claim list, never the document or your reasoning (split a long list across several scouts by component). Save results to `<run>/check.md`. Then: fix `refuted` claims with the checker's evidence (cited, not re-checked); for `narrower` claims, narrow the claim or fold the caveat in with the checker's evidence (not re-checked); remove `unconfirmed` claims from prose or keep them only under "Questions only the team can answer"; remove `unconfirmed` diagram edges or draw them dashed labeled `unconfirmed`; put the counts in the header, `narrower` counted separately. One check round.
 7. Questions gate: show "Possible problems found" and "Questions only the team can answer" in one message, and ask only about "Questions only the team can answer" (section 12). The user may answer any; mark answers `(per <user>, not verified in code)`, kept apart from code-backed claims. Then set `status: done` in `<run>/run.md`.
 
 ## Finish
@@ -68,7 +68,7 @@ Writing rules:
 
 ## Rules
 
-- Never edit code or any file outside `<lw>`; the one exception is the copy the user asks for.
+- Never edit code or any file outside `<hewpin>`; the one exception is the copy the user asks for.
 - Run no repo commands (no build, test, install or scripts). Read-only git is fine. Commands in the walkthrough are taken from files and not run.
 - Never change the active task, its state or its tests.
 - Do not write task ids into the walkthrough.

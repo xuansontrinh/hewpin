@@ -81,7 +81,7 @@ describe.each(MODES)('pi files of a %s install', (mode) => {
       writeFileSync(join(dir, name), text);
     }
     run(['init']);
-    const edited = { 'agents/loopwright-scout.md': 'my scout\n', 'extensions/loopwright/index.js': 'my index\n' };
+    const edited = { 'agents/hewpin-scout.md': 'my scout\n', 'extensions/hewpin/index.js': 'my index\n' };
     for (const [name, text] of Object.entries(edited)) {
       expect(readFileSync(join(dir, name), 'utf8')).not.toBe(text);
       writeFileSync(join(dir, name), text);
@@ -109,6 +109,6 @@ describe('pi files in a repo', () => {
     const other = buildTask();
     for (const folder of ['.pi', '.agents']) renameSync(join(repo, folder), join(other, folder));
     for (const entry of ENTRY_FILES)
-      await expectLockedTestBlocked(other, join(other, '.pi/extensions/loopwright', `${entry}.js`));
+      await expectLockedTestBlocked(other, join(other, '.pi/extensions/hewpin', `${entry}.js`));
   });
 });

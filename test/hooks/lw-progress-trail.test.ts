@@ -170,7 +170,7 @@ describe('recorded slices', () => {
 
   it('shows steps without slice labels when the history recorded none', () => {
     const { repo, file } = trailSession({ tier: 'standard' });
-    const stateDir = join(repo, '.loopwright', 'state');
+    const stateDir = join(repo, '.hewpin', 'state');
     const stateFile = join(
       stateDir,
       readdirSync(stateDir).find((f) => f.endsWith('.json'))!,
@@ -205,7 +205,7 @@ describe('block layout', () => {
 
   it('replaces an old five-row block instead of adding a second one', () => {
     const old = [
-      '<!-- loopwright progress: written by the state tool, edits are overwritten -->',
+      '<!-- hewpin progress: written by the state tool, edits are overwritten -->',
       '▶️ **Now: Test**',
       '',
       '- ✅ Plan — confirmed',
@@ -213,17 +213,14 @@ describe('block layout', () => {
       '- ⬜ Build',
       '- ⬜ Review',
       '- ⬜ Done',
-      '<!-- /loopwright progress -->',
+      '<!-- /hewpin progress -->',
     ].join('\n');
     const { repo, file } = trailSession();
-    const text = readFileSync(file, 'utf8').replace(
-      /<!-- loopwright progress[\s\S]*?<!-- \/loopwright progress -->/,
-      old,
-    );
+    const text = readFileSync(file, 'utf8').replace(/<!-- hewpin progress[\s\S]*?<!-- \/hewpin progress -->/, old);
     writeFileSync(file, text);
     expect(runLw(repo, ['stage', 'test']).code).toBe(0);
     const after = readFileSync(file, 'utf8');
-    expect(after.match(/<!-- loopwright progress/g)).toHaveLength(1);
+    expect(after.match(/<!-- hewpin progress/g)).toHaveLength(1);
     expect(progressOf(after).filter((l) => l.startsWith('- '))).toEqual([]);
     expect(after).not.toContain('no test files frozen yet');
   });

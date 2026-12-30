@@ -11,7 +11,7 @@ const UNKNOWN: [situation: string, env: NodeJS.ProcessEnv][] = [
   ['a pi session that does not know its size', piShellAt(null)],
 ];
 
-describe('lw.mjs conversation', () => {
+describe('hewpin.mjs conversation', () => {
   it.each(UNKNOWN)('prints why the size is unknown in %s', (_situation, env) => {
     expect(conversation(makeRepo(), env)).toEqual({ unknown: expect.stringMatching(/\S/) });
   });
@@ -19,7 +19,7 @@ describe('lw.mjs conversation', () => {
   it('works in a repository where no task was ever started, and creates nothing', () => {
     const repo = makeBareRepo();
     expect(conversation(repo, claudeSession().at(100_000))).toMatchObject({ currentTokensUsed: 100_000 });
-    expect(existsSync(join(repo, '.loopwright'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin'))).toBe(false);
   });
 
   it('leaves the task and the state as they are', () => {
@@ -30,6 +30,6 @@ describe('lw.mjs conversation', () => {
   });
 
   it.each(['zzextra', '--json'])('refuses %s, which it does not use', (word) => {
-    refusesWith(makeRepo(), ['conversation', word], new RegExp(`loopwright: conversation: unused ${word}`));
+    refusesWith(makeRepo(), ['conversation', word], new RegExp(`hewpin: conversation: unused ${word}`));
   });
 });

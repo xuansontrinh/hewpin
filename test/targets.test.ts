@@ -32,14 +32,14 @@ describe('targets', () => {
     expect(t.claudeAgentsDir).toBe(join(repo, '.claude/agents'));
     expect(t.codexAgentsDir).toBe(join(repo, '.codex/agents'));
     expect(t.piAgentsDir).toBe(join(repo, '.pi/agents'));
-    expect(t.piExtensionDir).toBe(join(repo, '.pi/extensions/loopwright'));
-    expect(t.lwHome).toBe(join(repo, '.agents/loopwright'));
-    expect(t.lwHomeRef).toBe('.agents/loopwright');
+    expect(t.piExtensionDir).toBe(join(repo, '.pi/extensions/hewpin'));
+    expect(t.hewpinHome).toBe(join(repo, '.agents/hewpin'));
+    expect(t.hewpinHomeRef).toBe('.agents/hewpin');
     expect(t.claudeSettingsPath).toBe(join(repo, '.claude/settings.json'));
     expect(t.codexConfigPath).toBe(join(repo, '.codex/config.toml'));
-    expect(t.manifestPath).toBe(join(repo, '.loopwright/manifest.json'));
-    expect(t.configPath).toBe(join(repo, '.loopwright/config.json'));
-    expect(t.stateDir).toBe(join(repo, '.loopwright'));
+    expect(t.manifestPath).toBe(join(repo, '.hewpin/manifest.json'));
+    expect(t.configPath).toBe(join(repo, '.hewpin/config.json'));
+    expect(t.stateDir).toBe(join(repo, '.hewpin'));
     expect(resolveTargets(opts({ cwd: repo, symlink: false })).claudeSkillsMode).toBe('none');
   });
 
@@ -53,11 +53,11 @@ describe('targets', () => {
     expect(t.claudeAgentsDir).toBe(join(home, '.claude/agents'));
     expect(t.codexAgentsDir).toBe(join(home, '.codex/agents'));
     expect(t.piAgentsDir).toBe(join(home, '.pi/agent/agents'));
-    expect(t.piExtensionDir).toBe(join(home, '.pi/agent/extensions/loopwright'));
-    expect(t.lwHome).toBe(join(home, '.config/loopwright'));
-    expect(t.lwHomeRef).toBe(join(home, '.config/loopwright'));
-    expect(t.manifestPath).toBe(join(home, '.config/loopwright/manifest.json'));
-    expect(t.configPath).toBe(join(home, '.config/loopwright/config.json'));
+    expect(t.piExtensionDir).toBe(join(home, '.pi/agent/extensions/hewpin'));
+    expect(t.hewpinHome).toBe(join(home, '.config/hewpin'));
+    expect(t.hewpinHomeRef).toBe(join(home, '.config/hewpin'));
+    expect(t.manifestPath).toBe(join(home, '.config/hewpin/manifest.json'));
+    expect(t.configPath).toBe(join(home, '.config/hewpin/config.json'));
     expect(t.claudeSettingsPath).toBe(join(home, '.claude/settings.json'));
     expect(t.codexConfigPath).toBe(join(home, '.codex/config.toml'));
     expect(t.stateDir).toBeNull();
@@ -71,8 +71,10 @@ describe('targets', () => {
     expect(mainWorktreeRoot(wt)).toBe(repo);
     const t = resolveTargets(opts({ cwd: wt }));
     expect(t.root).toBe(wt);
-    expect(t.stateDir).toBe(join(repo, '.loopwright'));
-    expect(t.manifestPath).toBe(join(repo, '.loopwright/manifest.json'));
+    expect(t.stateDir).toBe(join(wt, '.hewpin'));
+    expect(t.manifestPath).toBe(join(wt, '.hewpin/worktree-install.json'));
+    expect(t.mainManifestPath).toBe(join(repo, '.hewpin/manifest.json'));
+    expect(t.configPath).toBe(join(repo, '.hewpin/config.json'));
   });
 
   it('bare repo fallback', () => {
@@ -92,7 +94,7 @@ describe('targets', () => {
     git(bare, 'worktree', 'add', wt, 'HEAD', '--detach');
     expect(realpathSync.native(mainWorktreeRoot(wt))).toBe(realpathSync.native(wt));
     const t = resolveTargets(opts({ cwd: wt }));
-    expect(t.stateDir).toBe(join(realpathSync.native(wt), '.loopwright'));
+    expect(t.stateDir).toBe(join(realpathSync.native(wt), '.hewpin'));
   });
 
   it('renderTemplate replaces and rejects unknown placeholders', () => {

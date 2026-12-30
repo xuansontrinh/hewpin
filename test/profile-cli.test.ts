@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { createTempGitRepo, runCli } from './helpers.js';
 
 const fm = (p: string) => /^---\n([\s\S]*?)\n---/.exec(readFileSync(p, 'utf8'))![1]!;
-const claude = (repo: string, r: string) => fm(join(repo, `.claude/agents/loopwright-${r}.md`));
-const manifest = (repo: string) => readFileSync(join(repo, '.loopwright/manifest.json'), 'utf8');
+const claude = (repo: string, r: string) => fm(join(repo, `.claude/agents/hewpin-${r}.md`));
+const manifest = (repo: string) => readFileSync(join(repo, '.hewpin/manifest.json'), 'utf8');
 
 describe('--profile flag', () => {
   it('init --profile deep is recorded in manifest and reused by update', () => {
@@ -37,18 +37,18 @@ describe('--profile never writes config.json', () => {
   it('init/update --profile leave config.json free of profile and efforts', () => {
     const repo = createTempGitRepo();
     runCli(repo, ['init']);
-    const before = readFileSync(join(repo, '.loopwright/config.json'), 'utf8');
+    const before = readFileSync(join(repo, '.hewpin/config.json'), 'utf8');
     expect(runCli(repo, ['update', '--profile', 'deep']).exitCode).toBe(0);
-    expect(readFileSync(join(repo, '.loopwright/config.json'), 'utf8')).toBe(before);
+    expect(readFileSync(join(repo, '.hewpin/config.json'), 'utf8')).toBe(before);
     const r2 = createTempGitRepo();
     runCli(r2, ['init', '--profile', 'deep']);
-    expect(readFileSync(join(r2, '.loopwright/config.json'), 'utf8')).not.toMatch(/"profile"/);
-    expect(readFileSync(join(r2, '.loopwright/config.json'), 'utf8')).not.toMatch(/xhigh/);
+    expect(readFileSync(join(r2, '.hewpin/config.json'), 'utf8')).not.toMatch(/"profile"/);
+    expect(readFileSync(join(r2, '.hewpin/config.json'), 'utf8')).not.toMatch(/xhigh/);
   });
   it('old per-role effort keys in config.json (even invalid) do not change rendered efforts', () => {
     const repo = createTempGitRepo();
     runCli(repo, ['init']);
-    const p = join(repo, '.loopwright/config.json');
+    const p = join(repo, '.hewpin/config.json');
     const c = JSON.parse(readFileSync(p, 'utf8'));
     c.models.claude.effort = { scout: 'low', tester: 'bogus' };
     c.models.crossAgentReviewer.effort = { claude: 'bogus' };

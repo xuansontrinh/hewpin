@@ -11,7 +11,7 @@ import {
 } from './minor-fixes-fixtures.js';
 import { nowOf, trailOf } from './progress-trail-fixtures.js';
 
-const DONE = 'Run /loopwright-done.';
+const DONE = 'Run /hewpin-done.';
 
 describe.each([
   ['a task without slices', false],
@@ -22,9 +22,9 @@ describe.each([
     ['none', NONE_PICKED],
   ])('makes the picked findings the next step after a first answer with %s', (_how, first) => {
     const { repo } = secondPick(large, first);
-    expect(nextStep(repo)).toMatch(/\/loopwright-review\b/);
+    expect(nextStep(repo)).toMatch(/\/hewpin-review\b/);
     expect(nextStep(repo)).toMatch(/picked/i);
-    expect(nextStep(repo)).not.toContain('loopwright-done');
+    expect(nextStep(repo)).not.toContain('hewpin-done');
   });
 
   it('puts its work items under the Minor fixes line', () => {

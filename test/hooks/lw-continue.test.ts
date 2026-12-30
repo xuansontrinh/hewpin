@@ -128,7 +128,7 @@ describe('continue refuses and changes nothing', () => {
   ])('when the saved state is %s', (_name, breaks) => {
     const repo = pausedTask();
     expect(has(repo, 'saved/t/state.json')).toBe(true);
-    breaks(join(repo, '.loopwright/saved/t/state.json'));
+    breaks(join(repo, '.hewpin/saved/t/state.json'));
 
     refusesWith(repo, ['continue', 'tasks/t.md'], /\bstate\b/i);
   });

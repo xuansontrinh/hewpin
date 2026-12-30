@@ -71,10 +71,7 @@ describe('Codex reviewer model in the docs', () => {
 
 describe.each([
   ['the flow skill Gates list', section(flow, '## Gates: stop and wait for the user')],
-  [
-    'the workflow doc stop list',
-    section(readRepoFile('docs/workflow.md'), '## Where loopwright stops and waits for you'),
-  ],
+  ['the workflow doc stop list', section(readRepoFile('docs/workflow.md'), '## Where Hewpin stops and waits for you')],
   [
     'the dogfood checklist',
     readRepoFile('docs/dogfood-checklist.md')

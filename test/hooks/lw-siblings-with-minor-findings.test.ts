@@ -52,11 +52,11 @@ const trail = (repo: string) =>
 
 function expectNoMinorFixes(repo: string) {
   expect(taskText(repo)).not.toMatch(/minor[- ]fixes/i);
-  expect(existsSync(join(repo, '.loopwright', folderOf(TASK), 'minor-fixes.md'))).toBe(false);
+  expect(existsSync(join(repo, '.hewpin', folderOf(TASK), 'minor-fixes.md'))).toBe(false);
 }
 
 function expectNothingLeftToSendOn({ repo, run }: ReturnType<typeof bothAnswered>) {
-  expect(nextStep(repo)).toBe('Run /loopwright-done.');
+  expect(nextStep(repo)).toBe('Run /hewpin-done.');
   expect(run(['log', 'answer'])).toContain(PICKED);
 }
 

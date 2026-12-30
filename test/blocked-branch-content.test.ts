@@ -16,7 +16,7 @@ describe('the blocked-branch procedure file', () => {
     const resume = text.indexOf('resume');
     expect(awaitUser).toBeGreaterThan(-1);
     expect(resume).toBeGreaterThan(awaitUser);
-    expect(text).toMatch(/lw\.mjs" branch/);
+    expect(text).toMatch(/hewpin\.mjs" branch/);
     expect(text).toMatch(/suggest/i);
     expect(text).toMatch(/skip/i);
   });

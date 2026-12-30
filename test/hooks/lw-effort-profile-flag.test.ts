@@ -9,8 +9,8 @@ const TASK = 'tasks/t.md';
 function home(profile?: string): Record<string, string> {
   const h = mkdtempSync(join(tmpdir(), 'lw-home-'));
   if (profile) {
-    mkdirSync(join(h, '.config/loopwright'), { recursive: true });
-    writeFileSync(join(h, '.config/loopwright/manifest.json'), JSON.stringify({ files: {}, options: { profile } }));
+    mkdirSync(join(h, '.config/hewpin'), { recursive: true });
+    writeFileSync(join(h, '.config/hewpin/manifest.json'), JSON.stringify({ files: {}, options: { profile } }));
   }
   return { HOME: h, USERPROFILE: h };
 }
@@ -18,7 +18,7 @@ function home(profile?: string): Record<string, string> {
 function repoWithHeader(profileLine?: string): string {
   const repo = makeRepo();
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     `# T\n\nstatus: active\nstage: plan\n${profileLine ? profileLine + '\n' : ''}\n## Goal\n\nx\n`,
   );
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
@@ -27,7 +27,7 @@ function repoWithHeader(profileLine?: string): string {
 
 const effort = (repo: string, args: string[], env = home()) => runLw(repo, ['effort', ...args], undefined, env);
 
-describe('lw.mjs effort --profile', () => {
+describe('hewpin.mjs effort --profile', () => {
   it.each([
     ['lean', 'low'],
     ['balanced', 'medium'],
@@ -55,7 +55,7 @@ describe('lw.mjs effort --profile', () => {
   });
 });
 
-describe('lw.mjs effort with a draft header', () => {
+describe('hewpin.mjs effort with a draft header', () => {
   it('profile pending falls through to the manifest profile', () => {
     const r = effort(repoWithHeader('profile: pending'), ['scout'], home('thorough'));
     expect(r.code).toBe(0);
@@ -76,7 +76,7 @@ describe('lw.mjs effort with a draft header', () => {
   });
 });
 
-describe('lw.mjs effort resolution order without the flag', () => {
+describe('hewpin.mjs effort resolution order without the flag', () => {
   it('a mistyped profile in the header still fails with the unknown-profile message', () => {
     const r = effort(repoWithHeader('profile: thorogh'), ['scout']);
     expect(r.code).toBe(1);

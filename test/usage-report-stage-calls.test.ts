@@ -21,19 +21,22 @@ const stages = (commands: string[]) => mod.splitByStage(commands.map(bash)).map(
 
 describe('usage report stage calls', () => {
   it('splits at a stage call made through a shell variable', () => {
-    expect(stages(['git status', 'L=/h/.config/loopwright/hooks/lw.mjs && node $L stage test >/dev/null'])).toEqual([
+    expect(stages(['git status', 'L=/h/.config/hewpin/hooks/hewpin.mjs && node $L stage test >/dev/null'])).toEqual([
       '(before first stage)',
       'test',
     ]);
-    expect(stages(['node ${LW} stage build'])).toEqual(['build']);
+    expect(stages(['node ${HEWPIN} stage build'])).toEqual(['build']);
   });
 
   it('splits at a quoted or bare script path', () => {
-    expect(stages(['node "/x/hooks/lw.mjs" stage review', 'node /x/lw.mjs stage done'])).toEqual(['review', 'done']);
+    expect(stages(['node "/x/hooks/hewpin.mjs" stage review', 'node /x/hewpin.mjs stage done'])).toEqual([
+      'review',
+      'done',
+    ]);
   });
 
   it('does not split at text that only quotes a stage call', () => {
-    expect(stages(['git status', "python3 - <<'EOF'\nuse `lw.mjs\\\" stage test` before the slice\nEOF"])).toEqual([
+    expect(stages(['git status', "python3 - <<'EOF'\nuse `hewpin.mjs\\\" stage test` before the slice\nEOF"])).toEqual([
       '(before first stage)',
     ]);
   });

@@ -14,7 +14,7 @@ function changeFilesWithNew(repo: string): void {
 
 const commitEvents = (repo: string) => history(repo).filter((e) => e.event === 'commit');
 
-describe('lw.mjs commit --prepare', () => {
+describe('hewpin.mjs commit --prepare', () => {
   it('adds changed and new files to the index, lists them and makes no commit', () => {
     const repo = taskRepo();
     const head = git(repo, ['rev-parse', 'HEAD']);
@@ -23,12 +23,12 @@ describe('lw.mjs commit --prepare', () => {
     expect(r.code).toBe(0);
     expect(indexFiles(repo).sort()).toEqual(['a.txt', 'dir/deep.txt', 'new.txt']);
     for (const f of ['a.txt', 'dir/deep.txt', 'new.txt']) expect(r.stdout).toContain(f);
-    expect(r.stdout).not.toContain('.loopwright');
+    expect(r.stdout).not.toContain('.hewpin');
     expect(git(repo, ['rev-parse', 'HEAD'])).toBe(head);
   });
 });
 
-describe('lw.mjs commit', () => {
+describe('hewpin.mjs commit', () => {
   it('commits exactly what is in the index, prints the commit id and records it in the history', () => {
     const repo = taskRepo();
     changeFilesWithNew(repo);
@@ -65,8 +65,8 @@ describe('lw.mjs commit', () => {
   });
 
   it.each([
-    ['an empty message', '', /loopwright: commit.*message/i],
-    ['a blank message', '  \n\n', /loopwright: commit.*message/i],
+    ['an empty message', '', /hewpin: commit.*message/i],
+    ['a blank message', '  \n\n', /hewpin: commit.*message/i],
   ])('fails with its own message on %s and makes no commit', (_name, input, expected) => {
     const repo = taskRepo();
     changeFilesWithNew(repo);
@@ -85,7 +85,7 @@ describe('lw.mjs commit', () => {
     const head = git(repo, ['rev-parse', 'HEAD']);
     const r = runLw(repo, ['commit'], MESSAGE);
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/loopwright: commit.*(nothing|no files|empty)/i);
+    expect(r.stderr).toMatch(/hewpin: commit.*(nothing|no files|empty)/i);
     expect(git(repo, ['rev-parse', 'HEAD'])).toBe(head);
     expect(commitEvents(repo)).toEqual([]);
   });

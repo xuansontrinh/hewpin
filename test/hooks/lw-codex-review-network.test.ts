@@ -19,7 +19,7 @@ function networkSettings(env: Record<string, string> = {}) {
   return flagValues(exec.argv, '-c').filter((v) => v.includes('network_access'));
 }
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review network access', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review network access', () => {
   it('allows network access inside the sandbox for the review run', () => {
     expect(networkSettings()).toEqual([NETWORK_ON]);
   });

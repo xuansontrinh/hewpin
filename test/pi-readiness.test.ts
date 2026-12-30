@@ -11,7 +11,7 @@ import { itemsOf, sectionOf } from './skill-text.js';
 
 type Answer = Record<string, unknown>;
 
-/** A folder pi loads like a copy of loopwright, holding only an extension that supports agent files' extensions. */
+/** A folder pi loads like a copy of Hewpin, holding only an extension that supports agent files' extensions. */
 function helperExtensionFolder(): string {
   const dir = mkdtempSync(join(tmpdir(), 'lw-pi-helpers-'));
   mkdirSync(join(dir, 'pi'));
@@ -22,7 +22,7 @@ function helperExtensionFolder(): string {
   return dir;
 }
 
-/** A home folder whose helper files load loopwright's protections. */
+/** A home folder whose helper files load Hewpin's protections. */
 let home: string;
 beforeAll(() => {
   const target = piTarget('global');
@@ -36,8 +36,8 @@ const session = (options: Omit<Parameters<typeof piSession>[1], 'home'> = {}) =>
 const protectedHelpers = async () => (await session({ others: [helperExtension()] })).seen();
 const unconfirmedHelpers = async () => (await session()).seen();
 
-describe('LOOPWRIGHT_PI in a pi session', () => {
-  it('is not set without the loopwright extension', async () => {
+describe('HEWPIN_PI in a pi session', () => {
+  it('is not set without the Hewpin extension', async () => {
     const { seen } = await session({ copies: [helperExtensionFolder()] });
     expect(seen()).toBeUndefined();
     expect(await unconfirmedHelpers()).toBeTruthy();
@@ -60,14 +60,14 @@ describe('LOOPWRIGHT_PI in a pi session', () => {
     expectNoTrouble(pi);
   });
 
-  it('counts the confirmation of an extension that pi loads after loopwright', async () => {
+  it('counts the confirmation of an extension that pi loads after hewpin', async () => {
     const { pi, seen } = await session({ copies: [contentCopy(), helperExtensionFolder()] });
     expect(seen()).toBeTruthy();
     expect(seen()).toBe(await protectedHelpers());
     expectNoTrouble(pi);
   });
 
-  it('is the same with a global and a repo copy of loopwright', async () => {
+  it('is the same with a global and a repo copy of hewpin', async () => {
     const { seen } = await session({
       copies: [contentCopy(), contentCopy()],
       others: [helperExtension()],
@@ -99,12 +99,12 @@ describe('what the workflow does with it in a pi session', () => {
 
   it.each(['flow', 'fix'])('the hooks check of the %s skill sends a pi session to the pi rules', (name) => {
     const [check] = lines(readSkill(name), 'Hooks check:');
-    expect(check).toContain('{{LW_HOME}}/prompts/pi-sessions.md');
+    expect(check).toContain('{{HEWPIN_HOME}}/prompts/pi-sessions.md');
   });
 
   it('the pi rules name both values as the extension sets them', async () => {
     const quoted = [...rules().matchAll(/`([^`\n]+)`/g)].flatMap(([, code]) => code!.split(/[\s="']+/));
-    expect(rules()).toContain('LOOPWRIGHT_PI');
+    expect(rules()).toContain('HEWPIN_PI');
     expect(quoted).toEqual(expect.arrayContaining([await protectedHelpers(), await unconfirmedHelpers()]));
   });
 
@@ -115,7 +115,7 @@ describe('what the workflow does with it in a pi session', () => {
     expect(warning).toMatch(/context restore/i);
     expect(warning).toMatch(/top folder/i);
     expect(warning).toMatch(/trust/i);
-    expect(warning).toContain('npx loopwright init');
+    expect(warning).toContain('hewpin init');
   });
 
   it('stops before the first helper when no tool starts helpers, and says how to install one', () => {
@@ -137,8 +137,8 @@ describe('the question about unprotected helpers is listed', () => {
   it.each([
     ['among the flow gates', () => sectionOf(readSkill('flow'), 'Gates: stop and wait for the user')],
     [
-      'where the workflow docs say loopwright stops',
-      () => sectionOf(readRepoFile('docs/workflow.md'), 'Where loopwright stops and waits for you'),
+      'where the workflow docs say Hewpin stops',
+      () => sectionOf(readRepoFile('docs/workflow.md'), 'Where Hewpin stops and waits for you'),
     ],
     ['in the dogfood checklist', () => readRepoFile('docs/dogfood-checklist.md')],
   ])('%s', (_where, list) => {

@@ -51,9 +51,9 @@ describe('the model line of a pi agent file', () => {
   function install() {
     const target = piTarget('repo');
     const { repo, run, agent } = target;
-    mkdirSync(join(repo, '.loopwright'));
+    mkdirSync(join(repo, '.hewpin'));
     const after = (command: string, pi: object) => {
-      writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify({ models: { pi } }));
+      writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify({ models: { pi } }));
       run([command]);
       return Object.fromEntries(ROLES.map((role) => [role, piFields(agent(role)).model]));
     };

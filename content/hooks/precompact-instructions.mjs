@@ -4,14 +4,14 @@
 import {
   CODEX_REVIEW_WAIT,
   CODEX_REVIEW_WAIT_NOTE,
-  LW_COMMAND,
+  HEWPIN_COMMAND,
   USER_MESSAGES_RULES,
   allow,
   contextArgs,
   exitIfHooksOff,
   failOpen,
   hooksAct,
-  loopwrightDir,
+  hewpinDir,
   openWait,
   readState,
   readStdinJson,
@@ -23,12 +23,12 @@ exitIfHooksOff();
 try {
   const input = await readStdinJson();
   const cwd = input.cwd || process.cwd();
-  const dir = loopwrightDir(cwd);
+  const dir = hewpinDir(cwd);
   if (!dir) allow();
   const state = readState(dir, worktreeId(cwd));
   if (!state || !hooksAct(state, input)) allow();
 
-  const lines = [`loopwright task in progress: ${state.task} (stage: ${state.stage}).`];
+  const lines = [`Hewpin task in progress: ${state.task} (stage: ${state.stage}).`];
   const { awaitingUser: wait = state.awaitingUser, answered, during } = openWait(state);
   if (wait === CODEX_REVIEW_WAIT) lines.push(CODEX_REVIEW_WAIT_NOTE);
   else if (wait && !answered) lines.push(`Waiting on the user: ${wait}`);
@@ -46,7 +46,7 @@ try {
   const args = contextArgs(input);
   if (args)
     lines.push(
-      `After compaction, the starting context is restored; if it is missing or cut, run ${LW_COMMAND} ${args.join(' ')} instead of reading the whole task file.`,
+      `After compaction, the starting context is restored; if it is missing or cut, run ${HEWPIN_COMMAND} ${args.join(' ')} instead of reading the whole task file.`,
     );
   process.stdout.write(lines.join('\n') + '\n');
   allow();

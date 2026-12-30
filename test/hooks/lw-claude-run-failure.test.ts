@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FINAL, claudeTask, claudeTools, writeAgents } from './fake-claude.js';
 import { validVerdict } from './fake-codex.js';
-import { LW, runLw } from './helpers.js';
+import { HEWPIN, runLw } from './helpers.js';
 
 const VERDICT = { FAKE_CLAUDE_VERDICT: JSON.stringify(validVerdict) };
 // A refused save report would be saved by a run that worked, so a failed one shows that it saves nothing.
 const REFUSED_REPORT = {
-  FAKE_CLAUDE_DENIED: JSON.stringify([`node "${LW}" save report <<'LW_TEXT'\ndone\nLW_TEXT`]),
+  FAKE_CLAUDE_DENIED: JSON.stringify([`node "${HEWPIN}" save report <<'HEWPIN_TEXT'\ndone\nHEWPIN_TEXT`]),
 };
 
 function failed(
@@ -50,8 +50,8 @@ describe.skipIf(process.platform === 'win32')('claude-run returns an error that 
     expect(calls).toEqual([]);
   });
 
-  it.each(['implementer', 'reviewer'] as const)('when the loopwright-%s agent file is missing', (role) => {
-    expect(failed(role, {}, { agents: false }).error).toContain(`loopwright-${role}`);
+  it.each(['implementer', 'reviewer'] as const)('when the hewpin-%s agent file is missing', (role) => {
+    expect(failed(role, {}, { agents: false }).error).toContain(`hewpin-${role}`);
   });
 
   it('when the run exits with an error, with what claude wrote to stderr', () => {
@@ -76,7 +76,7 @@ describe.skipIf(process.platform === 'win32')('claude-run returns an error that 
 
   it('when the run passes its time limit, and stops its processes', { timeout: 30_000 }, async () => {
     const pidFile = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pid-'))), 'pids');
-    const env = { FAKE_CLAUDE_PID_FILE: pidFile, LOOPWRIGHT_CLAUDE_TIMEOUT_MS: '3000' };
+    const env = { FAKE_CLAUDE_PID_FILE: pidFile, HEWPIN_CLAUDE_TIMEOUT_MS: '3000' };
     expect(failed('implementer', env).error).toMatch(/timeout|timed out|time limit/i);
     const pids = readFileSync(pidFile, 'utf8').split(' ').map(Number);
     expect(pids).toHaveLength(2);
@@ -103,7 +103,7 @@ describe.skipIf(process.platform === 'win32')('claude-run returns an error that 
 });
 
 describe.skipIf(process.platform === 'win32')('claude-run with a global install', () => {
-  it('finds the loopwright agent file in the home folder', () => {
+  it('finds the Hewpin agent file in the home folder', () => {
     const repo = claudeTask({ agents: false });
     const tools = claudeTools();
     writeAgents(tools.env['CLAUDE_CONFIG_DIR']!);

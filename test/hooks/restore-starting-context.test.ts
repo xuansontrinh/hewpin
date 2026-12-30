@@ -59,7 +59,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
   it('prints the next step before the goal and the decisions', () => {
     const text = restore(contextTask('build').repo, tool);
     expectParts(text, [GOAL[0]!, 'unlabeled-choice']);
-    expectFirst(text, 'loopwright-build');
+    expectFirst(text, 'hewpin-build');
   });
 
   it('prints an open question before the goal and the decisions', () => {
@@ -77,7 +77,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
   it.each(Object.keys(TOO_BIG))('with %s stays under the limit and names the command for the rest', (name) => {
     const text = restore(TOO_BIG[name]!(), tool);
     expectWithinLimit(text, tool);
-    expectFirst(text, 'loopwright-build');
+    expectFirst(text, 'hewpin-build');
     expect(text).toContain('context main');
     expect(text).toMatch(SAYS_CUT);
   });

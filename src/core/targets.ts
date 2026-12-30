@@ -1,6 +1,7 @@
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { isSymlink } from '../utils/fs.js';
 import type { CommandOptions } from './options.js';
-import { gitTopLevel, mainWorktreeRoot } from './git.js';
+import { gitTopLevel, mainWorktreeRoot, WORKTREE_INSTALL } from './git.js';
 
 export class NotAGitRepoError extends Error {
   constructor(cwd: string) {
@@ -8,6 +9,8 @@ export class NotAGitRepoError extends Error {
     this.name = 'NotAGitRepoError';
   }
 }
+
+export const REPO_HOME = '.agents/hewpin';
 
 export interface Targets {
   mode: 'repo' | 'global';
@@ -21,11 +24,12 @@ export interface Targets {
   piAgentsDir: string;
   /** https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md (Extension Locations: repo and global) */
   piExtensionDir: string;
-  lwHome: string;
-  lwHomeRef: string;
+  hewpinHome: string;
+  hewpinHomeRef: string;
   claudeSettingsPath: string;
   codexConfigPath: string;
   manifestPath: string;
+  mainManifestPath?: string;
   configPath: string;
   stateDir: string | null;
 }
@@ -35,10 +39,18 @@ export function keyToAbs(targets: Targets, key: string): string {
   return isAbsolute(key) ? key : join(targets.root, key);
 }
 
+// A committed path can point into a different checkout through a symlink.
+export function inWorktree(targets: Targets, path: string): boolean {
+  const file = resolve(path);
+  if (!file.startsWith(targets.root + sep)) return false;
+  for (let p = file; p !== targets.root; p = dirname(p)) if (isSymlink(p)) return false;
+  return true;
+}
+
 export function resolveTargets(opts: CommandOptions): Targets {
   if (opts.mode === 'global') {
     const h = opts.home;
-    const lw = join(h, '.config/loopwright');
+    const hewpinHome = join(h, '.config/hewpin');
     return {
       mode: 'global',
       root: h,
@@ -48,13 +60,13 @@ export function resolveTargets(opts: CommandOptions): Targets {
       claudeAgentsDir: join(h, '.claude/agents'),
       codexAgentsDir: join(h, '.codex/agents'),
       piAgentsDir: join(h, '.pi/agent/agents'),
-      piExtensionDir: join(h, '.pi/agent/extensions/loopwright'),
-      lwHome: lw,
-      lwHomeRef: lw,
+      piExtensionDir: join(h, '.pi/agent/extensions/hewpin'),
+      hewpinHome,
+      hewpinHomeRef: hewpinHome,
       claudeSettingsPath: join(h, '.claude/settings.json'),
       codexConfigPath: join(h, '.codex/config.toml'),
-      manifestPath: join(lw, 'manifest.json'),
-      configPath: join(lw, 'config.json'),
+      manifestPath: join(hewpinHome, 'manifest.json'),
+      configPath: join(hewpinHome, 'config.json'),
       stateDir: null,
     };
   }
@@ -66,7 +78,8 @@ export function resolveTargets(opts: CommandOptions): Targets {
   } catch {
     throw new NotAGitRepoError(opts.cwd);
   }
-  const stateDir = join(main, '.loopwright');
+  const stateDir = join(root, '.hewpin');
+  const linked = root !== main;
   return {
     mode: 'repo',
     root,
@@ -76,13 +89,14 @@ export function resolveTargets(opts: CommandOptions): Targets {
     claudeAgentsDir: join(root, '.claude/agents'),
     codexAgentsDir: join(root, '.codex/agents'),
     piAgentsDir: join(root, '.pi/agents'),
-    piExtensionDir: join(root, '.pi/extensions/loopwright'),
-    lwHome: join(root, '.agents/loopwright'),
-    lwHomeRef: '.agents/loopwright',
+    piExtensionDir: join(root, '.pi/extensions/hewpin'),
+    hewpinHome: join(root, REPO_HOME),
+    hewpinHomeRef: REPO_HOME,
     claudeSettingsPath: join(root, '.claude/settings.json'),
     codexConfigPath: join(root, '.codex/config.toml'),
-    manifestPath: join(stateDir, 'manifest.json'),
-    configPath: join(stateDir, 'config.json'),
+    manifestPath: join(stateDir, linked ? WORKTREE_INSTALL : 'manifest.json'),
+    mainManifestPath: linked ? join(main, '.hewpin/manifest.json') : undefined,
+    configPath: join(main, '.hewpin/config.json'),
     stateDir,
   };
 }

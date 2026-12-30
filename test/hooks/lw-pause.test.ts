@@ -104,6 +104,6 @@ describe('pause refuses and changes nothing', () => {
     lw(repo, ['await-user', 'codex review running']);
     for (const reason of interruptions) lw(repo, ['await-user', '--aside', reason]);
 
-    refusesWith(repo, ['pause', REASON], /^(?!.*usage: lw\.mjs).*review/i);
+    refusesWith(repo, ['pause', REASON], /^(?!.*usage: hewpin\.mjs).*review/i);
   });
 });

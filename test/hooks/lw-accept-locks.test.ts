@@ -246,7 +246,7 @@ describe('accept-locks errors', () => {
     const r = runLw(repo, ['accept-locks', '--reason', REASON, 'a.txt']);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('no active task');
-    expect(readdirSync(join(repo, '.loopwright', 'state'))).toEqual([]);
+    expect(readdirSync(join(repo, '.hewpin', 'state'))).toEqual([]);
   });
 });
 

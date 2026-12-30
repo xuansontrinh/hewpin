@@ -5,12 +5,12 @@ import { changeFiles, MESSAGE, SUGGESTED, taskRepoOn } from './commit-branch-hel
 import { git, runLw } from './helpers.js';
 
 const header = (repo: string) => {
-  const dir = join(repo, '.loopwright', 'tasks');
+  const dir = join(repo, '.hewpin', 'tasks');
   return readFileSync(join(dir, readdirSync(dir)[0]!), 'utf8');
 };
 const stateBranch = (repo: string) => JSON.parse(runLw(repo, ['status']).stdout).branch;
 
-describe('lw.mjs branch', () => {
+describe('hewpin.mjs branch', () => {
   it('creates and switches to the named branch in place, keeping the changes, and records it in the task header and state', () => {
     const repo = taskRepoOn('main');
     changeFiles(repo);
@@ -54,7 +54,7 @@ describe('lw.mjs branch', () => {
     git(repo, ['branch', 'taken']);
     const r = runLw(repo, ['branch', 'taken']);
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/loopwright: branch.*taken/i);
+    expect(r.stderr).toMatch(/hewpin: branch.*taken/i);
     expect(git(repo, ['rev-parse', '--abbrev-ref', 'HEAD'])).toBe('main');
     expect(stateBranch(repo)).toBe('main');
   });

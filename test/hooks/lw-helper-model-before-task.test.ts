@@ -53,6 +53,6 @@ describe.skipIf(process.platform === 'win32')('model --configured', () => {
   });
 
   it('is how the explore skill asks for the scout model', () => {
-    expect(readSkill('explore')).toMatch(/lw\.mjs" model scout [^`\n]*--configured/);
+    expect(readSkill('explore')).toMatch(/hewpin\.mjs" model scout [^`\n]*--configured/);
   });
 });

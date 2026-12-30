@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FINAL, claudeTask, claudeTools } from './fake-claude.js';
 import { validVerdict } from './fake-codex.js';
-import { LW, runLw } from './helpers.js';
+import { HEWPIN, runLw } from './helpers.js';
 
 const REPORT = 'returns {"a":1} now\n\n- it\'s $x with `ticks`';
-const saveReport = (report: string) => `node "${LW}" save report <<'LW_TEXT'\n${report}\nLW_TEXT`;
+const saveReport = (report: string) => `node "${HEWPIN}" save report <<'HEWPIN_TEXT'\n${report}\nHEWPIN_TEXT`;
 const denied = (...commands: string[]) => ({ FAKE_CLAUDE_DENIED: JSON.stringify(commands) });
 
 const finding = {
@@ -60,7 +60,7 @@ describe.skipIf(process.platform === 'win32')('the result of claude-run', () => 
 
   it('saves no findings from a reviewer that could not load its starting context', () => {
     const { run, saved } = setup();
-    const unloaded = { ...finding, location: `node "${LW}" context reviewer --pass blind` };
+    const unloaded = { ...finding, location: `node "${HEWPIN}" context reviewer --pass blind` };
     run('reviewer', verdictOf({ ...failing, blocking: [unloaded] }));
     expect(saved('findings')).toBe('no saved findings\n');
   });

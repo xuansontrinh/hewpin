@@ -87,15 +87,15 @@ export function plannedTask(body: string, { oneFile = false } = {}): string {
     .replace('plan: draft', 'plan: confirmed')
     .replace('tier: pending', `tier: ${body.includes('- S1 ') ? 'large' : 'standard'}`)
     .replace('fix-round cap: pending', 'fix-round cap: 3');
-  const single = head.replace(/^<!-- loopwright: the folder .*\n\n/m, '').replace('status: active', 'status: stopped');
+  const single = head.replace(/^<!-- hewpin: the folder .*\n\n/m, '').replace('status: active', 'status: stopped');
   expect(single).not.toContain('the folder');
-  writeFileSync(join(repo, '.loopwright', TASK), (oneFile ? single : head) + body);
+  writeFileSync(join(repo, '.hewpin', TASK), (oneFile ? single : head) + body);
   return repo;
 }
 
 /** The text of the file `name` in the task's folder. */
 export const pieceText = (repo: string, name: string): string => {
-  expect(existsSync(join(repo, '.loopwright', FOLDER, name)), `${name} in the task's folder`).toBe(true);
+  expect(existsSync(join(repo, '.hewpin', FOLDER, name)), `${name} in the task's folder`).toBe(true);
   return taskText(repo, `${FOLDER}/${name}`);
 };
 

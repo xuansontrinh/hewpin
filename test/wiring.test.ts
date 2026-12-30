@@ -11,11 +11,11 @@ const cmdFor = (tool: 'claude' | 'codex') => {
   const t = globalT('/tmp/a b/');
   return (s: { script: string }) => hookCommand(tool, t, s.script);
 };
-const HINT = 'loopwright/hooks/';
+const claudeCommand = cmdFor('claude');
 
 describe('claude settings', () => {
   it('merges into empty settings', () => {
-    const out = mergeClaudeHooks('', hookSpecs('claude'), cmdFor('claude'));
+    const out = mergeClaudeHooks('', hookSpecs('claude'), claudeCommand);
     const j = JSON.parse(out);
     expect(Object.keys(j.hooks).sort()).toEqual(['PreCompact', 'PreToolUse', 'SessionStart', 'Stop']);
     expect(j.hooks.PreToolUse[0].matcher).toBe('Edit|Write|MultiEdit');
@@ -23,55 +23,66 @@ describe('claude settings', () => {
     expect(out.endsWith('\n')).toBe(true);
   });
   it('idempotent merge', () => {
-    const a = mergeClaudeHooks('', hookSpecs('claude'), cmdFor('claude'));
-    expect(mergeClaudeHooks(a, hookSpecs('claude'), cmdFor('claude'))).toBe(a);
+    const a = mergeClaudeHooks('', hookSpecs('claude'), claudeCommand);
+    expect(mergeClaudeHooks(a, hookSpecs('claude'), claudeCommand)).toBe(a);
   });
-  it('preserves foreign hooks on merge and remove', () => {
-    const user = {
-      model: 'x',
-      hooks: {
-        Stop: [{ hooks: [{ type: 'command', command: 'echo user-stop' }] }],
-        PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo user-pre' }] }],
-      },
-    };
-    const text = JSON.stringify(user, null, 2) + '\n';
-    const merged = JSON.parse(mergeClaudeHooks(text, hookSpecs('claude'), cmdFor('claude')));
-    expect(merged.hooks.Stop[0]).toEqual(user.hooks.Stop[0]);
-    expect(merged.hooks.PreToolUse[0]).toEqual(user.hooks.PreToolUse[0]);
-    expect(merged.hooks.Stop).toHaveLength(2);
-    const removed = removeClaudeHooks(JSON.stringify(merged), HINT);
-    expect(JSON.parse(removed)).toEqual(user);
-  });
+  it.each(['echo user-stop', 'node /projects/hewpin/hooks/check.mjs'])(
+    'preserves %s on merge and remove',
+    (command) => {
+      const user = {
+        model: 'x',
+        hooks: {
+          Stop: [{ hooks: [{ type: 'command', command }] }],
+          PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo user-pre' }] }],
+        },
+      };
+      const text = JSON.stringify(user, null, 2) + '\n';
+      const merged = JSON.parse(mergeClaudeHooks(text, hookSpecs('claude'), claudeCommand));
+      expect(merged.hooks.Stop[0]).toEqual(user.hooks.Stop[0]);
+      expect(merged.hooks.PreToolUse[0]).toEqual(user.hooks.PreToolUse[0]);
+      expect(merged.hooks.Stop).toHaveLength(2);
+      const removed = removeClaudeHooks(JSON.stringify(merged), claudeCommand);
+      expect(JSON.parse(removed)).toEqual(user);
+    },
+  );
   it('remove drops empty events and hooks we created', () => {
-    const a = mergeClaudeHooks('{"model":"x"}', hookSpecs('claude'), cmdFor('claude'));
-    expect(JSON.parse(removeClaudeHooks(a, HINT))).toEqual({ model: 'x' });
+    const a = mergeClaudeHooks('{"model":"x"}', hookSpecs('claude'), claudeCommand);
+    expect(JSON.parse(removeClaudeHooks(a, claudeCommand))).toEqual({ model: 'x' });
   });
-  it('keeps a mixed group containing a foreign hook', () => {
-    const mixed = {
+  it('keeps one Stop command through repeated updates and removes only that command from mixed groups', () => {
+    const stop = { type: 'command', command: claudeCommand({ script: 'stop-gate.mjs' }) };
+    const mine = { type: 'command', command: 'echo hi' };
+    const first = { description: 'notify', hooks: [mine, { ...stop, timeout: 15 }] };
+    const last = { hooks: [{ type: 'command', command: 'echo bye' }] };
+    const text = JSON.stringify({
+      hooks: { Stop: [first, { hooks: [stop] }, { hooks: [stop, ...last.hooks, stop] }] },
+    });
+    const merged = mergeClaudeHooks(text, hookSpecs('claude'), claudeCommand);
+    expect(JSON.parse(merged).hooks.Stop).toEqual([first, last]);
+    expect(mergeClaudeHooks(merged, hookSpecs('claude'), claudeCommand)).toBe(merged);
+    for (const settings of [text, merged]) {
+      expect(JSON.parse(removeClaudeHooks(settings, claudeCommand))).toEqual({
+        hooks: { Stop: [{ ...first, hooks: [mine] }, last] },
+      });
+    }
+  });
+  it('does not claim the same command under another event or matcher', () => {
+    const ask = { type: 'command', command: claudeCommand({ script: 'plain-questions.mjs' }) };
+    const user = {
       hooks: {
-        Stop: [
-          {
-            hooks: [
-              { type: 'command', command: 'echo hi' },
-              { type: 'command', command: 'node /x/loopwright/hooks/stop-gate.mjs' },
-            ],
-          },
-        ],
+        PreToolUse: [{ matcher: 'Bash', hooks: [ask] }],
+        SessionStart: [{ matcher: 'AskUserQuestion', hooks: [ask] }],
       },
     };
-    const text = JSON.stringify(mixed);
-    const merged = JSON.parse(mergeClaudeHooks(text, hookSpecs('claude'), cmdFor('claude')));
-    expect(merged.hooks.Stop[0]).toEqual(mixed.hooks.Stop[0]);
-    expect(JSON.parse(removeClaudeHooks(text, HINT))).toEqual(mixed);
+    const merged = mergeClaudeHooks(JSON.stringify(user), hookSpecs('claude'), claudeCommand);
+    expect(JSON.parse(merged).hooks.PreToolUse).toContainEqual({ matcher: 'AskUserQuestion', hooks: [ask] });
+    expect(JSON.parse(removeClaudeHooks(merged, claudeCommand))).toEqual(user);
   });
   it('throws on invalid JSON without writing', () => {
-    expect(() => mergeClaudeHooks('{nope', hookSpecs('claude'), cmdFor('claude'), '/r/.claude/settings.json')).toThrow(
-      SettingsParseError,
-    );
-    expect(() => mergeClaudeHooks('{nope', hookSpecs('claude'), cmdFor('claude'), '/r/.claude/settings.json')).toThrow(
-      /\/r\/\.claude\/settings\.json/,
-    );
-    expect(() => removeClaudeHooks('[1]', HINT)).toThrow(SettingsParseError);
+    const merge = () => mergeClaudeHooks('{nope', hookSpecs('claude'), claudeCommand, '/r/.claude/settings.json');
+    expect(merge).toThrow(SettingsParseError);
+    expect(merge).toThrow(/\/r\/\.claude\/settings\.json/);
+    expect(() => removeClaudeHooks('[1]', claudeCommand)).toThrow(SettingsParseError);
   });
 });
 
@@ -82,7 +93,7 @@ describe('codex config', () => {
     expect(p.hooks.PreToolUse[0].matcher).toBe('^apply_patch$');
     expect(p.hooks.PreToolUse[0].hooks[0].type).toBe('command');
     expect(p.hooks.Stop[0].hooks[0].command).toContain(
-      `"${join('/tmp/a b/', '.config', 'loopwright')}/hooks/stop-gate.mjs"`,
+      `"${join('/tmp/a b/', '.config', 'hewpin')}/hooks/stop-gate.mjs"`,
     );
     expect(p.hooks.SessionStart[0].matcher).toBe('compact');
   });
@@ -91,7 +102,7 @@ describe('codex config', () => {
     const b = renderCodexHookBlock(hookSpecs('codex'), (s) => hookCommand('codex', t, s.script));
     const p: any = parse(b);
     expect(p.hooks.Stop[0].hooks[0].command).toBe(
-      'node "./$(git rev-parse --show-cdup).agents/loopwright/hooks/stop-gate.mjs" --tool codex',
+      'node "./$(git rev-parse --show-cdup).agents/hewpin/hooks/stop-gate.mjs" --tool codex',
     );
   });
   it('falls back to escaped basic string when command has a single quote', () => {
@@ -105,14 +116,14 @@ describe('codex config', () => {
     expect(upsertCodexBlock(once, block())).toBe(once);
     const b2 = block().replace('compact', 'compact2');
     const twice = upsertCodexBlock(once, b2);
-    expect(twice.match(/# BEGIN loopwright/g)).toHaveLength(1);
+    expect(twice.match(/# BEGIN hewpin/g)).toHaveLength(1);
     expect(twice).toContain('compact2');
     expect(twice.startsWith(user)).toBe(true);
     expect(removeCodexBlock(once)).toBe(user);
   });
   it('upsert into empty text and remove back to empty', () => {
     const t = upsertCodexBlock('', block());
-    expect(t.startsWith('# BEGIN loopwright')).toBe(true);
+    expect(t.startsWith('# BEGIN hewpin')).toBe(true);
     expect(removeCodexBlock(t)).toBe('');
   });
   it('preserves text after the block', () => {
@@ -126,13 +137,13 @@ describe('codex config', () => {
 describe('hook commands', () => {
   it('quotes hook commands with spaces', () => {
     const c = hookCommand('claude', globalT('/tmp/a b/'), 'stop-gate.mjs');
-    expect(c).toContain(`"${join('/tmp/a b/', '.config', 'loopwright')}/hooks/stop-gate.mjs"`);
+    expect(c).toContain(`"${join('/tmp/a b/', '.config', 'hewpin')}/hooks/stop-gate.mjs"`);
     expect(c).toMatch(/--tool claude$/);
   });
   it('repo commands', () => {
     const t = { mode: 'repo' } as any;
     expect(hookCommand('claude', t, 'x.mjs')).toBe(
-      'node "$CLAUDE_PROJECT_DIR/.agents/loopwright/hooks/x.mjs" --tool claude',
+      'node "$CLAUDE_PROJECT_DIR/.agents/hewpin/hooks/x.mjs" --tool claude',
     );
   });
   it('specs', () => {

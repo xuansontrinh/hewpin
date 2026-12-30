@@ -51,7 +51,7 @@ describe('text that starts with R and a number', () => {
 
   it('is accepted by park before an ordinary word, and refused as a typed round label', LONG, () => {
     const repo = unreviewedTask();
-    const tasks = () => readdirSync(join(repo, '.loopwright/tasks'));
+    const tasks = () => readdirSync(join(repo, '.hewpin/tasks'));
     const before = tasks();
     for (const title of TYPED) refused(repo, ['park', title], /typed label/);
     expect(tasks()).toEqual(before);

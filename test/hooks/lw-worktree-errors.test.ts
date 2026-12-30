@@ -17,7 +17,7 @@ describe('worktree: refusing bad input before git changes anything', () => {
   it('rejects a --stub that is not proposed and leaves it untouched', () => {
     const repo = makeRepo();
     const text = '# Active\n\nkind: feature\nstatus: active\nstage: build\n\n## Goal\nx\n';
-    writeFileSync(join(repo, '.loopwright/tasks/a.md'), text);
+    writeFileSync(join(repo, '.hewpin/tasks/a.md'), text);
     const before = git(repo, ['worktree', 'list']);
     const r = runLw(repo, ['worktree', 'not a stub', '--stub', 'tasks/a.md'], 'Goal.');
     expect(r.code).toBe(1);

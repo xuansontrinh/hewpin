@@ -22,7 +22,7 @@ const taskFiles = {
 
 function ask(taskFile: string, question: string) {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright', TASK), taskFile);
+  writeFileSync(join(repo, '.hewpin', TASK), taskFile);
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   const input = JSON.stringify({
     cwd: repo,

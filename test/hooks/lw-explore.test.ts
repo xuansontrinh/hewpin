@@ -14,9 +14,9 @@ const localDate = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 const head = (repo: string) => git(repo, ['rev-parse', 'HEAD']);
-const exploreDir = (repo: string) => join(repo, '.loopwright/explore');
+const exploreDir = (repo: string) => join(repo, '.hewpin/explore');
 const runs = (repo: string) => (existsSync(exploreDir(repo)) ? readdirSync(exploreDir(repo)).sort() : []);
-const runMd = (repo: string, dir: string) => readFileSync(join(repo, '.loopwright', dir, 'run.md'), 'utf8');
+const runMd = (repo: string, dir: string) => readFileSync(join(repo, '.hewpin', dir, 'run.md'), 'utf8');
 const explore = (repo: string, args: string[], e = env()) => runLw(repo, ['explore', ...args], undefined, e);
 const ok = (repo: string, args: string[]) => {
   const r = explore(repo, args);
@@ -29,14 +29,14 @@ const withScope = (repo: string, rel = 'services/billing') => {
   return repo;
 };
 const setStatus = (repo: string, dir: string, status: string) => {
-  const f = join(repo, '.loopwright', dir, 'run.md');
+  const f = join(repo, '.hewpin', dir, 'run.md');
   writeFileSync(f, readFileSync(f, 'utf8').replace(/^status: .*$/m, `status: ${status}`));
 };
 
-describe('lw.mjs explore: new run', () => {
-  it('creates the run folder and run.md for a folder scope, creating .loopwright/ when missing', () => {
+describe('hewpin.mjs explore: new run', () => {
+  it('creates the run folder and run.md for a folder scope, creating .hewpin/ when missing', () => {
     const repo = withScope(makeBareRepo());
-    expect(existsSync(join(repo, '.loopwright'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin'))).toBe(false);
     const out = ok(repo, ['services/billing']);
     expect(out.dir).toBe(`explore/${localDate()}-services-billing`);
     expect(out.resume).toBe(false);
@@ -68,11 +68,11 @@ describe('lw.mjs explore: new run', () => {
   });
 });
 
-describe('lw.mjs explore: resume', () => {
+describe('hewpin.mjs explore: resume', () => {
   it('returns the same folder with resume true and lists files recursively, for a normalized scope', () => {
     const repo = withScope(makeRepo());
     const first = ok(repo, ['services/billing']);
-    const base = join(repo, '.loopwright', first.dir);
+    const base = join(repo, '.hewpin', first.dir);
     mkdirSync(join(base, 'components'), { recursive: true });
     writeFileSync(join(base, 'map.md'), 'm\n');
     writeFileSync(join(base, 'components/api.md'), 'a\n');
@@ -116,7 +116,7 @@ describe('lw.mjs explore: resume', () => {
   });
 });
 
-describe('lw.mjs explore: commits', () => {
+describe('hewpin.mjs explore: commits', () => {
   it('keeps the start commit while head follows new commits', () => {
     const repo = withScope(makeRepo());
     const first = ok(repo, ['services/billing']);
@@ -141,7 +141,7 @@ describe('lw.mjs explore: commits', () => {
   });
 });
 
-describe('lw.mjs explore: errors and state', () => {
+describe('hewpin.mjs explore: errors and state', () => {
   it('fails on a missing scope path with its own message and writes nothing', () => {
     const repo = makeBareRepo();
     const r = explore(repo, ['no/such/place']);
@@ -149,7 +149,7 @@ describe('lw.mjs explore: errors and state', () => {
     expect(r.stderr).toMatch(/explore/);
     expect(r.stderr).toContain('no/such/place');
     expect(r.stderr).not.toMatch(/unknown command/i);
-    expect(existsSync(join(repo, '.loopwright'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin'))).toBe(false);
     const repo2 = makeRepo();
     expect(explore(repo2, ['nope']).code).toBe(1);
     expect(runs(repo2)).toEqual([]);
@@ -165,10 +165,10 @@ describe('lw.mjs explore: errors and state', () => {
     const repo = withScope(makeRepo());
     expect(explore(repo, ['services/billing']).code).toBe(0);
     const A = 'tasks/2026-11-01-task-a.md';
-    writeFileSync(join(repo, '.loopwright', A), '# A\n\nstatus: active\n\n## Goal\nx\n');
+    writeFileSync(join(repo, '.hewpin', A), '# A\n\nstatus: active\n\n## Goal\nx\n');
     const e = env();
     expect(runLw(repo, ['start', A], undefined, e).code).toBe(0);
-    const sdir = join(repo, '.loopwright/state');
+    const sdir = join(repo, '.hewpin/state');
     const snap = () =>
       readdirSync(sdir)
         .sort()

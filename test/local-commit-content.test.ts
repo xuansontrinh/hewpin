@@ -6,7 +6,7 @@ const done = readSkill('done');
 const afterAPass = review.split('\n## After a pass')[1]!;
 const doneCommitRegion = done.split('\n## 3. Commit message and PR description')[1]!.split(/\n## \d+\. Close/)[0]!;
 
-const COMMIT_CALL = /lw\.mjs" commit(?! --prepare)/;
+const COMMIT_CALL = /hewpin\.mjs" commit(?! --prepare)/;
 
 describe.each([
   ['Review, after a slice passes', afterAPass],
@@ -33,7 +33,7 @@ describe.each([
   it('shows the message and commits only on approval, with the message on stdin through a quoted heredoc', () => {
     expect(text).toMatch(/show[^.\n]{0,120}message/i);
     expect(text).toMatch(/approv/i);
-    expect(text).toMatch(/lw\.mjs" commit <<'[A-Z_]+'/);
+    expect(text).toMatch(/hewpin\.mjs" commit <<'[A-Z_]+'/);
   });
 
   it('asks retry, skip or commit yourself when the commit fails', () => {
@@ -59,7 +59,7 @@ describe('Review offers the slice commit before the continue-here-or-fresh-conte
 describe('Done', () => {
   it('commits before it closes the task', () => {
     expect(done.indexOf('commit --prepare')).toBeGreaterThan(done.indexOf('## 3. Commit message and PR description'));
-    expect(done.indexOf('commit --prepare')).toBeLessThan(done.indexOf('lw.mjs" done'));
+    expect(done.indexOf('commit --prepare')).toBeLessThan(done.indexOf('hewpin.mjs" done'));
   });
 
   it('no longer says the user commits instead', () => {

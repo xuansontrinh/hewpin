@@ -92,7 +92,7 @@ describe.each([
     const four = 'src/shown.ts:4 — picked-4; proof';
     reviewed(run, 'pass', scope, ['minor', four]);
 
-    const file = join(repo, '.loopwright', folderOf(TASK), 'minor-fixes.md');
+    const file = join(repo, '.hewpin', folderOf(TASK), 'minor-fixes.md');
     const stored = readFileSync(file, 'utf8');
     pickMinor(run, four);
     writeFileSync(file, stored);

@@ -16,7 +16,7 @@ const NEXT_TASKS: [string, (repo: string) => Start][] = [
   [
     'a named file',
     (repo) => {
-      writeFileSync(join(repo, '.loopwright/tasks/next.md'), '# Next thing\n\n## Goal\n\nx\n');
+      writeFileSync(join(repo, '.hewpin/tasks/next.md'), '# Next thing\n\n## Goal\n\nx\n');
       return { args: ['tasks/next.md'] };
     },
   ],
@@ -35,7 +35,7 @@ const taskWithRecords = () =>
     git(repo, ['switch', '-q', '-c', 'work']);
     git(repo, ['config', 'user.name', 'Test']);
     git(repo, ['config', 'user.email', 't@example.com']);
-    writeFileSync(join(repo, '.loopwright/tasks/t.md'), '# Old thing\n\n## Goal\n\nShip it.\n');
+    writeFileSync(join(repo, '.hewpin/tasks/t.md'), '# Old thing\n\n## Goal\n\nShip it.\n');
     lw(repo, ['start', 'tasks/t.md']);
     lw(repo, ['stage', 'test']);
     mkdirSync(join(repo, 'test'));

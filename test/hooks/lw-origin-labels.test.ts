@@ -139,7 +139,7 @@ describe('without a named source', () => {
     const repo = unreviewedTask();
     lw(repo, ['stage', 'build']);
     const added = (body: string) => {
-      writeFileSync(join(repo, '.loopwright/tasks/other.md'), layoutTask({ settings: { stage: 'plan' }, body }));
+      writeFileSync(join(repo, '.hewpin/tasks/other.md'), layoutTask({ settings: { stage: 'plan' }, body }));
       lw(repo, ['add', 'decision', '--tag', 'asked', '--file', 'tasks/other.md'], 'the choice\n');
       return sectionOf(taskText(repo, 'tasks/other.md'), 'Decisions')!;
     };

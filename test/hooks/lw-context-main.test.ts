@@ -6,7 +6,7 @@ import { finding, lw, saveFindings } from './lw-save-helpers.js';
 import { layoutTask, startedTask } from './task-file-fixtures.js';
 import { flatTask } from './work-items-fixtures.js';
 
-const SHOW_COMMAND = /lw\.mjs["']? show\b/;
+const SHOW_COMMAND = /hewpin\.mjs["']? show\b/;
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const filler = 'so that every reader of the widget gets the same result on each device';
 
@@ -30,7 +30,7 @@ describe('context main', () => {
     const { repo } = contextTask(stage);
     // A confirmed plan makes the next stage the next step.
     if (stage === 'plan') lw(repo, ['set', 'plan', 'draft']);
-    expect(context(repo, 'main')).toContain(`loopwright-${stage}`);
+    expect(context(repo, 'main')).toContain(`hewpin-${stage}`);
   });
 
   it("prints the current slice's criteria and open work items and no other slice's", () => {

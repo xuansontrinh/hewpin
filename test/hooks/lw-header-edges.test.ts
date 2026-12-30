@@ -8,7 +8,7 @@ const TASK = 'tasks/t.md';
 
 function built(content: string): { repo: string; file: string } {
   const repo = makeRepo();
-  const file = join(repo, '.loopwright', TASK);
+  const file = join(repo, '.hewpin', TASK);
   writeFileSync(file, content);
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   runLw(repo, ['stage', 'test']);

@@ -1,12 +1,12 @@
-# loopwright
+# Hewpin
 
-[![npm version](https://img.shields.io/npm/v/loopwright)](https://www.npmjs.com/package/loopwright) [![CI status](https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml/badge.svg)](https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/npm/l/loopwright)](LICENSE)
+[![CI status](https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml/badge.svg)](https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Make your AI coding agent plan, test, build and review like a careful team. loopwright installs that workflow into your repo: the agent asks you before it assumes, tests are written and locked before the code, a separate reviewer checks the result, and it commits only after you approve.
+Make your AI coding agent plan, test, build and review like a careful team. Hewpin installs that workflow into your repo: the agent asks you before it assumes, tests are written and locked before the code, a separate reviewer checks the result, and it commits only after you approve.
 
 ![Terminal recording: a goal typed into loopwright goes through Plan, Test, Build, Review and Done, up to the approved commit](docs/assets/demo.gif)
 
-This is an example session, shortened and written to match loopwright's real messages.
+This example session shows the previous name, loopwright. Use the Hewpin commands below.
 
 <details>
 <summary>Read the same session as text</summary>
@@ -55,7 +55,7 @@ Committed on your machine. I push or open a pull request only when you ask.
 
 ## Why
 
-| A coding agent left alone | With loopwright |
+| A coding agent left alone | With Hewpin |
 |---|---|
 | guesses what you meant and builds on the guess | lists every assumption and asks you about the ones that matter |
 | writes tests that fit its own code | has a separate tester write the tests first and lock them |
@@ -65,23 +65,27 @@ Committed on your machine. I push or open a pull request only when you ask.
 
 ## Quick start
 
-You need Node 22.14 or later and a git repository.
+You need Node 22.14 or later, npm, Bash and a git repository. Hewpin is not published yet. From this source checkout, build the CLI and try it in a fresh repository, not one with a loopwright install:
 
 ```bash
-cd your-repo
-npx loopwright init
+npm ci --ignore-scripts && npm run build || exit 1
+HEWPIN_CLI="$PWD/dist/cli.js"
+hewpin() { node "$HEWPIN_CLI" "$@"; }
+repo=$(mktemp -d) && cd "$repo" && git init -q || exit 1
+git -c user.name=Demo -c user.email=demo@example.com commit --allow-empty -m 'Initial commit' || exit 1
+hewpin init
 ```
 
 Then open Claude Code in the repo and type your goal:
 
 ```text
-/loopwright-flow add rate limiting to the login endpoint
+/hewpin-flow add rate limiting to the login endpoint
 ```
 
 The agent first restates your goal for you to confirm. Then it reads your repo and asks you about the assumptions that matter. Nothing is built until you confirm the plan.
 
-- **What the install changes**: it adds skills, subagents and hooks to the repo, with hook entries in `.claude/settings.json` and `.codex/config.toml`, and a local `.loopwright/` folder for settings and tasks. It never edits your `AGENTS.md`, `CLAUDE.md` or `.gitignore`. Commit the new files to share them with your team.
-- **How to undo it**: run `npx loopwright uninstall`. It keeps files you edited and your tasks.
+- **What the install changes**: it adds skills, subagents and hooks to the repo, with hook entries in `.claude/settings.json` and `.codex/config.toml`, and a local `.hewpin/` folder for settings and tasks. It never edits your `AGENTS.md`, `CLAUDE.md` or `.gitignore`. Commit the new files to share them with your team.
+- **How to undo it**: run `hewpin uninstall`. It keeps files you edited and your tasks.
 
 [Installation](docs/installation.md) lists the exact files, the flags and the install for all your repos (`--global`).
 
@@ -93,41 +97,41 @@ The agent first restates your goal for you to confirm. Then it reads your repo a
 4. **Review**: a separate reviewer runs your checks and reports what it can prove. Problems that normal use would run into go back to Build; you pick which minor findings to fix.
 5. **Done**: the agent suggests lessons for your `AGENTS.md` and drafts the commit message. You approve each one, then the commit.
 
-Each task's goal, decisions and review log live in `.loopwright/tasks/<date>-<HH-MM>-<title>.md` and the folder next to it. You can [pause a task](docs/workflow.md#pausing-a-task) and continue it later, and closed tasks move to `tasks/completed/`. [Workflow in detail](docs/workflow.md) has the charts, the path for large tasks and every point where loopwright waits for you.
+Each task's goal, decisions and review log live in `.hewpin/tasks/<date>-<HH-MM>-<title>.md` and the folder next to it. You can [pause a task](docs/workflow.md#pausing-a-task) and continue it later, and closed tasks move to `tasks/completed/`. [Workflow in detail](docs/workflow.md) has the charts, the path for large tasks and every point where Hewpin waits for you.
 
 ### Commands
 
-Run a single stage, or the whole loop with `flow`. `flow`, `fix`, `triage` and `explore` start only when you type them. In Codex, use `$` instead of `/`; in pi, write `/skill:loopwright-flow`, and the other skills the same way.
+Run a single stage, or the whole loop with `flow`. `flow`, `fix`, `triage` and `explore` start only when you type them. In Codex, use `$` instead of `/`; in pi, write `/skill:hewpin-flow`, and the other skills the same way.
 
 | Command | Does |
 |---|---|
-| `/loopwright-flow` | Run or resume the whole loop, stopping wherever you must decide |
-| `/loopwright-fix` | Fix a bug: a repro test is locked first, then the root cause is fixed |
-| `/loopwright-triage` | Choose what to work on: suggests which issues matter most and which belong together |
-| `/loopwright-park` | Capture work found mid-task as a startable stub, without growing the current task |
-| `/loopwright-explore` | Understand an unfamiliar codebase: a verified walkthrough, written under `.loopwright/` |
-| `/loopwright-tidy` | Clean up `AGENTS.md`, `CLAUDE.md` and the docs they link: you approve each change from one list |
-| `/loopwright-plan` | Plan stage |
-| `/loopwright-test` | Test stage |
-| `/loopwright-build` | Build stage |
-| `/loopwright-review` | Review stage |
-| `/loopwright-done` | Done stage |
+| `/hewpin-flow` | Run or resume the whole loop, stopping wherever you must decide |
+| `/hewpin-fix` | Fix a bug: a repro test is locked first, then the root cause is fixed |
+| `/hewpin-triage` | Choose what to work on: suggests which issues matter most and which belong together |
+| `/hewpin-park` | Capture work found mid-task as a startable stub, without growing the current task |
+| `/hewpin-explore` | Understand an unfamiliar codebase: a verified walkthrough, written under `.hewpin/` |
+| `/hewpin-tidy` | Clean up `AGENTS.md`, `CLAUDE.md` and the docs they link: you approve each change from one list |
+| `/hewpin-plan` | Plan stage |
+| `/hewpin-test` | Test stage |
+| `/hewpin-build` | Build stage |
+| `/hewpin-review` | Review stage |
+| `/hewpin-done` | Done stage |
 
 ## How it compares
 
-[superpowers](https://github.com/obra/superpowers), [Spec Kit](https://github.com/github/spec-kit) and [OpenSpec](https://github.com/Fission-AI/OpenSpec) also give a coding agent a process to follow. loopwright is built around three things:
+[superpowers](https://github.com/obra/superpowers), [Spec Kit](https://github.com/github/spec-kit) and [OpenSpec](https://github.com/Fission-AI/OpenSpec) also give a coding agent a process to follow. Hewpin is built around three things:
 
 - **Rules that hold.** Hooks stop the agent from editing a locked test and from finishing without a passing review. A written instruction can be forgotten or argued away; a hook cannot.
 - **Separate agents check the work.** The tester writes the tests without seeing the code. The reviewer starts blind and reports only what it can prove.
 - **You decide.** The agent lists every assumption and asks you about the ones that matter, one at a time. It commits only after you approve.
 
-**Already use one of them?** Keep it: loopwright takes a spec or plan written with any of them and carries it through tests, build and review.
+**Already use one of them?** Keep it: Hewpin takes a spec or plan written with any of them and carries it through tests, build and review.
 
 ## FAQ
 
 ### Does it work in a repo I already have?
 
-Yes. Plan first restates your goal, then reads your repo before it asks you about the code, and follows the repo's conventions and check commands. A session that uses no loopwright command is left alone. If the codebase is new to you, `/loopwright-explore` writes a verified walkthrough of it.
+Yes. Plan first restates your goal, then reads your repo before it asks you about the code, and follows the repo's conventions and check commands. A session that uses no Hewpin command is left alone. If the codebase is new to you, `/hewpin-explore` writes a verified walkthrough of it.
 
 ### What does it cost in time and tokens?
 
@@ -147,7 +151,7 @@ It is tested on Claude Code and used on real tasks in pi, and Codex support is w
 
 ### How do I remove it?
 
-Run `npx loopwright uninstall` in the repo, or `npx loopwright uninstall --global` for a global install. [Update and uninstall](docs/installation.md#update-and-uninstall) says what it removes and what it keeps.
+Run `hewpin uninstall` in the repo, or `hewpin uninstall --global` for a global install. [Update and uninstall](docs/installation.md#update-and-uninstall) says what it removes and what it keeps.
 
 ## Support
 

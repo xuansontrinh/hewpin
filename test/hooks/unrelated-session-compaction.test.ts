@@ -6,7 +6,7 @@ describe('compaction of a session that does not work on the task', () => {
     const repo = buildTaskAs(claude('one'));
 
     expect(precompact(repo, 'two')).toEqual(SILENT);
-    expect(precompact(repo, 'one').stdout).toContain(`loopwright task in progress: ${TASK} (stage: build).`);
+    expect(precompact(repo, 'one').stdout).toContain(`Hewpin task in progress: ${TASK} (stage: build).`);
   });
 
   it('gets no restored context, while the working session does', () => {

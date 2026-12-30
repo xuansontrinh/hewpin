@@ -5,7 +5,7 @@ import { addWorktree, makeCheckout } from '../checkout-name-helpers.js';
 import { makeRepo, runLw } from './helpers.js';
 
 const TASK = 'tasks/t.md';
-const read = (root: string, rel = TASK) => readFileSync(join(root, '.loopwright', rel), 'utf8');
+const read = (root: string, rel = TASK) => readFileSync(join(root, '.hewpin', rel), 'utf8');
 
 function lw(cwd: string, args: string[], input?: string) {
   const r = runLw(cwd, args, input);
@@ -17,12 +17,10 @@ describe.skipIf(process.platform === 'win32')('task file lines that hold a path'
   it('keeps the `moved to:` line of an adopted task on one line', () => {
     const main = makeRepo();
     const wt = addWorktree(main, 're\npo', 'feat');
-    mkdirSync(join(main, '.loopwright/tasks'), { recursive: true });
-    writeFileSync(join(main, '.loopwright', TASK), '# T\n\nstatus: active\nstage: build\n');
+    mkdirSync(join(main, '.hewpin/tasks'), { recursive: true });
+    writeFileSync(join(main, '.hewpin', TASK), '# T\n\nstatus: active\nstage: build\n');
     lw(wt, ['adopt', TASK]);
-    expect(read(main, 'tasks/completed/t.md')).toContain(
-      `\nmoved to: ${JSON.stringify(join(wt, '.loopwright', TASK))}\n`,
-    );
+    expect(read(main, 'tasks/completed/t.md')).toContain(`\nmoved to: ${JSON.stringify(join(wt, '.hewpin', TASK))}\n`);
     rmSync(wt, { recursive: true });
   });
 

@@ -16,7 +16,7 @@ const stagedEntries = (repo: string) => git(repo, ['ls-files', '-s']).split('\n'
 const fileLines = (stdout: string) => stdout.split(LEFT_OUT)[0]!;
 const leftOutLines = (stdout: string) => stdout.split(LEFT_OUT)[1]!.split('\n');
 
-describe('lw.mjs commit --prepare with folders git cannot share', () => {
+describe('hewpin.mjs commit --prepare with folders git cannot share', () => {
   it.each([
     ['without a commit', false],
     ['with a commit', true],

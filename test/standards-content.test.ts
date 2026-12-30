@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readContent, readSkill, readRepoFile } from './helpers.js';
 
-const STANDARDS_REF = '{{LW_HOME}}/prompts/standards.md';
+const STANDARDS_REF = '{{HEWPIN_HOME}}/prompts/standards.md';
 const COMMENT_RULE =
   'Comments explain why, briefly. State each rationale in exactly one place. Never restate what the code does.';
 
@@ -96,7 +96,7 @@ describe('tester standards pass', () => {
   it('runs a standards pass before the lock step', () => {
     const text = t();
     const pass = text.search(/standards pass/i);
-    const lock = text.search(/lw\.mjs" lock/);
+    const lock = text.search(/hewpin\.mjs" lock/);
     expect(pass).toBeGreaterThanOrEqual(0);
     expect(pass).toBeLessThan(lock);
   });
@@ -119,7 +119,7 @@ describe('Test skill verification', () => {
 
   it('re-dispatches the tester before Build and allows the re-lock, still only after a reopen otherwise', () => {
     const text = k();
-    expect(text).toMatch(/restat[\s\S]{0,400}(tester|loopwright-tester)[\s\S]{0,300}before Build/i);
+    expect(text).toMatch(/restat[\s\S]{0,400}(tester|hewpin-tester)[\s\S]{0,300}before Build/i);
     expect(text).toContain('after a reopen');
     expect(text).toMatch(/re-?dispatch[\s\S]{0,200}re-?lock|re-?lock[\s\S]{0,300}re-?dispatch/i);
   });

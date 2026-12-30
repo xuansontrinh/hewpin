@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hookSpecs } from '../../src/install/hook-wiring.js';
-import { LW, makeBareRepo, makeRepo, runLw } from './helpers.js';
+import { HEWPIN, makeBareRepo, makeRepo, runLw } from './helpers.js';
 import { KEPT_AT_COMPACTION, activeTask, precompact } from './precompact-helpers.js';
 
 const instructions = (taskLine: string, wait?: string) =>
@@ -9,7 +9,7 @@ const instructions = (taskLine: string, wait?: string) =>
     ...(wait ? [`Waiting on the user: ${wait}`] : []),
     'Keep in the summary, word for word where it is a quote:',
     ...KEPT_AT_COMPACTION,
-    `After compaction, the starting context is restored; if it is missing or cut, run node "${LW}" context main instead of reading the whole task file.`,
+    `After compaction, the starting context is restored; if it is missing or cut, run node "${HEWPIN}" context main instead of reading the whole task file.`,
   ].join('\n');
 
 describe('compaction instructions hook', () => {
@@ -17,12 +17,12 @@ describe('compaction instructions hook', () => {
     const repo = activeTask('build');
     const r = precompact(repo);
     expect(r.code).toBe(0);
-    expect(r.stdout.trimEnd()).toBe(instructions('loopwright task in progress: tasks/t.md (stage: build).'));
+    expect(r.stdout.trimEnd()).toBe(instructions('Hewpin task in progress: tasks/t.md (stage: build).'));
   });
 
   it('names the stage the task is in', () => {
     const repo = activeTask('review');
-    expect(precompact(repo).stdout).toContain('loopwright task in progress: tasks/t.md (stage: review).');
+    expect(precompact(repo).stdout).toContain('Hewpin task in progress: tasks/t.md (stage: review).');
   });
 
   it('adds the pending wait after the first line', () => {
@@ -31,7 +31,7 @@ describe('compaction instructions hook', () => {
     const r = precompact(repo);
     expect(r.code).toBe(0);
     expect(r.stdout.trimEnd()).toBe(
-      instructions('loopwright task in progress: tasks/t.md (stage: build).', 'deviations in build'),
+      instructions('Hewpin task in progress: tasks/t.md (stage: build).', 'deviations in build'),
     );
     expect(r.stdout.split('\n')[1]).toBe('Waiting on the user: deviations in build');
   });
@@ -43,7 +43,7 @@ describe('compaction instructions hook', () => {
     expect(out).not.toContain('Waiting on the user');
     expect(out).toContain('no user answer is pending');
     expect(out).toContain('completion notice');
-    expect(out).toContain('lw.mjs resume');
+    expect(out).toContain('hewpin.mjs resume');
   });
 
   it('drops the wait line once the user has answered', () => {
@@ -53,7 +53,7 @@ describe('compaction instructions hook', () => {
     expect(precompact(repo).stdout).not.toContain('Waiting on the user');
   });
 
-  it('prints nothing and exits 0 with no .loopwright folder', () => {
+  it('prints nothing and exits 0 with no .hewpin folder', () => {
     const r = precompact(makeBareRepo());
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');
@@ -80,9 +80,9 @@ describe('compaction instructions hook', () => {
     expect(r.stdout).toBe('');
   });
 
-  it('prints nothing and exits 0 with LOOPWRIGHT_HOOKS=off', () => {
+  it('prints nothing and exits 0 with HEWPIN_HOOKS=off', () => {
     const repo = activeTask('build');
-    const r = precompact(repo, undefined, { LOOPWRIGHT_HOOKS: 'off' });
+    const r = precompact(repo, undefined, { HEWPIN_HOOKS: 'off' });
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');
     expect(r.stderr).toBe('');

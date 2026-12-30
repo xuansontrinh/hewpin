@@ -7,7 +7,7 @@ import { git, runLw } from './helpers.js';
 
 /** Source that edits the state file the way a stray Codex run could, `edit` working on the parsed state `s`. */
 const editState = (edit: string) => `
-  const stateFile = '.loopwright/state/' + fs.readdirSync('.loopwright/state').find((f) => f.endsWith('.json'));
+  const stateFile = '.hewpin/state/' + fs.readdirSync('.hewpin/state').find((f) => f.endsWith('.json'));
   const s = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   ${edit};
   fs.writeFileSync(stateFile, JSON.stringify(s, null, 2));`;
@@ -21,7 +21,7 @@ const commitFiles = (repo: string, files: Record<string, string>) => {
   git(repo, ['commit', '-q', '-m', 'more']);
 };
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review change check on git-visible files', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review change check on git-visible files', () => {
   it.each([
     ['adds a file', `fs.writeFileSync('added.txt', 'new\\n');`, 'added.txt'],
     ['edits a tracked file', `fs.writeFileSync('a.txt', 'edited\\n');`, 'a.txt'],
@@ -62,16 +62,16 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review change check 
 
   it('prints the verdict when codex only changes ignored files', () => {
     const result = review(
-      `fs.mkdirSync('dist', { recursive: true }); fs.writeFileSync('dist/out.js', 'built\\n'); fs.writeFileSync('.loopwright/tasks/other.md', 'notes\\n'); fs.writeFileSync('.loopwright/config.json', '{}');`,
+      `fs.mkdirSync('dist', { recursive: true }); fs.writeFileSync('dist/out.js', 'built\\n'); fs.writeFileSync('.hewpin/tasks/other.md', 'notes\\n'); fs.writeFileSync('.hewpin/config.json', '{}');`,
       (repo) => commitFiles(repo, { '.gitignore': 'dist/\n' }),
     );
     expect(result).toEqual({ verdict: validVerdict });
   });
 });
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review change check on the task file and state', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review change check on the task file and state', () => {
   it('prints an error naming the task file when codex edits it', () => {
-    const result = review(`fs.appendFileSync('.loopwright/tasks/t.md', '\\nedited by codex\\n');`);
+    const result = review(`fs.appendFileSync('.hewpin/tasks/t.md', '\\nedited by codex\\n');`);
     expect(result).not.toHaveProperty('verdict');
     expect(result.error).toContain('tasks/t.md');
   });
@@ -105,7 +105,7 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review change check 
   });
 });
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review working folder', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review working folder', () => {
   it('runs codex in the worktree root', () => {
     const codex = codexEnv(true);
     const repo = startedRepo({ codexModel: 'inherit' });

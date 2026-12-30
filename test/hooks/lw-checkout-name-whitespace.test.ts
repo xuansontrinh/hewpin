@@ -15,11 +15,11 @@ describe.skipIf(process.platform === 'win32').each([
   ['a line break', 'repo\n'],
   ['a space', 'repo '],
 ])('a checkout whose folder name ends in %s', (_, name) => {
-  it('keeps .loopwright/ in the checkout and leaves the neighbor untouched', () => {
+  it('keeps .hewpin/ in the checkout and leaves the neighbor untouched', () => {
     const { checkout, neighbor } = makeCheckout(name);
     lw(checkout, 'start', 'tasks/t.md');
-    expect(lw(checkout, 'dir')).toBe(`${join(checkout, '.loopwright')}\n`);
-    expect(readdirSync(checkout)).toContain('.loopwright');
+    expect(lw(checkout, 'dir')).toBe(`${join(checkout, '.hewpin')}\n`);
+    expect(readdirSync(checkout)).toContain('.hewpin');
     expect(readdirSync(neighbor)).toEqual([]);
   });
 

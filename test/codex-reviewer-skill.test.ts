@@ -8,7 +8,7 @@ const codexSection = section('## Codex as the reviewer');
 
 describe('review skill brief calls', () => {
   it('passes the tool of the session', () => {
-    expect(skill).toMatch(/`node "[^"]*\/hooks\/lw\.mjs" brief reviewer --tool <claude\|codex\|pi>`/);
+    expect(skill).toMatch(/`node "[^"]*\/hooks\/hewpin\.mjs" brief reviewer --tool <claude\|codex\|pi>`/);
   });
 
   it('asks for the same --tool at every rerun after a moved branch or pulled locks', () => {
@@ -19,17 +19,17 @@ describe('review skill brief calls', () => {
 });
 
 describe('review skill with Codex as the reviewer', () => {
-  it('runs one lw.mjs codex-review call in the background and waits with a watcher until it exits', () => {
-    expect(codexSection).toMatch(/lw\.mjs" codex-review/);
+  it('runs one hewpin.mjs codex-review call in the background and waits with a watcher until it exits', () => {
+    expect(codexSection).toMatch(/hewpin\.mjs" codex-review/);
     expect(codexSection).toMatch(/background/i);
     expect(codexSection).toMatch(/watcher/i);
     expect(codexSection).toMatch(/exit/i);
   });
 
   it('holds the wait before the background run and resumes on its completion notice, without polling', () => {
-    const awaitAt = codexSection.indexOf('lw.mjs" await-user');
-    const reviewAt = codexSection.indexOf('lw.mjs" codex-review');
-    const resumeAt = codexSection.indexOf('lw.mjs" resume', reviewAt);
+    const awaitAt = codexSection.indexOf('hewpin.mjs" await-user');
+    const reviewAt = codexSection.indexOf('hewpin.mjs" codex-review');
+    const resumeAt = codexSection.indexOf('hewpin.mjs" resume', reviewAt);
     expect(awaitAt).toBeGreaterThanOrEqual(0);
     expect(reviewAt).toBeGreaterThan(awaitAt);
     expect(resumeAt).toBeGreaterThan(reviewAt);
@@ -62,8 +62,8 @@ describe('review skill with Codex as the reviewer', () => {
     expect(text).toMatch(/change review/i);
   });
 
-  it('falls back to the loopwright-reviewer subagent on error, timeout, invalid output or changed files', () => {
-    const fallback = lines.filter((l) => /fall(s)? back/i.test(l) && /loopwright-reviewer/.test(l)).join('\n');
+  it('falls back to the hewpin-reviewer subagent on error, timeout, invalid output or changed files', () => {
+    const fallback = lines.filter((l) => /fall(s)? back/i.test(l) && /hewpin-reviewer/.test(l)).join('\n');
     for (const cause of [/error/i, /timeout/i, /invalid/i, /changed files/i]) {
       expect(fallback).toMatch(cause);
     }

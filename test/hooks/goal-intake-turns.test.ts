@@ -21,7 +21,7 @@ const status = (repo: string) => JSON.parse(runLw(repo, ['status']).stdout);
 
 function taskInBuild(): string {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright/tasks/2026-11-13-x.md'), '# X\n\n## Goal\n\nShip the widget.\n');
+  writeFileSync(join(repo, '.hewpin/tasks/2026-11-13-x.md'), '# X\n\n## Goal\n\nShip the widget.\n');
   runLw(repo, ['start', 'tasks/2026-11-13-x.md']);
   runLw(repo, ['stage', 'build']);
   return repo;

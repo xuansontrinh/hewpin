@@ -11,7 +11,7 @@ const home = () => {
 };
 
 describe.skipIf(process.platform === 'win32').each(SUB_REPO_KINDS)(
-  'lw.mjs explore: dirty list inside $name',
+  'hewpin.mjs explore: dirty list inside $name',
   (kind) => {
     it.each([
       ['an edited file', 'a.txt', 'edited\n'],

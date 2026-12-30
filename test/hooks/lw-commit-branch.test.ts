@@ -36,7 +36,7 @@ describe.each([
     const repo = blockedRepo();
     const r = runLw(repo, ['commit', '--prepare']);
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/loopwright: commit/);
+    expect(r.stderr).toMatch(/hewpin: commit/);
     expect(r.stderr).toMatch(reason);
     if (branch) expect(r.stderr).toContain(branch);
     expect(r.stderr).toContain(SUGGESTED);

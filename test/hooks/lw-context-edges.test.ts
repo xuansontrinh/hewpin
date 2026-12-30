@@ -89,7 +89,7 @@ describe('with the task file gone', () => {
     'leaves out the `await-user` that would replace the wait on %s',
     (reason) => {
       const { repo, file } = contextTask('review');
-      const waitLines = (text: string) => text.split('\n').filter((l) => /lw\.mjs resume/.test(l));
+      const waitLines = (text: string) => text.split('\n').filter((l) => /hewpin\.mjs resume/.test(l));
       lw(repo, ['await-user', reason]);
       const before = waitLines(context(repo, 'main'));
       expect(before).toHaveLength(1);

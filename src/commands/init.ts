@@ -6,14 +6,14 @@ import { readManifest, writeManifest, type Manifest } from '../core/manifest.js'
 import { InstallWriter } from '../core/writer.js';
 import { installAll, planWiring, restartPiWarning } from '../install/install.js';
 import { planLink } from '../install/symlink.js';
-import { scaffoldLoopwrightDir } from '../install/loopwright-dir.js';
+import { scaffoldHewpinDir } from '../install/hewpin-dir.js';
 import { SettingsParseError } from '../install/claude-settings.js';
 import { confirm } from '../utils/prompt.js';
 import { log } from '../utils/log.js';
 
-function makeWriter(targets: Targets, opts: CommandOptions): InstallWriter {
+function makeWriter(targets: Targets, opts: CommandOptions, manifest: Manifest | null): InstallWriter {
   return new InstallWriter({
-    manifest: targets.manifestPath ? readManifest(targets.manifestPath) : null,
+    manifest,
     dryRun: opts.dryRun,
     force: opts.force,
     confirm: (q) => confirm(q, false),
@@ -41,16 +41,19 @@ export function withRecordedOptions(opts: CommandOptions, recorded: Manifest['op
 /** Shared install flow for `init` and `update`. */
 export async function runInstall(opts: CommandOptions, doneVerb: string, isInit = false): Promise<number> {
   let targets: Targets;
+  let prior: Manifest | null;
   try {
     targets = resolveTargets(opts);
+    prior = readManifest(targets.manifestPath);
+    // A new worktree can already contain the main checkout's committed install.
+    if (!prior && targets.mainManifestPath) prior = readManifest(targets.mainManifestPath);
     if (!isInit) {
-      // update (not init): keep the options the install was made with.
-      opts = withRecordedOptions(opts, readManifest(targets.manifestPath)?.options);
+      opts = withRecordedOptions(opts, prior?.options);
       targets = resolveTargets(opts);
     }
   } catch (e) {
     if (e instanceof NotAGitRepoError) {
-      console.error('loopwright: not a git repository (run inside a repo, or use --global)');
+      console.error('hewpin: not a git repository (run inside a repo, or use --global)');
       return 1;
     }
     throw e;
@@ -63,16 +66,16 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
         ? await planLink({ root: targets.root, dryRun: opts.dryRun, force: opts.force })
         : 'skip';
     if (link === 'abort') {
-      console.error('loopwright: aborted; nothing was written.');
+      console.error('hewpin: aborted; nothing was written.');
       return 1;
     }
-    if (targets.mode === 'repo' && targets.stateDir) scaffoldLoopwrightDir(targets.stateDir, opts.dryRun);
+    if (!opts.dryRun && targets.stateDir) scaffoldHewpinDir(targets.stateDir, targets.configPath);
     const config = readConfig(targets.configPath, opts.profile);
 
     if (targets.mode === 'global' && !opts.dryRun && !opts.force) {
       log.info('The following changes would be made to your user configuration:');
       const preview = { ...opts, dryRun: true };
-      const { changed: any } = await installAll(targets, makeWriter(targets, preview), config, preview);
+      const { changed: any } = await installAll(targets, makeWriter(targets, preview, prior), config, preview);
       if (!any) log.dim('  (no changes)');
       if (!(await confirm('Apply these changes to your user configuration?', false))) {
         log.dim('No changes made.');
@@ -80,7 +83,7 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
       }
     }
 
-    const writer = makeWriter(targets, opts);
+    const writer = makeWriter(targets, opts, prior);
     const { changed, piReplaced } = await installAll(targets, writer, config, opts, link);
     if (!opts.dryRun)
       writeManifest(targets.manifestPath, {
@@ -92,16 +95,16 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
         },
       });
 
-    if (!changed) log.success('loopwright is already up to date.');
-    else if (!opts.dryRun) log.success(`loopwright ${doneVerb}.`);
+    if (!changed) log.success('Hewpin is already up to date.');
+    else if (!opts.dryRun) log.success(`Hewpin ${doneVerb}.`);
     if (targets.mode === 'repo' && opts.hook)
-      log.info('Codex: trust this project and approve loopwright hooks via /hooks.');
+      log.info('Codex: trust this project and approve Hewpin hooks via /hooks.');
     log.info(
-      `pi: start the workflow with /skill:loopwright-flow. The helper agents need an extension that starts them. loopwright is tested with TaskCrew (https://github.com/xuansontrinh/pi-extensions/tree/main/taskcrew); another one works too when it loads the \`extensions\` an agent file lists and confirms this in answer to the \`subagents:capabilities\` event.${targets.mode === 'repo' ? " Start pi in the repo's top folder and trust the project." : ''}`,
+      `pi: start the workflow with /skill:hewpin-flow. The helper agents need an extension that starts them. Hewpin is tested with TaskCrew (https://github.com/xuansontrinh/pi-extensions/tree/main/taskcrew); another one works too when it loads the \`extensions\` an agent file lists and confirms this in answer to the \`subagents:capabilities\` event.${targets.mode === 'repo' ? " Start pi in the repo's top folder and trust the project." : ''}`,
     );
     if (opts.profile)
       log.info(
-        `Effort profile: ${opts.profile}. Claude Code, Codex and pi can also set it per task at Plan; run \`npx loopwright update\` after changing it.`,
+        `Effort profile: ${opts.profile}. Claude Code, Codex and pi can also set it per task at Plan; run \`hewpin update\` after changing it.`,
       );
     if (piReplaced && !opts.dryRun) log.warn(restartPiWarning('old', 'replace'));
     return 0;

@@ -90,7 +90,7 @@ describe('a main pi session', () => {
   });
 
   it('takes away an inherited value and sets none with the hooks switched off', async () => {
-    const env = { LOOPWRIGHT_HOOKS: 'off', LOOPWRIGHT_PI_CONVERSATION: LEFT_BY_ANOTHER_SESSION };
+    const env = { HEWPIN_HOOKS: 'off', HEWPIN_PI_CONVERSATION: LEFT_BY_ANOTHER_SESSION };
     const pi = await session({ env });
     expect(await bashSees(pi, 100_000)).toBeUndefined();
     expectNoTrouble(pi);
@@ -100,7 +100,7 @@ describe('a main pi session', () => {
 it.each(['tester', 'implementer', 'reviewer'])(
   'the %s helper does not let a bash command see the numbers of the main session',
   async (entry) => {
-    const pi = await session({ entry, env: { LOOPWRIGHT_PI_CONVERSATION: LEFT_BY_ANOTHER_SESSION } });
+    const pi = await session({ entry, env: { HEWPIN_PI_CONVERSATION: LEFT_BY_ANOTHER_SESSION } });
     expect(await bashSees(pi, 100_000)).toBeUndefined();
     expectNoTrouble(pi);
   },

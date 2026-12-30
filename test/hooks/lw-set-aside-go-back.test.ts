@@ -77,6 +77,6 @@ describe('an interruption while the question has no answer', () => {
     const repo = waitingInBuild();
     interrupt(repo);
     lw(repo, ['resume']);
-    refusesWith(repo, APPROVE, /loopwright: approve-edit\b/);
+    refusesWith(repo, APPROVE, /hewpin: approve-edit\b/);
   });
 });

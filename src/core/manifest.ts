@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { crlfCheckouts } from './git.js';
 
 export interface Manifest {
   version: 1;
@@ -13,6 +14,18 @@ export interface Manifest {
 
 export function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex');
+}
+
+// The manifest hashes installed bytes, before Git can convert a tracked file on checkout.
+export function installedFileReader(manifest: Manifest | null, toAbs: (key: string) => string) {
+  const paths = manifest?.mode === 'repo' ? manifest.files.map((f) => f.path) : [];
+  let converted: Set<string> | undefined;
+  return (key: string): string => {
+    const text = readFileSync(toAbs(key), 'utf8');
+    if (!text.includes('\r\n') || !paths.includes(key)) return text;
+    converted ??= crlfCheckouts(toAbs('.'), paths);
+    return converted.has(key) ? text.replaceAll('\r\n', '\n') : text;
+  };
 }
 
 export function readManifest(path: string): Manifest | null {

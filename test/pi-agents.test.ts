@@ -18,9 +18,9 @@ describe('renderPiAgent', () => {
     const src = source(role);
     const md = renderPiAgent(src, 'high');
     const fields = piFields(md);
-    expect(fields).toMatchObject({ name: `loopwright-${role}`, description: src.description });
+    expect(fields).toMatchObject({ name: `hewpin-${role}`, description: src.description });
     for (const field of Object.keys(fields)) expect(PI_FIELDS).toContain(field);
-    expect(md).toContain(`You are the loopwright ${role}`);
+    expect(md).toContain(`You are the Hewpin ${role}`);
   });
 
   it.each([
@@ -65,7 +65,7 @@ describe('installed pi agent files', () => {
     });
 
     it.each(GUARDED_ROLES)("list the %s's own installed protection by a relative path", (role) => {
-      const listed = `../extensions/loopwright/${role}.js`;
+      const listed = `../extensions/hewpin/${role}.js`;
       expect(piFields(target.agent(role)).extensions).toEqual([listed]);
       expect(existsSync(join(dirname(target.agentPath(role)), listed))).toBe(true);
     });
@@ -75,9 +75,9 @@ describe('installed pi agent files', () => {
     });
 
     it.each(ROLES)('point the %s to the installed state tool', (role) => {
-      const lwHome = mode === 'repo' ? '.agents/loopwright' : join(target.home, '.config/loopwright');
+      const hewpinHome = mode === 'repo' ? '.agents/hewpin' : join(target.home, '.config/hewpin');
       expect(target.agent(role)).not.toContain('{{');
-      expect(target.agent(role)).toContain(`${lwHome}/`);
+      expect(target.agent(role)).toContain(`${hewpinHome}/`);
     });
   });
 });

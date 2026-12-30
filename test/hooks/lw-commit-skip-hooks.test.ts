@@ -22,7 +22,7 @@ const head = (repo: string) => git(repo, ['rev-parse', 'HEAD']);
 const skippedEvents = (repo: string) =>
   history(repo).filter((e) => /hook/i.test(JSON.stringify(e)) && /skip/i.test(JSON.stringify(e)));
 
-describe('lw.mjs commit --skip-hooks', () => {
+describe('hewpin.mjs commit --skip-hooks', () => {
   it('commits what a hook rejects, without running the pre-commit and commit-msg hooks', () => {
     const repo = rejectingRepo();
     const before = head(repo);

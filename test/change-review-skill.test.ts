@@ -16,12 +16,12 @@ describe('change reviews in the review skill', () => {
     const rule = lineWith(passes, /\*\*Change review\.\*\*/);
     expect(rule).toMatch(/`k` is 2 or more/);
     expect(rule).toMatch(/`reviewed`/);
-    expect(rule).toContain('lw.mjs" saved findings');
+    expect(rule).toContain('hewpin.mjs" saved findings');
     expect(rule).toMatch(/no saved findings of that round[^\n]*blind pass/i);
   });
 
   it('gives the reviewer the earlier findings and nothing else new', () => {
-    expect(passes).toContain('Follow `{{LW_HOME}}/prompts/reviewer.md`. Change review.');
+    expect(passes).toContain('Follow `{{HEWPIN_HOME}}/prompts/reviewer.md`. Change review.');
     expect(passes).toContain('Findings of the earlier round:');
     expect(passes).toContain('so the prompt does not list them');
     expect(passes).toMatch(/never[^.\n]*dismissed/i);
@@ -48,7 +48,7 @@ describe('change reviews in the review skill', () => {
 
   it('builds the headless prompt from a quoted heredoc, so quoted code in findings is not run', () => {
     const step = lineWith(passes, /^3\. \*\*Cross-agent pass/);
-    expect(step).toContain("`<<'LW_PROMPT'`");
+    expect(step).toContain("`<<'HEWPIN_PROMPT'`");
     expect(step).toMatch(/never inside double quotes/);
   });
 });

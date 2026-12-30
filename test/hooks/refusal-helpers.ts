@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
 import { git, runLw } from './helpers.js';
-import { loopwrightFiles } from './lw-save-helpers.js';
+import { hewpinFiles } from './lw-save-helpers.js';
 import { taskRepoOn } from './commit-branch-helpers.js';
 
 export const TASK = 'tasks/2026-12-01-x.md';
@@ -11,9 +11,9 @@ export const EXTRA = 'zzextra';
 export const taskRepo = () => taskRepoOn('work');
 
 const filesIn = (repo: string) =>
-  loopwrightFiles(repo)
+  hewpinFiles(repo)
     .sort()
-    .map((rel) => [rel, readFileSync(join(repo, '.loopwright', rel), 'utf8')]);
+    .map((rel) => [rel, readFileSync(join(repo, '.hewpin', rel), 'utf8')]);
 
 export const snapshot = (repo: string) => ({
   files: filesIn(repo),

@@ -25,8 +25,8 @@ describe('Build with nothing to build', () => {
 
   it('is decided after `stage build` and before the implementer is spawned', () => {
     const at = steps.indexOf(FIELD);
-    expect(at).toBeGreaterThan(steps.indexOf('lw.mjs" stage build`'));
-    expect(at).toBeLessThan(steps.indexOf('spawn the `loopwright-implementer` subagent'));
+    expect(at).toBeGreaterThan(steps.indexOf('hewpin.mjs" stage build`'));
+    expect(at).toBeLessThan(steps.indexOf('spawn the `hewpin-implementer` subagent'));
   });
 
   it('does not spawn the implementer', () => {
@@ -41,7 +41,7 @@ describe('Build with nothing to build', () => {
 
   it('goes on to Review when all checks pass', () => {
     expect(path()).toMatch(/\b(all|every|each)\b[^.;]{0,40}\bpass(es)?\b[^.;]{0,120}\bstep 6\b/i);
-    expect(itemsOf(steps).find((i) => i.startsWith('6. '))).toContain('/loopwright-review');
+    expect(itemsOf(steps).find((i) => i.startsWith('6. '))).toContain('/hewpin-review');
   });
 
   it('adds one work item for a failed check, on the whole branch of a large task', () => {

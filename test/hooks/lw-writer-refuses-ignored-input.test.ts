@@ -47,12 +47,12 @@ describe('writer commands refuse input they would ignore', () => {
     expect(sectionOf(taskText(repo), 'Goal')).toBe(before);
   });
 
-  it('start refuses a title of two lines and writes no task file or .loopwright', () => {
+  it('start refuses a title of two lines and writes no task file or .hewpin', () => {
     const repo = makeBareRepo();
     const r = runLw(repo, ['start'], 'line one\nline two\n');
     expect(r.code).toBe(1);
     expect(r.stderr).toMatch(/start takes one line of title/);
-    expect(existsSync(join(repo, '.loopwright'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin'))).toBe(false);
   });
 
   it('start on an existing task file finishes without reading an open stdin and leaves the file alone', async () => {

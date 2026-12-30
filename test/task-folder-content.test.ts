@@ -34,7 +34,7 @@ describe('how a decision is written', () => {
 
 describe('where the review log is read', () => {
   it('no skill has a shell command that reads the task file', () => {
-    const reads = /\b(?:grep|sed|awk|cat|head|tail)\b[^`]*<lw>\/<task>/;
+    const reads = /\b(?:grep|sed|awk|cat|head|tail)\b[^`]*<hewpin>\/<task>/;
     expect(SKILLS.filter((name) => lines(readSkill(name), reads).length)).toEqual([]);
   });
 
@@ -45,15 +45,15 @@ describe('where the review log is read', () => {
     ['the picked findings a review checks', '**Picked minor findings.**', 'log from-answer'],
     ['the picked findings after a new session', 'Its next step names the picked minor findings', 'log answer'],
   ])('Review reads %s through the state tool', (_what, needle, command) => {
-    expect(step('review', needle)).toContain(`lw.mjs" ${command}`);
+    expect(step('review', needle)).toContain(`hewpin.mjs" ${command}`);
   });
 
   it('flow counts rounds through the state tool', () => {
-    expect(lines(readSkill('flow'), /\brounds?\b/, 'lw.mjs" log')).not.toEqual([]);
+    expect(lines(readSkill('flow'), /\brounds?\b/, 'hewpin.mjs" log')).not.toEqual([]);
   });
 
   it('Done reads the review log through the state tool when it looks for lessons', () => {
-    expect(step('done', 'find durable cross-task knowledge')).toContain('lw.mjs" log');
+    expect(step('done', 'find durable cross-task knowledge')).toContain('hewpin.mjs" log');
   });
 });
 
@@ -93,7 +93,7 @@ describe('docs on the folder of a task', () => {
   });
 
   it('describe the log command and every part it prints', () => {
-    const log = lines(reference, 'lw.mjs log').join('\n');
+    const log = lines(reference, 'hewpin.mjs log').join('\n');
     for (const part of ['rounds', 'minor', 'sibling', 'answer', 'from-answer'])
       expect(log).toMatch(new RegExp(`\\b${part}\\b`));
   });

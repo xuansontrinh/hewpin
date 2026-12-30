@@ -11,7 +11,7 @@ describe('the moved-branch gate is listed with the other gates', () => {
   });
 
   it('the workflow doc stops-and-waits list names it', () => {
-    const list = section(readRepoFile('docs/workflow.md'), '## Where loopwright stops and waits for you');
+    const list = section(readRepoFile('docs/workflow.md'), '## Where Hewpin stops and waits for you');
     expect(list.split('\n').filter((l) => movedBranch.test(l))).not.toEqual([]);
   });
 

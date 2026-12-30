@@ -9,7 +9,7 @@ import { reviewRound } from './minor-fixes-fixtures.js';
 import { failedReview, inBuild, largeSession, nowOf, sessionCopy, trailSession } from './progress-trail-fixtures.js';
 import { passSlice } from './reopen-slice-fixtures.js';
 
-const BUILD = 'Continue /loopwright-build; locked tests must not be edited.';
+const BUILD = 'Continue /hewpin-build; locked tests must not be edited.';
 const REASON = 'the empty name must be refused instead';
 
 type Session = ReturnType<typeof trailSession>;
@@ -69,10 +69,10 @@ const goBack = (s: Session, target: string) =>
 function expectGoBackNext(repo: string, target: string) {
   const next = nextStep(repo);
   const other = target === 'Plan' ? 'Test' : 'Plan';
-  expect(next).toMatch(/\/loopwright-review\b/);
+  expect(next).toMatch(/\/hewpin-review\b/);
   expect(next).toMatch(new RegExp(`go(-| )back to ${target}|reopen ${target}`, 'i'));
   expect(next).not.toMatch(new RegExp(`back to ${other}|reopen ${other}`, 'i'));
-  expect(next).not.toMatch(/loopwright-(build|done)/);
+  expect(next).not.toMatch(/hewpin-(build|done)/);
 }
 
 describe.each(SCOPES)('a go-back answering an undecided finding on $scope', ({ inFailedReview, build, failAgain }) => {
@@ -83,7 +83,7 @@ describe.each(SCOPES)('a go-back answering an undecided finding on $scope', ({ i
       expectGoBackNext(s.repo, target);
 
       s.lw('reopen', target.toLowerCase(), REASON);
-      expect(nextStep(s.repo)).toMatch(new RegExp(`^Continue /loopwright-${target.toLowerCase()}\\b`));
+      expect(nextStep(s.repo)).toMatch(new RegExp(`^Continue /hewpin-${target.toLowerCase()}\\b`));
     });
 
     it("keeps the user's choice and the fix-round count, and is not named again after the next failed review", () => {

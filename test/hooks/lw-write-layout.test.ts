@@ -88,7 +88,7 @@ describe('writer commands in a file with CRLF line endings', () => {
 describe('every writer command', () => {
   it.each(COMMANDS.map((c) => [c.name, c] as const))('%s writes through a temp file and a rename', (_name, c) => {
     const { repo, file } = startedTask(PLAIN_TASK);
-    const tasks = join(repo, '.loopwright', 'tasks');
+    const tasks = join(repo, '.hewpin', 'tasks');
     const alias = join(tasks, 'alias.md');
     linkSync(file, alias);
     const before = readFileSync(file, 'utf8');
@@ -113,11 +113,11 @@ describe('every writer command', () => {
     '%s fails with its own message when no task is active and no --file is given',
     (name, c) => {
       const repo = makeRepo();
-      const before = readdirSync(join(repo, '.loopwright', 'tasks'));
+      const before = readdirSync(join(repo, '.hewpin', 'tasks'));
       const r = runLw(repo, c.args, c.input);
       expect(r.code).toBe(1);
       expect(r.stderr).toContain(`${name} needs an active task or --file`);
-      expect(readdirSync(join(repo, '.loopwright', 'tasks'))).toEqual(before);
+      expect(readdirSync(join(repo, '.hewpin', 'tasks'))).toEqual(before);
     },
   );
 
@@ -126,7 +126,7 @@ describe('every writer command', () => {
     (_name, c) => {
       const repo = makeRepo();
       const stub = 'tasks/stub.md';
-      writeFileSync(join(repo, '.loopwright', stub), PLAIN_TASK);
+      writeFileSync(join(repo, '.hewpin', stub), PLAIN_TASK);
       const r = runLw(repo, [...c.args, '--file', stub], c.input);
       expect(r.code, r.stderr).toBe(0);
       expect(taskText(repo, stub)).not.toBe(PLAIN_TASK);

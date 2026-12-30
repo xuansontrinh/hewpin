@@ -33,8 +33,8 @@ const allowed = (role: Role) => flagSegment(roleSection(role), 'allowedTools');
 const denied = (role: Role) => flagSegment(roleSection(role), 'disallowedTools');
 
 const commandsIn = (text: string, rx: RegExp) => [...text.matchAll(rx)].map((m) => m[1]!);
-const stateCommands = (text: string) => commandsIn(text, /node "[^"]*lw\.mjs" (\w[\w-]*)/g);
-const stateToolRef = (cmd: string) => new RegExp(`(?:lw\\.mjs|\\$\\w+)"? ${cmd}\\b`);
+const stateCommands = (text: string) => commandsIn(text, /node "[^"]*hewpin\.mjs" (\w[\w-]*)/g);
+const stateToolRef = (cmd: string) => new RegExp(`(?:hewpin\\.mjs|\\$\\w+)"? ${cmd}\\b`);
 
 const ruleCommands = (text: string) => commandsIn(text, /Bash\(node [^\s)]+ (\w[\w-]*)/g);
 const quotedRule = (text: string, cmd: string) => new RegExp(`Bash\\(node "[^"]+" ${cmd}\\b`).test(text);
@@ -68,7 +68,7 @@ describe('headless launch page', () => {
   });
 
   it.each(ROLES)('shows a claude -p launch with JSON output for the %s', (role) => {
-    const launch = page.split('\n').filter((l) => l.includes(`claude -p`) && l.includes(`--agent loopwright-${role}`));
+    const launch = page.split('\n').filter((l) => l.includes(`claude -p`) && l.includes(`--agent hewpin-${role}`));
     expect(launch.length).toBeGreaterThan(0);
     expect(launch.some((l) => l.includes('--output-format json'))).toBe(true);
   });
@@ -136,10 +136,10 @@ describe('launch checks on the page', () => {
     expect(page).toMatch(/check-locks \./);
   });
 
-  it('never sets LOOPWRIGHT_HOOKS=off in a code block', () => {
+  it('never sets HEWPIN_HOOKS=off in a code block', () => {
     const blocks = [...page.matchAll(/```[\s\S]*?```/g)].map((m) => m[0]);
     expect(blocks.length).toBeGreaterThan(0);
-    expect(blocks.join('\n')).not.toContain('LOOPWRIGHT_HOOKS=off');
+    expect(blocks.join('\n')).not.toContain('HEWPIN_HOOKS=off');
   });
 });
 

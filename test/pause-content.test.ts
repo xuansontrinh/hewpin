@@ -7,10 +7,7 @@ const flow = () => readSkill('flow');
 
 const STOP_LISTS: [string, () => string][] = [
   ['the Gates list of the flow skill', () => sectionOf(flow(), 'Gates: stop and wait for the user')],
-  [
-    'the stop list of the workflow page',
-    () => docSection('docs/workflow.md', 'Where loopwright stops and waits for you'),
-  ],
+  ['the stop list of the workflow page', () => docSection('docs/workflow.md', 'Where Hewpin stops and waits for you')],
 ];
 
 const asked = (list: string, ...needles: RegExp[]) =>
@@ -27,7 +24,7 @@ describe('the flow skill', () => {
     expect(lines(flow(), /\bpaus/i, /\bonly (when|if|after) [^.\n]{0,30}\b(asks?|asked)\b/i)).not.toEqual([]);
   });
 
-  it.each([/lw\.mjs" pause /, /--stash\b/, /--keep-changes\b/, /lw\.mjs" continue /])('runs %s', (command) => {
+  it.each([/hewpin\.mjs" pause /, /--stash\b/, /--keep-changes\b/, /hewpin\.mjs" continue /])('runs %s', (command) => {
     expect(flow()).toMatch(command);
   });
 

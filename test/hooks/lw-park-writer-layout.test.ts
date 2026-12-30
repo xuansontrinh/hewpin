@@ -12,7 +12,7 @@ const OLDER = '# A\n\nstatus: active\n\n## Goal\n\nx\n\n## Review log\n';
 
 function parked(body: string, args: string[] = ['Cache the thing']) {
   const repo = makeRepo();
-  const file = join(repo, '.loopwright', TASK);
+  const file = join(repo, '.hewpin', TASK);
   writeFileSync(file, body);
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   const r = runLw(repo, ['park', ...args]);

@@ -13,7 +13,7 @@ const explore = (repo: string, args: string[] = ['.']) => {
   expect(r.code, r.stderr).toBe(0);
   return JSON.parse(r.stdout);
 };
-const runMd = (repo: string, dir: string) => readFileSync(join(repo, '.loopwright', dir, 'run.md'), 'utf8');
+const runMd = (repo: string, dir: string) => readFileSync(join(repo, '.hewpin', dir, 'run.md'), 'utf8');
 const dirty = (repo: string) => {
   writeFileSync(join(repo, 'a.txt'), 'changed\n');
   mkdirSync(join(repo, 'src/deep'), { recursive: true });
@@ -21,13 +21,13 @@ const dirty = (repo: string) => {
   writeFileSync(join(repo, 'z-new.txt'), 'new\n');
 };
 
-describe('lw.mjs explore: dirty working tree', () => {
+describe('hewpin.mjs explore: dirty working tree', () => {
   it('reports an empty dirty list for a clean tree', () => {
     const repo = makeBareRepo();
     expect(explore(repo).dirty).toEqual([]);
   });
 
-  it('lists changed and untracked files sorted, never .loopwright run folders', () => {
+  it('lists changed and untracked files sorted, never .hewpin run folders', () => {
     const repo = makeBareRepo();
     dirty(repo);
     expect(explore(repo).dirty).toEqual(['a.txt', 'src/deep/new.txt', 'z-new.txt']);

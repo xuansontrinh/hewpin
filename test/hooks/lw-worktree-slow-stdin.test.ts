@@ -2,12 +2,12 @@ import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LW, isolatedEnv, makeRepo } from './helpers.js';
+import { HEWPIN, isolatedEnv, makeRepo } from './helpers.js';
 
 /** Run `worktree` and write the goal to stdin in delayed chunks, as a slow pipe writer would. */
 function createWithChunks(cwd: string, title: string, chunks: string[], delayMs: number) {
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-    const child = spawn('node', [LW, 'worktree', title], { cwd, env: isolatedEnv() });
+    const child = spawn('node', [HEWPIN, 'worktree', title], { cwd, env: isolatedEnv() });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => (stdout += d));
@@ -26,7 +26,7 @@ function createWithChunks(cwd: string, title: string, chunks: string[], delayMs:
 
 function goalOf(stdout: string) {
   const wt = realpathSync.native(JSON.parse(stdout).worktree as string);
-  const dir = join(wt, '.loopwright/tasks');
+  const dir = join(wt, '.hewpin/tasks');
   const [name] = readdirSync(dir);
   return readFileSync(join(dir, name), 'utf8');
 }

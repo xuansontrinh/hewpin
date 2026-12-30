@@ -53,14 +53,14 @@ describe('the approval after the re-lock', () => {
     expect(runLw(repo, ['lock', 'a.txt']).code).toBe(0);
     expect(editBlock(repo)).toContain('a.txt is a locked acceptance test');
     edit(repo, 'changed again\n');
-    refusesWith(repo, ['lock', 'a.txt'], /loopwright: /);
+    refusesWith(repo, ['lock', 'a.txt'], /hewpin: /);
     expect(locks(repo)).toMatchObject({ code: 1, ok: false, changed: ['a.txt'] });
   });
 
   it('has ended after an unlock too, so the file cannot be locked again', () => {
     const repo = approvedRepo();
     expect(runLw(repo, ['unlock', 'a.txt']).code).toBe(0);
-    refusesWith(repo, ['lock', 'a.txt'], /loopwright: /);
+    refusesWith(repo, ['lock', 'a.txt'], /hewpin: /);
   });
 
   it('does not accept a later re-lock of the same file', () => {
@@ -85,6 +85,6 @@ describe('an approval covers its own path only', () => {
   ])('%s of %j is refused and changes nothing', (command, paths) => {
     const repo = approvedRepo();
     writeFileSync(join(repo, 'c.txt'), 'c\n');
-    refusesWith(repo, [command, ...paths], /loopwright: /);
+    refusesWith(repo, [command, ...paths], /hewpin: /);
   });
 });

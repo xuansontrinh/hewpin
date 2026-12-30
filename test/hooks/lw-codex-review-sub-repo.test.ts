@@ -17,7 +17,7 @@ const WRITE_VERDICT = `fs.writeFileSync(out, ${JSON.stringify(JSON.stringify(val
 
 function reviewIn(repo: string, exec: string) {
   writeFileSync(
-    join(repo, '.loopwright/config.json'),
+    join(repo, '.hewpin/config.json'),
     JSON.stringify({
       ...DEFAULT_CONFIG,
       crossAgentReview: 'codex',
@@ -34,7 +34,7 @@ function reviewIn(repo: string, exec: string) {
 }
 
 describe.skipIf(process.platform === 'win32').each(SUB_REPO_KINDS)(
-  'lw.mjs codex-review change check inside $name',
+  'hewpin.mjs codex-review change check inside $name',
   (kind) => {
     it.each([
       ['edits a file', `fs.writeFileSync('${DIR}/a.txt', 'edited\\n');`, `${DIR}/a.txt`],
@@ -55,7 +55,7 @@ describe.skipIf(process.platform === 'win32').each(SUB_REPO_KINDS)(
   },
 );
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review change check naming', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review change check naming', () => {
   it('names a changed main-repo file without a separate review fingerprint item', () => {
     const result = reviewIn(repoWithSubRepo(SUB_REPO_KINDS[0]), `fs.writeFileSync('a.txt', 'edited\\n');`);
     expect(result).not.toHaveProperty('verdict');

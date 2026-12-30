@@ -10,7 +10,7 @@ type Role = keyof typeof HEADLESS;
 
 const LAUNCHES: [Role, string[], string[]][] = [
   ['tester', ['context tester', 'show D1 AC2'], OTHERS_TEXTS],
-  ['implementer', ['context implementer', 'show D1 W2', "save report <<'LW_TEXT'"], []],
+  ['implementer', ['context implementer', 'show D1 W2', "save report <<'HEWPIN_TEXT'"], []],
   ['reviewer', REVIEWER_NEEDS, OTHERS_TEXTS],
 ];
 
@@ -24,7 +24,7 @@ describe('headless command rules for the starting context', () => {
   );
 
   it('the reviewer may not save findings, which its caller does', () => {
-    const saves = ['save findings', "save findings <<'LW_TEXT'"];
+    const saves = ['save findings', "save findings <<'HEWPIN_TEXT'"];
     expect(sorted(HEADLESS.reviewer, saves).denied).toEqual(saves);
   });
 });

@@ -17,7 +17,7 @@ describe.each([
   ['main', 'main'],
   ['a detached HEAD', null],
   ['a branch in protectedBranches', 'release'],
-])('lw.mjs commit --on-blocked-branch on %s', (_name, branch) => {
+])('hewpin.mjs commit --on-blocked-branch on %s', (_name, branch) => {
   it('prepares and commits there', () => {
     const repo = blockedRepo(branch);
     const head = git(repo, ['rev-parse', 'HEAD']);
@@ -33,7 +33,7 @@ describe.each([
   });
 });
 
-describe('lw.mjs commit without the flag after a commit that used it', () => {
+describe('hewpin.mjs commit without the flag after a commit that used it', () => {
   it('still refuses on the blocked branch', () => {
     const repo = blockedRepo('main');
     expect(runLw(repo, ['commit', '--prepare', FLAG]).code).toBe(0);
@@ -44,7 +44,7 @@ describe('lw.mjs commit without the flag after a commit that used it', () => {
   });
 });
 
-describe('lw.mjs commit --on-blocked-branch with an extra word', () => {
+describe('hewpin.mjs commit --on-blocked-branch with an extra word', () => {
   it('refuses the word by name and makes no commit', () => {
     const repo = blockedRepo('main');
     git(repo, ['add', '-A']);
@@ -65,7 +65,7 @@ describe('the blocked-branch instructions', () => {
     const flagged = lines(text(), FLAG);
     expect(flagged).not.toEqual([]);
     expect(flagged.join('\n')).toMatch(/anyway|chose|chooses|choice/i);
-    expect(text().indexOf(FLAG)).toBeGreaterThan(text().indexOf('lw.mjs" resume'));
+    expect(text().indexOf(FLAG)).toBeGreaterThan(text().indexOf('hewpin.mjs" resume'));
   });
 
   it('no longer forbid committing on a blocked branch outright', () => {
@@ -79,8 +79,7 @@ describe.each([
   ['the flow skill Gates list', () => readSkill('flow').split('\n## Gates')[1]!.split('\n## ')[0]!],
   [
     'the workflow doc stop list',
-    () =>
-      readRepoFile('docs/workflow.md').split('\n## Where loopwright stops and waits for you')[1]!.split('\n## ')[0]!,
+    () => readRepoFile('docs/workflow.md').split('\n## Where Hewpin stops and waits for you')[1]!.split('\n## ')[0]!,
   ],
   ['the dogfood checklist', () => readRepoFile('docs/dogfood-checklist.md')],
 ])('the new-branch question in %s', (_name, text) => {

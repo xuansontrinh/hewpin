@@ -87,7 +87,7 @@ describe.each(RUNNING_INTERRUPTIONS)('during %s, the original question', (_name,
 
   it('is named in the Now line of the task file', () => {
     const repo = interrupted();
-    const file = join(repo, '.loopwright', status(repo).task);
+    const file = join(repo, '.hewpin', status(repo).task);
     expect(nowOf(progressOf(readFileSync(file, 'utf8')))).toContain(OPEN_WAIT);
   });
 
@@ -108,7 +108,7 @@ describe('resume', () => {
     expect(status(repo)).toMatchObject({ awaitingUser: OPEN_WAIT, question: [QUESTION] });
     expectOpenQuestion(repo);
     lw(repo, ['resume']);
-    expect(nextStep(repo)).toBe('Continue /loopwright-review.');
+    expect(nextStep(repo)).toBe('Continue /hewpin-review.');
   });
 
   it('brings back the wait for a running Codex review', () => {
@@ -133,6 +133,6 @@ describe('await-user --aside', () => {
     ask(repo, PARK_QUESTION);
     expectParts(context(repo, 'main'), [`Waiting on the user: ${PARK_WAIT}`, ...questionParts(PARK_QUESTION)]);
     lw(repo, ['resume']);
-    expect(nextStep(repo)).toBe('Continue /loopwright-review.');
+    expect(nextStep(repo)).toBe('Continue /hewpin-review.');
   });
 });

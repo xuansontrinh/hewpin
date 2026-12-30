@@ -19,7 +19,7 @@ function locked(): string {
   return repo;
 }
 
-describe('lw.mjs unlock in the Test stage', () => {
+describe('hewpin.mjs unlock in the Test stage', () => {
   it('removes only the named paths from the locked tests', () => {
     const repo = locked();
     const r = runLw(repo, ['unlock', 'a.txt']);
@@ -88,7 +88,7 @@ describe('lw.mjs unlock in the Test stage', () => {
   });
 });
 
-describe('lw.mjs unlock after Build began', () => {
+describe('hewpin.mjs unlock after Build began', () => {
   it('an unlock without a reopen is flagged in lockedAfterBuild', () => {
     const repo = locked();
     runLw(repo, ['stage', 'build']);
@@ -128,7 +128,7 @@ describe('lw.mjs unlock after Build began', () => {
   });
 });
 
-describe('lw.mjs unlock errors', () => {
+describe('hewpin.mjs unlock errors', () => {
   it('outside the Test stage it exits 1 with its own message and changes nothing', () => {
     const repo = locked();
     runLw(repo, ['stage', 'build']);

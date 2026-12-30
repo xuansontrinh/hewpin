@@ -35,7 +35,7 @@ export function toolsEnv({ codex = true, models = CODEX_MODELS, checks = okCheck
 
 /** Replaces the task header's `<role> model:` lines with those of `lines`, by role. */
 export function nameModels(repo: string, lines: Record<string, string>): void {
-  const file = join(repo, '.loopwright', TASK);
+  const file = join(repo, '.hewpin', TASK);
   const added = Object.entries(lines)
     .map(([role, model]) => `${role} model: ${model}\n`)
     .join('');
@@ -50,14 +50,14 @@ export function taskNaming(lines: Record<string, string> = {}, { models, ...opts
   const repo = startedRepo(opts);
   nameModels(repo, lines);
   if (models) {
-    const file = join(repo, '.loopwright/config.json');
+    const file = join(repo, '.hewpin/config.json');
     const config = JSON.parse(readFileSync(file, 'utf8'));
     writeFileSync(file, JSON.stringify({ ...config, models: { ...config.models, ...models } }));
   }
   return repo;
 }
 
-/** The JSON that `lw.mjs <args>` prints. */
+/** The JSON that `hewpin.mjs <args>` prints. */
 export function printed(repo: string, args: string[], env: Record<string, string>, input?: string): any {
   const r = runLw(repo, args, input, env);
   expect(r.code, r.stderr).toBe(0);

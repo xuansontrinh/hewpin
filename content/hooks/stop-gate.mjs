@@ -7,7 +7,7 @@ import {
   failOpen,
   fingerprint,
   hooksAct,
-  loopwrightDir,
+  hewpinDir,
   readState,
   readStdinJson,
   sessionRole,
@@ -22,7 +22,7 @@ exitIfHooksOff();
 try {
   const input = await readStdinJson();
   const cwd = input.cwd || process.cwd();
-  const dir = loopwrightDir(cwd);
+  const dir = hewpinDir(cwd);
   if (!dir) allow();
   const id = worktreeId(cwd);
   const state = readState(dir, id);
@@ -32,7 +32,7 @@ try {
   // A backgrounded subagent (e.g. the reviewer) is still working: the turn ends to wait for it, not to quit.
   // Claude re-invokes the agent when it finishes, and that Stop carries no running tasks, so the gate applies then.
   if (Array.isArray(input.background_tasks) && input.background_tasks.some((t) => t && t.status === 'running')) allow();
-  // A session started as one of loopwright's roles is a delegated worker: none of them records the passing verdict that
+  // A session started as one of Hewpin's roles is a delegated worker: none of them records the passing verdict that
   // satisfies this gate (the main thread does), so blocking it only spends the main session's retries.
   if (sessionRole(input)) allow();
 
@@ -41,7 +41,7 @@ try {
 
   const blocks = Number(state.stopBlocks) || 0;
   if (blocks >= CAP) {
-    process.stderr.write('loopwright: stop-gate limit reached; review gate NOT satisfied.\n');
+    process.stderr.write('hewpin: stop-gate limit reached; review gate NOT satisfied.\n');
     allow();
   }
   state.stopBlocks = blocks + 1;
@@ -53,7 +53,7 @@ try {
   writeState(dir, id, state);
   deny(
     'Stop',
-    'loopwright: no passing review for the current code. Run /loopwright-review (or finish the fix loop) before stopping.',
+    'hewpin: no passing review for the current code. Run /hewpin-review (or finish the fix loop) before stopping.',
   );
 } catch (err) {
   failOpen(err);

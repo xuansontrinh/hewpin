@@ -26,7 +26,7 @@ function taskOfLength(total: number, section: string, tier = 'standard'): string
   const repo = plannedTask(`${body}\n## ${HEADING_ICONS[section]} ${section}\n\n`);
   lw(repo, ['set', 'tier', tier]);
   const text = taskText(repo);
-  writeFileSync(join(repo, '.loopwright', TASK), text + entries(section, total - lineCount(text)));
+  writeFileSync(join(repo, '.hewpin', TASK), text + entries(section, total - lineCount(text)));
   expect(lineCount(taskText(repo))).toBe(total);
   lw(repo, ['set', 'tier', tier]);
   return repo;

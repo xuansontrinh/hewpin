@@ -35,7 +35,7 @@ describe('reinject-context handles CRLF task files', () => {
   it('output has no carriage returns and keeps goal and decisions', () => {
     const repo = makeRepo();
     const body = '# Title\n\n## Goal\n\nShip the widget.\n\n## Decisions\n\n- D1: use sqlite\n- D2: no cache\n';
-    writeFileSync(join(repo, '.loopwright', TASK), body.replace(/\n/g, '\r\n'));
+    writeFileSync(join(repo, '.hewpin', TASK), body.replace(/\n/g, '\r\n'));
     runLw(repo, ['start', TASK]);
     const input = JSON.stringify({ cwd: repo, hook_event_name: 'SessionStart', source: 'compact' });
     const r = spawnSync('node', [join(HOOKS, 'reinject-context.mjs'), '--tool', 'claude'], {

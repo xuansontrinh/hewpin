@@ -13,7 +13,7 @@ function check(repo: string): unknown[] {
   return Object.values(JSON.parse(r.stdout));
 }
 
-describe('lw.mjs commit --check', () => {
+describe('hewpin.mjs commit --check', () => {
   it('prints the branch and a null reason on a working branch', () => {
     const values = check(taskRepoOn('feature-x'));
     expect(values).toHaveLength(2);
@@ -36,11 +36,11 @@ describe('lw.mjs commit --check', () => {
     expect(check(taskRepoOn(null))).toContainEqual(expect.stringMatching(/detached/));
   });
 
-  it('works without an active task and creates no .loopwright folder', () => {
+  it('works without an active task and creates no .hewpin folder', () => {
     const repo = makeBareRepo();
     git(repo, ['switch', '-q', '-c', 'feature-x']);
     expect(check(repo)).toEqual(expect.arrayContaining(['feature-x', null]));
-    expect(existsSync(join(repo, '.loopwright'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin'))).toBe(false);
   });
 
   it('leaves the index and the task as they were', () => {

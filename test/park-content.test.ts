@@ -11,9 +11,9 @@ const section = (body: string, heading: RegExp) => {
 
 describe('park skill', () => {
   it('exists with a spec-valid name and a real description', () => {
-    expect(existsSync(contentRoot() + 'skills/loopwright-park/SKILL.md')).toBe(true);
+    expect(existsSync(contentRoot() + 'skills/hewpin-park/SKILL.md')).toBe(true);
     const fm = /^---\n([\s\S]*?)\n---\n/.exec(readSkill('park'))![1]!;
-    expect(fm).toMatch(/^name: loopwright-park$/m);
+    expect(fm).toMatch(/^name: hewpin-park$/m);
     const desc = /^description: (.*)$/m.exec(fm)![1]!;
     expect(desc.length).toBeGreaterThan(40);
     expect(desc).not.toContain(': ');
@@ -22,15 +22,15 @@ describe('park skill', () => {
   it('has the standard setup', () => {
     const setup = section(readSkill('park'), /^## Setup/);
     expect(setup).toContain('cd -P "./$(git rev-parse --show-cdup)"');
-    expect(setup).toContain('node "{{LW_HOME}}/hooks/lw.mjs" dir');
+    expect(setup).toContain('node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" dir');
     expect(setup).toContain('`null` inside a git repo');
-    expect(setup).toContain('creates `.loopwright/`');
-    expect(setup).toContain('Not a git repo → tell the user loopwright must run inside a git repo');
+    expect(setup).toContain('creates `.hewpin/`');
+    expect(setup).toContain('Not a git repo → tell the user Hewpin must run inside a git repo');
   });
 
-  it('parks through lw.mjs park without touching the current task or starting the new one', () => {
+  it('parks through hewpin.mjs park without touching the current task or starting the new one', () => {
     const body = readSkill('park');
-    expect(body).toContain('lw.mjs" park');
+    expect(body).toContain('hewpin.mjs" park');
     expect(body).toContain('--blocks');
     expect(body).toMatch(/title/i);
     expect(body).toMatch(/path:line/);
@@ -109,8 +109,8 @@ describe('flow and plan pick up proposed stubs', () => {
     expect(body).toMatch(/new task/i);
   });
 
-  it('flow names loopwright-park', () => {
-    expect(readSkill('flow')).toContain('loopwright-park');
+  it('flow names hewpin-park', () => {
+    expect(readSkill('flow')).toContain('hewpin-park');
   });
 
   it('plan lists proposed stubs when invoked without a goal and offers start, drop or a new task', () => {
@@ -136,11 +136,11 @@ describe('park install', () => {
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const base of ['.agents/skills', '.claude/skills']) {
-      const p = join(repo, base, 'loopwright-park', 'SKILL.md');
+      const p = join(repo, base, 'hewpin-park', 'SKILL.md');
       expect(existsSync(p), p).toBe(true);
       const text = readFileSync(p, 'utf8');
       expect(text).not.toContain('{{');
-      expect(text).toContain('lw.mjs');
+      expect(text).toContain('hewpin.mjs');
     }
   });
 });

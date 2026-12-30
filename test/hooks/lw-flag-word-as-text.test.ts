@@ -39,7 +39,7 @@ describe('text that only begins with a dash', () => {
     refusesWith(repo, ['park', '--help'], /--help/);
     for (const title of [SPACED, '-verbose']) {
       const { stub } = JSON.parse(lw(repo, ['park', title]));
-      expect(readFileSync(join(repo, '.loopwright', stub), 'utf8')).toContain(`# ${title}\n`);
+      expect(readFileSync(join(repo, '.hewpin', stub), 'utf8')).toContain(`# ${title}\n`);
     }
   });
 

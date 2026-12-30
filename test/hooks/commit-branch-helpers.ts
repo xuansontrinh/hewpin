@@ -27,7 +27,7 @@ export function changeFiles(repo: string): void {
 export const indexFiles = (repo: string) => git(repo, ['diff', '--cached', '--name-only']).split('\n').filter(Boolean);
 
 export function writeConfig(repo: string, config: object): void {
-  writeFileSync(join(repo, '.loopwright', 'config.json'), JSON.stringify(config));
+  writeFileSync(join(repo, '.hewpin', 'config.json'), JSON.stringify(config));
 }
 
 export function installHook(repo: string, script: string, name = 'pre-commit'): void {

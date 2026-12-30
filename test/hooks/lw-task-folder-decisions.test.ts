@@ -8,7 +8,7 @@ import { TASK, sectionOf, taskText } from './lw-write-helpers.js';
 import { expectReplaced } from './replaced-entry-fixtures.js';
 import { DETAILS, PLANNED, decide, folderOf, listed, mainDetails, newTask } from './task-folder-fixtures.js';
 
-/** The files the Markdown links of `task` lead to, as paths from .loopwright/. */
+/** The files the Markdown links of `task` lead to, as paths from .hewpin/. */
 const linkedFrom = (task: string, text: string): string[] =>
   [...text.matchAll(/\]\(<?([^\s>]+?)>?\)(?=\s|$|[.,;])/gm)].map((m) =>
     posix.join(dirname(task), decodeURIComponent(m[1]!)),

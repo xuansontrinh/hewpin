@@ -1,4 +1,4 @@
-// loopwright's protections in a pi session. The hook scripts make every decision; this only connects them to pi's events:
+// Hewpin's protections in a pi session. The hook scripts make every decision; this only connects them to pi's events:
 // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { changedFile } from './changed-file.mjs';
 import { agentDir, unprotectedHelpers } from './helper-files.mjs';
 
-const CLAIM = 'loopwright:active-copy';
+const CLAIM = 'hewpin:active-copy';
 // An install puts the place of its own hooks here.
 const HOOKS = new URL('../hooks/', import.meta.url);
 
 /** Runs a hook script on `input`; rejects when it crashes or cannot start. */
 function runHook(script, input, role) {
   const path = fileURLToPath(new URL(script, HOOKS));
-  const env = role ? { ...process.env, LOOPWRIGHT_ROLE: role } : process.env;
+  const env = role ? { ...process.env, HEWPIN_ROLE: role } : process.env;
   return new Promise((resolve, reject) => {
     // Not process.execPath: in a compiled pi that is pi itself.
     const options = { env, windowsHide: true, maxBuffer: Infinity };
@@ -57,9 +57,9 @@ export default function protect(pi, role) {
   // copy that never gets a session.
   pi.on('session_start', (_event, { cwd }) => {
     // The numbers of another session's conversation, which a helper or a pi started from bash inherits.
-    delete process.env.LOOPWRIGHT_PI_CONVERSATION;
+    delete process.env.HEWPIN_PI_CONVERSATION;
     // A pi started from another pi's bash inherits what that one reported.
-    if (process.env.LOOPWRIGHT_HOOKS === 'off') return void delete process.env.LOOPWRIGHT_PI;
+    if (process.env.HEWPIN_HOOKS === 'off') return void delete process.env.HEWPIN_PI;
     if (active) return;
     const claim = { taken: false };
     pi.events.emit(CLAIM, claim);
@@ -69,21 +69,19 @@ export default function protect(pi, role) {
 
     // The skills read the answer in bash, which inherits pi's environment. An extension that starts helpers answers at once:
     // https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Require Pi extensions)
-    process.env.LOOPWRIGHT_PI = 'helpers-unconfirmed';
+    process.env.HEWPIN_PI = 'helpers-unconfirmed';
     let supported = false;
     const respond = ({ agentExtensions }) => void (supported ||= agentExtensions === true);
     pi.events.emit('subagents:capabilities', { respond });
     if (!supported) return;
     const unprotected = unprotectedHelpers(cwd);
-    process.env.LOOPWRIGHT_PI = unprotected.length
-      ? `helpers-unprotected: ${unprotected.join(', ')}`
-      : 'helpers-protected';
+    process.env.HEWPIN_PI = unprotected.length ? `helpers-unprotected: ${unprotected.join(', ')}` : 'helpers-protected';
   });
 
-  // A reload may no longer find loopwright, while pi's environment stays.
+  // A reload may no longer find Hewpin, while pi's environment stays.
   pi.on('session_shutdown', () => {
-    delete process.env.LOOPWRIGHT_PI;
-    delete process.env.LOOPWRIGHT_PI_CONVERSATION;
+    delete process.env.HEWPIN_PI;
+    delete process.env.HEWPIN_PI_CONVERSATION;
   });
 
   /** Answers `event` with `answer`. A failure becomes a warning: pi would block an edit whose handler throws. */
@@ -102,7 +100,7 @@ export default function protect(pi, role) {
       try {
         return await answer(data, run, cwd, ctx);
       } catch (error) {
-        warn(`loopwright: ${protection} failed and was skipped. ${error.message}`);
+        warn(`hewpin: ${protection} failed and was skipped. ${error.message}`);
       }
     });
   }
@@ -129,7 +127,7 @@ export default function protect(pi, role) {
     const limit = usage.contextWindow - reservedTokens(ctx.model, cwd, ctx.isProjectTrusted());
     const compactions = ctx.sessionManager.getBranch().filter((entry) => entry.type === 'compaction').length;
     const report = { tokens: usage.tokens, limit, compactions: compactions || undefined };
-    process.env.LOOPWRIGHT_PI_CONVERSATION = JSON.stringify(report);
+    process.env.HEWPIN_PI_CONVERSATION = JSON.stringify(report);
     waiting.add(toolCallId);
   });
 
@@ -137,7 +135,7 @@ export default function protect(pi, role) {
   // environment before its first update; the end covers a call that never ran.
   for (const event of ['tool_execution_update', 'tool_execution_end'])
     pi.on(event, ({ toolCallId }) => {
-      if (waiting.delete(toolCallId) && !waiting.size) delete process.env.LOOPWRIGHT_PI_CONVERSATION;
+      if (waiting.delete(toolCallId) && !waiting.size) delete process.env.HEWPIN_PI_CONVERSATION;
     });
 
   connect('agent_before_settle', 'the stop gate', async (event, run) => {
@@ -145,7 +143,7 @@ export default function protect(pi, role) {
     if (event.continue || event.outcome !== 'completed') return;
     const { blocked, stderr } = await run('stop-gate.mjs');
     if (!blocked) return;
-    const reason = { type: 'custom_message', customType: 'loopwright', content: stderr, display: true };
+    const reason = { type: 'custom_message', customType: 'hewpin', content: stderr, display: true };
     return { entries: [...event.entries, reason], continue: true };
   });
 
@@ -161,7 +159,7 @@ export default function protect(pi, role) {
       restored.content = (await run('reinject-context.mjs')).stdout;
     }
     if (!restored.content) return;
-    const message = { role: 'custom', customType: 'loopwright', display: false, ...restored };
+    const message = { role: 'custom', customType: 'hewpin', display: false, ...restored };
     return { messages: messages.toSpliced(at + 1, 0, message) };
   });
 }

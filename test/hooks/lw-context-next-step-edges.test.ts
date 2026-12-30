@@ -3,9 +3,9 @@ import { QUESTION, ask, context, contextTask, expectParts, nextStep, questionPar
 import { finding, lw, nextRound, saveFindings, savingTask } from './lw-save-helpers.js';
 import { layoutTask, startedTask } from './task-file-fixtures.js';
 
-const TEST = 'Continue /loopwright-test.';
+const TEST = 'Continue /hewpin-test.';
 const GOAL_INTAKE_WAIT = 'handing a new goal to a new worktree';
-const BUILD = 'Continue /loopwright-build; locked tests must not be edited.';
+const BUILD = 'Continue /hewpin-build; locked tests must not be edited.';
 
 describe('next step of a new session', () => {
   it('starts with what Build still has to do with a saved report, until Review has begun', () => {
@@ -16,7 +16,7 @@ describe('next step of a new session', () => {
       /step 3 of the Build skill \(root cause, deviations.*, blocked checks\), then .*-review/,
     );
     lw(repo, ['stage', 'review']);
-    expect(nextStep(repo)).toBe('Continue /loopwright-review.');
+    expect(nextStep(repo)).toBe('Continue /hewpin-review.');
   });
 
   it('is named after a goal was handed to a new worktree, without the questions of that handover', () => {
@@ -110,7 +110,7 @@ describe('next step of a new session', () => {
     saveFindings(repo, [finding('src/a.ts:3', 'earlier')]);
     nextRound(repo);
     lw(repo, ['stage', 'review']);
-    expect(nextStep(repo)).toBe('Continue /loopwright-review.');
+    expect(nextStep(repo)).toBe('Continue /hewpin-review.');
   });
 
   it('is named, not waited on, after the user chose a fresh session', () => {

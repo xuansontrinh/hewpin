@@ -30,7 +30,7 @@ describe('support page', () => {
 });
 
 describe('installation reference', () => {
-  it.each(['.pi/agents', '.pi/extensions/loopwright', '~/.pi/agent/agents', '~/.pi/agent/extensions/loopwright'])(
+  it.each(['.pi/agents', '.pi/extensions/hewpin', '~/.pi/agent/agents', '~/.pi/agent/extensions/hewpin'])(
     'lists %s among the written files',
     (path) => {
       expect(installation).toContain(path);
@@ -80,7 +80,7 @@ describe('helper models in the configuration reference', () => {
 
 describe('workflow reference', () => {
   it('says how to start the workflow in pi', () => {
-    expect(readRepoFile('docs/workflow.md')).toContain('/skill:loopwright-flow');
+    expect(readRepoFile('docs/workflow.md')).toContain('/skill:hewpin-flow');
   });
 });
 
@@ -90,7 +90,7 @@ describe('dogfood checklist', () => {
 
   it('has a short run of the workflow in the real pi with a real model', () => {
     expect(run).toMatch(/real model/i);
-    expect(run).toContain('/skill:loopwright-flow');
+    expect(run).toContain('/skill:hewpin-flow');
     expect(steps.length).toBeGreaterThan(3);
   });
 
@@ -114,12 +114,12 @@ describe('command line', () => {
 
   it.each(MODES)('says after a %s install how to start pi and that the helpers need an extension', (mode) => {
     const out = piTarget(mode).run(['init']);
-    const summary = about(out, '/skill:loopwright-flow');
+    const summary = about(out, '/skill:hewpin-flow');
     expect(summary).toMatch(/extension/i);
     expect(about(out, WIP)).toBe('');
   });
 
   it('says after a repo install that pi has to trust the project', () => {
-    expect(about(piTarget('repo').run(['init']), '/skill:loopwright-flow')).toMatch(/\btrust/i);
+    expect(about(piTarget('repo').run(['init']), '/skill:hewpin-flow')).toMatch(/\btrust/i);
   });
 });

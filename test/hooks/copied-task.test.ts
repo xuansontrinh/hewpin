@@ -9,7 +9,7 @@ import { lw } from './lw-save-helpers.js';
 function sampleTask(): string {
   const repo = makeRepo();
   writeFileSync(
-    join(repo, '.loopwright/tasks/t.md'),
+    join(repo, '.hewpin/tasks/t.md'),
     `# T\n\nstatus: active\nstage: plan\nprofile: balanced\n\n## Goal\n\nx\n\n## Notes\n\n${join(repo, 'a.test.js')}\n`,
   );
   lw(repo, ['start', 'tasks/t.md']);
@@ -21,7 +21,7 @@ function sampleTask(): string {
 
 const status = (repo: string) => JSON.parse(lw(repo, ['status', '--history']));
 const lockCheck = (repo: string) => JSON.parse(runLw(repo, ['check-locks']).stdout);
-const taskFile = (repo: string) => readFileSync(join(repo, '.loopwright/tasks/t.md'), 'utf8');
+const taskFile = (repo: string) => readFileSync(join(repo, '.hewpin/tasks/t.md'), 'utf8');
 const commits = (repo: string) => git(repo, ['rev-list', '--count', 'HEAD']).trim();
 
 describe('copied sample task', () => {

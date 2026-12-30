@@ -31,7 +31,7 @@ describe.each(COMPACTIONS)('after a compaction %s', (situation) => {
     const { pi, own } = await session(role);
     await pi.compact(situation);
     const others = [
-      'loopwright: active task',
+      'hewpin: active task',
       ...ROLES.filter((r) => r !== role).map((r) => `starting context for the ${r}`),
     ];
     expectParts(pi.modelCalls[pi.callsBeforeCompaction]!, [own], others);
@@ -59,6 +59,6 @@ it('a compaction at the end of a run does not start the model while the task wai
 it('a compaction without a task adds nothing', async () => {
   const pi = await startPi(makeRepo());
   await pi.compact('while idle');
-  expect(pi.modelCalls.join('\n')).not.toContain('loopwright');
+  expect(pi.modelCalls.join('\n')).not.toContain('hewpin');
   expectNoTrouble(pi);
 });

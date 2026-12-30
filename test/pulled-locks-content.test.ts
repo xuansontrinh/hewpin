@@ -4,7 +4,7 @@ import { lines, readContent, readSkill, readRepoFile } from './helpers.js';
 const paragraphs = (text: string, ...needles: (string | RegExp)[]) =>
   text.split(/\n\s*\n/).filter((p) => needles.every((n) => (typeof n === 'string' ? p.includes(n) : n.test(p))));
 
-describe.each(['build', 'review'])('loopwright-%s sends a pulled locked test back to the tester', (name) => {
+describe.each(['build', 'review'])('hewpin-%s sends a pulled locked test back to the tester', (name) => {
   const skill = readSkill(name);
   const step = lines(skill, 'pulledLocks').join('\n');
 
@@ -18,8 +18,8 @@ describe.each(['build', 'review'])('loopwright-%s sends a pulled locked test bac
   });
 
   it('uses reopen test once Build has begun and stage test otherwise', () => {
-    expect(step).toMatch(/lw\.mjs" reopen test/);
-    expect(step).toMatch(/lw\.mjs" stage test/);
+    expect(step).toMatch(/hewpin\.mjs" reopen test/);
+    expect(step).toMatch(/hewpin\.mjs" stage test/);
     expect(step).toMatch(/Build has begun|begun Build/i);
   });
 

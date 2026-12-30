@@ -57,7 +57,7 @@ describe('a new session during an interruption', () => {
     const repo = waitingTask('review');
     interrupt(repo);
     more(repo);
-    expect(context(repo, 'main')).toContain(`first run lw.mjs resume ${times} `);
+    expect(context(repo, 'main')).toContain(`first run hewpin.mjs resume ${times} `);
     lw(repo, ['resume']);
     if (times !== 'once') lw(repo, ['resume']);
     expectOpenQuestion(repo);
@@ -70,7 +70,7 @@ describe('a new session during an interruption', () => {
     lw(repo, ['add', 'decision', '--tag', 'asked'], 'Skip the check this once.\n');
     interrupt(repo);
     expect(context(repo, 'main')).toMatch(
-      /Interrupted by: parking follow-up work\..* first run lw\.mjs resume once to end it, then go on with the yes below\.\nThe user's yes to an override is recorded/,
+      /Interrupted by: parking follow-up work\..* first run hewpin\.mjs resume once to end it, then go on with the yes below\.\nThe user's yes to an override is recorded/,
     );
   });
 
@@ -85,7 +85,7 @@ describe('a cleanup of the instruction files', () => {
   it('does not keep a new session waiting, and is left to finish in its own conversation', () => {
     const { repo } = contextTask('build');
     interrupt(repo, TIDY_WAIT);
-    expect(nextStep(repo)).toMatch(/^Continue \/loopwright-build/);
+    expect(nextStep(repo)).toMatch(/^Continue \/hewpin-build/);
     expectParts(
       context(repo, 'main'),
       [`Still ${TIDY_WAIT} in this conversation? Finish that and leave this task alone.`],
@@ -113,14 +113,14 @@ describe('a goal intake', () => {
   it('ends with the answer to the question it set aside', () => {
     const repo = inIntake();
     lw(repo, ['resume']);
-    expect(nextStep(repo)).toBe('Continue /loopwright-review.');
+    expect(nextStep(repo)).toBe('Continue /hewpin-review.');
   });
 
   it('inside another interruption ends together with it, and the original question comes back', () => {
     const repo = waitingTask('review');
     interrupt(repo);
     interrupt(repo, GOAL_INTAKE_WAIT, OVERRIDE_QUESTION);
-    expect(context(repo, 'main')).toContain('first run lw.mjs resume once ');
+    expect(context(repo, 'main')).toContain('first run hewpin.mjs resume once ');
     lw(repo, ['resume']);
     expect(status(repo).awaitingUser).toBe(OPEN_WAIT);
     expectOpenQuestion(repo);
@@ -136,7 +136,7 @@ describe('a goal intake', () => {
 
   it('gives way to the next question of the task, which replaces the one set aside', () => {
     const repo = inIntake();
-    lw(repo, ['await-user', 'the hand fix, then /loopwright-review again']);
+    lw(repo, ['await-user', 'the hand fix, then /hewpin-review again']);
     ask(repo, PARK_QUESTION);
     expectParts(context(repo, 'main'), questionParts(PARK_QUESTION), [OPEN_WAIT, ...questionParts(QUESTION)]);
     lw(repo, ['resume']);

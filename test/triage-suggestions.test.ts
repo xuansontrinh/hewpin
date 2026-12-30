@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { body, itemsWith, sentencesWith } from './triage-text.js';
 
-describe('the suggestions of loopwright-triage', () => {
+describe('the suggestions of hewpin-triage', () => {
   it('are at most five, the best first', () => {
     expect(itemsWith(/\bat most (five|5)\b/i, /\bbest first\b/i)).not.toEqual([]);
   });
@@ -50,7 +50,7 @@ describe('the suggestions of loopwright-triage', () => {
 
 const pickQuestion = () => itemsWith(/\bone question\b/i, /\bwhich suggestion\b/i)[0];
 
-describe('the pick in loopwright-triage', () => {
+describe('the pick in hewpin-triage', () => {
   it('is asked for with one question which suggestion to work on', () => {
     expect(pickQuestion()).toBeDefined();
   });
@@ -71,9 +71,9 @@ describe('the pick in loopwright-triage', () => {
 
   it('goes on in the flow skill from the folder next to this one', () => {
     const [follow] = itemsWith(
-      /\bloopwright-flow\b/,
+      /\bhewpin-flow\b/,
       /SKILL\.md/,
-      /\bnext to\b|\bbeside\b|\.\.\/loopwright-flow\//i,
+      /\bnext to\b|\bbeside\b|\.\.\/hewpin-flow\//i,
       /\bfollow/i,
       /\bgoal\b/i,
     );
@@ -84,7 +84,7 @@ describe('the pick in loopwright-triage', () => {
 
   it('of a stub, a paused task or a task in another worktree is handled as the flow skill says', () => {
     expect(
-      sentencesWith(/\bstub\b/i, /\bpaused\b/i, /\banother worktree\b/i, /\bas\b[^.]*(that skill|loopwright-flow)/i),
+      sentencesWith(/\bstub\b/i, /\bpaused\b/i, /\banother worktree\b/i, /\bas\b[^.]*(that skill|hewpin-flow)/i),
     ).not.toEqual([]);
   });
 });

@@ -47,7 +47,7 @@ describe('the line of a decision above its details in decisions.md', () => {
   function reworded(rel: string): string {
     const repo = newTask();
     decide(repo, 'the choice\nreason: the reason\n');
-    writeFileSync(join(repo, '.loopwright', rel), taskText(repo, rel).replace('the choice', 'by hand'));
+    writeFileSync(join(repo, '.hewpin', rel), taskText(repo, rel).replace('the choice', 'by hand'));
     lw(repo, ['set', 'tier', 'small']);
     expect(listed(taskText(repo, DETAILS), 'D1')).toEqual(listed(taskText(repo), 'D1'));
     return listed(taskText(repo), 'D1')[0]!;
@@ -125,7 +125,7 @@ it('a title that ends in .md gives a folder whose name does not', () => {
   const task: string = JSON.parse(lw(repo, ['start'], 'Shorten README.md\n')).task;
   decide(repo, 'the choice\nreason: the reason\n');
   expect(folderOf(task)).toMatch(/-Shorten-README$/);
-  expect(existsSync(join(repo, '.loopwright', folderOf(task), 'decisions.md'))).toBe(true);
+  expect(existsSync(join(repo, '.hewpin', folderOf(task), 'decisions.md'))).toBe(true);
 });
 
 it('a task whose folder already has a name that ends in .md keeps it', () => {
@@ -140,14 +140,14 @@ it('a task file without the .md ending gets a folder of its own', () => {
   const repo = makeRepo();
   lw(repo, ['start', 'tasks/plain'], 'Title\n');
   decide(repo, 'the choice\nreason: the reason\n');
-  expect(existsSync(join(repo, '.loopwright/tasks/plain-files/decisions.md'))).toBe(true);
+  expect(existsSync(join(repo, '.hewpin/tasks/plain-files/decisions.md'))).toBe(true);
   expect(show(repo, 'D1')).toContain('  - reason: the reason');
 });
 
 it.skipIf(process.platform === 'win32')(
   'codex-review names a file codex adds in a subfolder of the task folder',
   () => {
-    const file = `.loopwright/${folderOf(TASK)}/sub/new.md`;
+    const file = `.hewpin/${folderOf(TASK)}/sub/new.md`;
     const result = review(
       `fs.mkdirSync('${file.replace('/new.md', '')}', { recursive: true }); fs.writeFileSync('${file}', 'x');`,
     );

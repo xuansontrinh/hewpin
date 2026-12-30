@@ -1,8 +1,8 @@
 # Workflow in detail
 
-The full flow behind `/loopwright-flow`. The [README](../README.md#how-it-works) describes the five stages in short. Each stage's `SKILL.md` in `content/skills/` is the authority; this page describes it. In pi, write `/skill:loopwright-flow` for `/loopwright-flow`, and the other skills the same way.
+The full flow behind `/hewpin-flow`. The [README](../README.md#how-it-works) describes the five stages in short. Each stage's `SKILL.md` in `content/skills/` is the authority; this page describes it. In pi, write `/skill:hewpin-flow` for `/hewpin-flow`, and the other skills the same way.
 
-Legend: rounded boxes are steps, diamonds are decisions, hexagons are points where loopwright stops and waits for you. "Main thread" means your session; subagents run in their own isolated context.
+Legend: rounded boxes are steps, diamonds are decisions, hexagons are points where Hewpin stops and waits for you. "Main thread" means your session; subagents run in their own isolated context.
 
 ## Overview
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ## Fixing a bug
 
-`/loopwright-fix` runs the same stages with `kind: fix` in the task file. The differences:
+`/hewpin-fix` runs the same stages with `kind: fix` in the task file. The differences:
 
 - **Plan**: your goal is restated and you confirm it along with the effort profile, then the scout reads your bug report, log or issue. You are asked once for missing evidence (error text, steps, expected behavior) and confirm a root-cause hypothesis.
 - **Test never skips**, at any tier. The tester writes a `[repro]` test for the correct behavior and locks it only after it fails for the reported reason, not for an unrelated one. A `[regression]` test covers behavior that must keep working and passes already.
@@ -58,55 +58,55 @@ flowchart TD
 
 ## Parking work you find along the way
 
-`/loopwright-park` captures work you notice while doing one task so the task does not grow. It restates the finding for you to edit, asks whether it blocks the current task (the recommendation is no), and writes a stub in `tasks/` with `status: proposed`. The current task's scope, tests and diff do not change; the stub is listed under its `## Follow-ups`, except in a session that does not work on that task, which leaves it alone. A blocking stub is best run first in a new worktree (see [Running tasks in parallel worktrees](#running-tasks-in-parallel-worktrees)).
+`/hewpin-park` captures work you notice while doing one task so the task does not grow. It restates the finding for you to edit, asks whether it blocks the current task (the recommendation is no), and writes a stub in `tasks/` with `status: proposed`. The current task's scope, tests and diff do not change; the stub is listed under its `## Follow-ups`, except in a session that does not work on that task, which leaves it alone. A blocking stub is best run first in a new worktree (see [Running tasks in parallel worktrees](#running-tasks-in-parallel-worktrees)).
 
-Later, `/loopwright-flow` or `/loopwright-plan` without a goal lists the proposed stubs: start one (it goes through normal Plan in a fresh session), drop it, or begin a new task. Done lists the stubs found during a task, drafts issue text for each (shown, filed only when you ask) and adds a Follow-ups section to the PR draft when there are any. The commit message and PR draft are kept short and in plain words (`prompts/commit-and-pr.md`).
+Later, `/hewpin-flow` or `/hewpin-plan` without a goal lists the proposed stubs: start one (it goes through normal Plan in a fresh session), drop it, or begin a new task. Done lists the stubs found during a task, drafts issue text for each (shown, filed only when you ask) and adds a Follow-ups section to the PR draft when there are any. The commit message and PR draft are kept short and in plain words (`prompts/commit-and-pr.md`).
 
 ## Pausing a task
 
-Ask to pause when you want this folder for something else now and the task later. loopwright pauses only when you ask. The task keeps its stage, locked tests, history and any open question, and its file moves to [`tasks/paused/`](enforcement.md#paused-and-completed-tasks). With uncommitted changes, nothing happens until you choose:
+Ask to pause when you want this folder for something else now and the task later. Hewpin pauses only when you ask. The task keeps its stage, locked tests, history and any open question, and its file moves to [`tasks/paused/`](enforcement.md#paused-and-completed-tasks). With uncommitted changes, nothing happens until you choose:
 
-- **Stash**: continuing the task puts the stash back, all of it or nothing. When it does not fit (a conflict, a change of yours that is not staged in a file it writes, a file it changes that your sparse checkout leaves out, or a file in its way that git does not track, also an ignored one, or an empty folder where it has an untracked file), or your git is older than 2.38, the folder stays as it is, the stash is kept and you get the command that applies it. Changes inside a submodule cannot be stashed, nor can a submodule that was moved to another commit or removed, and neither can uncommitted files of loopwright itself in a repository install. Stashing is also refused when an ignored file lies where git would put a tracked file back (in a folder that replaced the file, or as a file that replaced a folder).
+- **Stash**: continuing the task puts the stash back, all of it or nothing. When it does not fit (a conflict, a change of yours that is not staged in a file it writes, a file it changes that your sparse checkout leaves out, or a file in its way that git does not track, also an ignored one, or an empty folder where it has an untracked file), or your git is older than 2.38, the folder stays as it is, the stash is kept and you get the command that applies it. Changes inside a submodule cannot be stashed, nor can a submodule that was moved to another commit or removed, and neither can uncommitted files of Hewpin itself in a repository install. Stashing is also refused when an ignored file lies where git would put a tracked file back (in a folder that replaced the file, or as a file that replaced a folder).
 - **Commit to a working branch**: you see the branch and the message first.
 - **New worktree**: the task stays in progress here and the other work starts in [its own worktree](#running-tasks-in-parallel-worktrees).
 - **Leave them in the folder**, after one warning: the next task there sees them, and its checks and review include them.
 
-`/loopwright-flow` without a goal continues the task in progress at once. When the folder has none, it offers the paused tasks of this folder next to the stubs. A continued task in its first Plan moves to the newest commit and says so. Later on, when another branch is checked out or there are new commits, you choose whether to include that work in the review or switch branches first. While the task had no commits of its own at the pause, you can also leave that work out of the review.
+`/hewpin-flow` without a goal continues the task in progress at once. When the folder has none, it offers the paused tasks of this folder next to the stubs. A continued task in its first Plan moves to the newest commit and says so. Later on, when another branch is checked out or there are new commits, you choose whether to include that work in the review or switch branches first. While the task had no commits of its own at the pause, you can also leave that work out of the review.
 
 ## Running tasks in parallel worktrees
 
-One task runs per git worktree, each in its own session, so a new goal does not wait on an unrelated task. Each worktree holds its own tasks in `.loopwright/` (see [Installation](installation.md#worktrees)).
+One task runs per git worktree, each in its own session, so a new goal does not wait on an unrelated task. Each worktree holds its own tasks in `.hewpin/` (see [Installation](installation.md#worktrees)).
 
-When you give `/loopwright-flow`, `/loopwright-plan` or `/loopwright-fix` a new goal, the skill runs `lw.mjs tasks`, a read-only listing of the open tasks, paused tasks and parked stubs in every worktree:
+When you give `/hewpin-flow`, `/hewpin-plan` or `/hewpin-fix` a new goal, the skill runs `hewpin.mjs tasks`, a read-only listing of the open tasks, paused tasks and parked stubs in every worktree:
 
 - A task that looks related to the goal: you are asked whether to continue it, a paused one only while this worktree has no task (otherwise you are told that it can be continued once the worktree is free). If it is in another worktree, nothing starts here; you get the command to continue it there. Which tasks are related is the agent's judgment, and it asks when unsure.
 - Only unrelated tasks, and this worktree has no task: the goal starts here.
-- This worktree is occupied (it has a task, Plan stage included): the skill says what occupies it and suggests a new worktree. It never offers to close or shelve an unrelated task, and never suggests pausing it. On yes it runs `lw.mjs worktree "<title>"`, which creates the sibling folder `../<repo-folder>-<slug>` on a new branch `<slug>` from `origin/HEAD` (else `main` or `master`, else `HEAD`; `--base <ref>` overrides), writes a `status: proposed` stub with your goal there, and prints the command to start a session in it:
+- This worktree is occupied (it has a task, Plan stage included): the skill says what occupies it and suggests a new worktree. It never offers to close or shelve an unrelated task, and never suggests pausing it. On yes it runs `hewpin.mjs worktree "<title>"`, which creates the sibling folder `../<repo-folder>-<slug>` on a new branch `<slug>` from `origin/HEAD` (else `main` or `master`, else `HEAD`; `--base <ref>` overrides), writes a `status: proposed` stub with your goal there, and prints the command to start a session in it:
 
 ```bash
-cd ../my-repo-add-export && claude "/loopwright-flow"      # Claude Code
-cd ../my-repo-add-export && codex '$loopwright-flow'       # Codex
-cd ../my-repo-add-export && pi '/skill:loopwright-flow'    # pi
+cd ../my-repo-add-export && claude "/hewpin-flow"      # Claude Code
+cd ../my-repo-add-export && codex '$hewpin-flow'       # Codex
+cd ../my-repo-add-export && pi '/skill:hewpin-flow'    # pi
 ```
 
-`/loopwright-fix` adds `--kind fix`, so the stub keeps `kind: fix` and the new session still locks a repro test first (the default is `feature`). The new session lists the stub and plans from it in a fresh session. If the new worktree lacks the repo-mode install, the skill says so and prints `npx loopwright update` first. A stub from any worktree can start in a new worktree with `lw.mjs worktree "<title>" --stub <file>`; the original is marked `status: moved` and never deleted. Codex may ask for one sandbox approval to create the worktree (unverified; Codex support is WIP).
+`/hewpin-fix` adds `--kind fix`, so the stub keeps `kind: fix` and the new session still locks a repro test first (the default is `feature`). The new session lists the stub and plans from it in a fresh session. If the new worktree lacks the repo-mode install, the skill says so and prints `hewpin update` first. A stub from any worktree can start in a new worktree with `hewpin.mjs worktree "<title>" --stub <file>`; the original is marked `status: moved` and never deleted. Codex may ask for one sandbox approval to create the worktree (unverified; Codex support is WIP).
 
-When Done closes a task in a linked worktree, it offers `lw.mjs carry`, which copies the worktree's proposed stubs to the main checkout's `tasks/` and marks the sources `status: moved`, so they outlive the worktree.
+When Done closes a task in a linked worktree, it offers `hewpin.mjs carry`, which copies the worktree's proposed stubs to the main checkout's `tasks/` and marks the sources `status: moved`, so they outlive the worktree.
 
 ## Choosing what to work on
 
-`/loopwright-triage` suggests what to work on before you start a task. It reads loopwright's own unfinished tasks (stubs, paused tasks and tasks in progress in any worktree) or your GitHub issues, through `gh`. It cannot read Jira, YouTrack or other trackers yet, but it ranks issues you paste.
+`/hewpin-triage` suggests what to work on before you start a task. It reads Hewpin's own unfinished tasks (stubs, paused tasks and tasks in progress in any worktree) or your GitHub issues, through `gh`. It cannot read Jira, YouTrack or other trackers yet, but it ranks issues you paste.
 
-1. It asks which issues you mean, unless a hint typed after the command makes that clear. Any other limit in the hint narrows the list, as in `/loopwright-triage GitHub, only bugs`.
+1. It asks which issues you mean, unless a hint typed after the command makes that clear. Any other limit in the hint narrows the list, as in `/hewpin-triage GitHub, only bugs`.
 2. With up to about 100 open GitHub issues it reads each one in full. With more, it goes through all titles and labels first, reads the most promising ones in full and says how many it did not.
 3. It shows at most five suggestions, the best first: one issue, or a group that one change could cover, each with the reason, a rough effort and what the reason is based on. A problem ranks by how much harm it does and how likely it is, a feature by how much it helps, and problems seen in real use come before those found only by reading code. The issues are not checked against the code.
-4. You pick one, change a group, name something else or pick nothing. A pick goes straight on as `/loopwright-flow` with one goal that names the issue numbers.
+4. You pick one, change a group, name something else or pick nothing. A pick goes straight on as `/hewpin-flow` with one goal that names the issue numbers.
 
 It only reads GitHub: it never comments on, labels, edits or closes an issue, and it saves no file. You can run it while a task is in progress in the folder: that task stays as it is, and a new goal is offered a new worktree.
 
 ## Understanding an unfamiliar codebase
 
-`/loopwright-explore [folder]` writes a walkthrough of a codebase, or of one folder of it, for someone new to it. It changes no code and runs no commands from the repository. Nothing outside `.loopwright/` is written unless you ask to copy the walkthrough in.
+`/hewpin-explore [folder]` writes a walkthrough of a codebase, or of one folder of it, for someone new to it. It changes no code and runs no commands from the repository. Nothing outside `.hewpin/` is written unless you ask to copy the walkthrough in.
 
 1. A scout maps the scope. If the working tree has uncommitted changes, you are asked whether to commit or stash first or go on; going on is recorded in the walkthrough header. You confirm the outline: the components (4 to 8 is readable) and one to three key flows to trace.
 2. One read-only scout per component reports what it does, what it depends on, and where, with `path:line`.
@@ -115,11 +115,11 @@ It only reads GitHub: it never comments on, labels, edits or closes an issue, an
 5. A fresh scout gets only the claim list and tries to disprove each claim. Refuted claims are fixed; `narrower` claims (true, but narrower than written) are narrowed or get the caveat folded in; unconfirmed ones are removed or moved to "Questions only the team can answer", and unconfirmed diagram edges are removed or drawn dashed.
 6. You see both lists but are asked only about "Questions only the team can answer" and may answer any; your answers are marked as not verified in code.
 
-The walkthrough goes under `.loopwright/explore/<date>-<scope>/walkthrough.md`, which is gitignored. It opens with what the system is, defines its words, then shows a context diagram and a component diagram before any detail. Runs resume from the files in that folder after an interruption; `lw.mjs explore "<folder>" --new` abandons an unfinished run and starts another. Copy the walkthrough into the repo yourself when you judge it good enough. That offer is withheld while a task is in `test`, `build` or `review`, so the copy does not join that task's diff.
+The walkthrough goes under `.hewpin/explore/<date>-<scope>/walkthrough.md`, which is gitignored. It opens with what the system is, defines its words, then shows a context diagram and a component diagram before any detail. Runs resume from the files in that folder after an interruption; `hewpin.mjs explore "<folder>" --new` abandons an unfinished run and starts another. Copy the walkthrough into the repo yourself when you judge it good enough. That offer is withheld while a task is in `test`, `build` or `review`, so the copy does not join that task's diff.
 
 ## Keeping instruction files short
 
-The files that tell agents how to work in your repository (`AGENTS.md`, `CLAUDE.md` and the docs they link) tend to grow with every lesson. A tool loads the main ones in every session, so each entry nobody needs costs tokens and attention. `/loopwright-tidy` cleans them up. Run it at any time, with or without a task; Done offers it when the files a tool loads at the start pass a [size limit](enforcement.md#size-of-instruction-files).
+The files that tell agents how to work in your repository (`AGENTS.md`, `CLAUDE.md` and the docs they link) tend to grow with every lesson. A tool loads the main ones in every session, so each entry nobody needs costs tokens and attention. `/hewpin-tidy` cleans them up. Run it at any time, with or without a task; Done offers it when the files a tool loads at the start pass a [size limit](enforcement.md#size-of-instruction-files).
 
 1. The state tool measures the files and lists missing paths, links and npm scripts, and entries repeated word for word. This needs no model.
 2. The agent asks four questions about each entry: can an agent see it in the code, can a tool check it, does it matter only in one area, or does it belong in the main file?
@@ -156,7 +156,7 @@ flowchart TD
 
 Review is a separate context that judges the change. This thread only dispatches reviewers, merges their verdicts, runs blocked checks and records the result.
 
-The tester, implementer and reviewer all read one shared standards file, `prompts/standards.md` in the installed loopwright directory: named code rules with a reason each, such as using an existing mechanism before adding branches and keeping one home per fact. Your repo's own docs on architecture and conventions win over it on any conflict.
+The tester, implementer and reviewer all read one shared standards file, `prompts/standards.md` in the installed Hewpin directory: named code rules with a reason each, such as using an existing mechanism before adding branches and keeping one home per fact. Your repo's own docs on architecture and conventions win over it on any conflict.
 
 ```mermaid
 flowchart TD
@@ -181,7 +181,7 @@ flowchart TD
     cap -- "no" --> fail["Record verdict fail"] --> build(["Build fix round<br/>then Review again"])
     cap -- "yes" --> stop{{"Record verdict fail and stop:<br/>you decide about the findings left"}}
     stop -- "raise the cap" --> build
-    stop -- "fix by hand" --> hand{{"loopwright waits while you<br/>change the code"}} --> again(["Review again"])
+    stop -- "fix by hand" --> hand{{"Hewpin waits while you<br/>change the code"}} --> again(["Review again"])
     stop -- "accept" --> accepted["Log a passing round: each finding left<br/>is dismissed and becomes a follow-up"] --> pass
     stop -- "go back to Plan" --> replan
     b -- "no" --> u{"Undecided<br/>findings?"}
@@ -208,7 +208,7 @@ The minor findings you pick go through Build and then a review of the changed li
 
 Build also runs the checks without the implementer after you go back to Test in the middle of Build because a locked test is wrong, once the tester has corrected it and every work item of the slice being built (or of the whole branch, or of a task without slices) is done, at least one of them without the `[locked-test]` label. The implementer starts when a check fails, when a work item is still open, and after a return to Test from Review or Done.
 
-Each verdict carries one piece of advice from the reviewer: patch the findings, or go back to Plan because they cannot be fixed without reworking the plan's approach, with a reason. In a later round the reviewer leans toward going back to Plan when a blocking finding repeats the place or kind of an earlier one. Before a fix round starts, loopwright checks each blocking finding itself against the code it cites, its proof and any decision it names, without running the tests. A finding it doubts is real comes to you first, as fix or dismiss, one at a time, and a dismissal is logged with your reason. For the findings left, when the advice is to go back to Plan, or the check says the approach is wrong, you choose between going back to Plan, which reopens only the decisions those findings question, and patching; when both say patch, the fix round starts and the update states the advice. Round labels such as R3 are never reused; going back with a scope change only starts the fix-round limit again, and the fix round count in the Now line starts again there.
+Each verdict carries one piece of advice from the reviewer: patch the findings, or go back to Plan because they cannot be fixed without reworking the plan's approach, with a reason. In a later round the reviewer leans toward going back to Plan when a blocking finding repeats the place or kind of an earlier one. Before a fix round starts, Hewpin checks each blocking finding itself against the code it cites, its proof and any decision it names, without running the tests. A finding it doubts is real comes to you first, as fix or dismiss, one at a time, and a dismissal is logged with your reason. For the findings left, when the advice is to go back to Plan, or the check says the approach is wrong, you choose between going back to Plan, which reopens only the decisions those findings question, and patching; when both say patch, the fix round starts and the update states the advice. Round labels such as R3 are never reused; going back with a scope change only starts the fix-round limit again, and the fix round count in the Now line starts again there.
 
 When the fix-round cap is reached, you choose how the task goes on. Your answer is recorded before the wait ends, so a new session picks it up:
 
@@ -217,65 +217,65 @@ When the fix-round cap is reached, you choose how the task goes on. Your answer 
 - **Accept**: the review log gets one more round, a passing one. Each finding left is logged there as dismissed with your reason and becomes a follow-up, and the task goes on as after any passed review.
 - **Go back to Plan**: the same as for a wrong approach, with a fresh fix-round limit.
 
-Round 1 of each scope (the task, a slice or the whole branch) is a full review: the reviewer sees its starting context from the task file and the whole diff and nothing else. One go-back keeps the review on the changes: the return to Test right after you pick minor findings, for one inside a locked test. The first review after every other go-back, to Plan or to Test, is a full review too (also after a second go-back before the picked fixes are reviewed), but it keeps counting from the earlier rounds (R3 after two earlier rounds of that scope), not round 1. Other rounds review the changes since the last review, plus the code they touch, and confirm that the earlier findings are fixed. The rest of the change is searched only for other places of a problem found there. When loopwright cannot tell what changed (there is no record of the last review, or the earlier findings were not saved), it runs a full review instead. The one-line result tells you when a round was one of these.
+Round 1 of each scope (the task, a slice or the whole branch) is a full review: the reviewer sees its starting context from the task file and the whole diff and nothing else. One go-back keeps the review on the changes: the return to Test right after you pick minor findings, for one inside a locked test. The first review after every other go-back, to Plan or to Test, is a full review too (also after a second go-back before the picked fixes are reviewed), but it keeps counting from the earlier rounds (R3 after two earlier rounds of that scope), not round 1. Other rounds review the changes since the last review, plus the code they touch, and confirm that the earlier findings are fixed. The rest of the change is searched only for other places of a problem found there. When Hewpin cannot tell what changed (there is no record of the last review, or the earlier findings were not saved), it runs a full review instead. The one-line result tells you when a round was one of these.
 
-A reviewer whose checks run in a sandbox, such as Codex's, can meet a blocked check: one the sandbox stops from giving a real result, so it has neither passed nor failed. The reviewer lists it apart from its findings once a small command outside your project's code shows the same limit (a check that hangs is stopped with a time limit and counts too). Before the verdict is recorded, loopwright runs each blocked check on the host, outside the sandbox, without asking, and tells you the result. One that fails there is a blocking finding. The review passes only when every blocked check succeeded, unless one cannot run on the host either and you choose to go on without it. The tester and the implementer report blocked checks too: the tester does not lock the file that holds that test until the host run, and the implementer changes no code for it. If you go on without a host run in Test, the file is locked although its tests were never seen to fail; a fix's repro test stops the task instead, unless you insist on going on. In Plan, the scout reports a blocked check too: nothing runs it on the host, and that test's result counts as unknown, not as proof of a bug.
+A reviewer whose checks run in a sandbox, such as Codex's, can meet a blocked check: one the sandbox stops from giving a real result, so it has neither passed nor failed. The reviewer lists it apart from its findings once a small command outside your project's code shows the same limit (a check that hangs is stopped with a time limit and counts too). Before the verdict is recorded, Hewpin runs each blocked check on the host, outside the sandbox, without asking, and tells you the result. One that fails there is a blocking finding. The review passes only when every blocked check succeeded, unless one cannot run on the host either and you choose to go on without it. The tester and the implementer report blocked checks too: the tester does not lock the file that holds that test until the host run, and the implementer changes no code for it. If you go on without a host run in Test, the file is locked although its tests were never seen to fail; a fix's repro test stops the task instead, unless you insist on going on. In Plan, the scout reports a blocked check too: nothing runs it on the host, and that test's result counts as unknown, not as proof of a bug.
 
 A verdict goes stale when the code changes afterwards, so Done re-checks the fingerprint and sends you back to Review if it differs.
 
-When an approved pull changes a locked test, loopwright sends the task back to Test for those files only. The tester checks that each still tests its acceptance criteria, edits only what the pull broke, and re-locks it. The task then goes back to the stage that found the changed test, Build or Review. The re-lock is accepted under your pull decision, so Review does not report it.
+When an approved pull changes a locked test, Hewpin sends the task back to Test for those files only. The tester checks that each still tests its acceptance criteria, edits only what the pull broke, and re-locks it. The task then goes back to the stage that found the changed test, Build or Review. The re-lock is accepted under your pull decision, so Review does not report it.
 
 ## Taking a fresh session at a safe point
 
-Every turn re-reads the whole conversation, so a long task gets more expensive with each turn. A fresh session stops that growth, but it has to write its cache again. It saves tokens when much of the task remains (a large task, a long plan conversation) and can cost more than it saves on a short task, so take it only when a lot of work is left. A safe point is the end of a stage: the next one needs nothing from the conversation, because the task file and the files loopwright saves hold it. What happens there depends on the task's size, and switching is always your choice:
+Every turn re-reads the whole conversation, so a long task gets more expensive with each turn. A fresh session stops that growth, but it has to write its cache again. It saves tokens when much of the task remains (a large task, a long plan conversation) and can cost more than it saves on a short task, so take it only when a lot of work is left. A safe point is the end of a stage: the next one needs nothing from the conversation, because the task file and the files Hewpin saves hold it. What happens there depends on the task's size, and switching is always your choice:
 
-- **Large tasks**: after every stage (each slice's Test, Build and Review, a failed review before its fix round, and the whole-branch review) loopwright asks, continue here or in a fresh session, only when the conversation is long: its current size plus the growth expected until the slice ends reaches 70% of the point where the tool compacts the conversation. The question gives three sizes in tokens: the conversation now, the size expected by the end of the slice, and the point where the tool compacts. Below 70%, one line says it is safe to switch now and the work goes on. It also asks, and says that it could not read the size, when the size is unknown, which it always is in Codex. Once the last review has passed it never stops for this question: not for the minor fixes you picked, their tests and reviews, nor before Done. After a go-back to Plan the size counts again.
+- **Large tasks**: after every stage (each slice's Test, Build and Review, a failed review before its fix round, and the whole-branch review) Hewpin asks, continue here or in a fresh session, only when the conversation is long: its current size plus the growth expected until the slice ends reaches 70% of the point where the tool compacts the conversation. The question gives three sizes in tokens: the conversation now, the size expected by the end of the slice, and the point where the tool compacts. Below 70%, one line says it is safe to switch now and the work goes on. It also asks, and says that it could not read the size, when the size is unknown, which it always is in Codex. Once the last review has passed it never stops for this question: not for the minor fixes you picked, their tests and reviews, nor before Done. After a go-back to Plan the size counts again.
 - **Small and standard tasks**: after every stage one line says it is safe to switch now, recommending it, with the same three sizes, when the conversation is long by the same rule, and the work goes on without a stop.
 - **The question about the proposal** is the offer for Plan on standard and large tasks and on fixes of those tiers: confirm and continue here, confirm and continue in a fresh session, or change something. Small tasks and a plan reopened after Build began get only confirm or change something; a reopened large task is offered it right after, as after any stage. The question also gives the size of the conversation now and the point where the tool compacts it, in tokens, when they are known.
 
 The expected growth is 20,000 tokens for each stage left in the slice (the next one, when a slice has just finished), and the average of the task's own stages once three of them were measured. [How full the conversation is](enforcement.md#how-full-the-conversation-is) says where the size and the compaction point come from.
 
-On a large task, whether it asks or not, loopwright writes up to five lines of what it learned under `## Notes for Done` in the task file, which Done reads later, adds any decision the task file is missing, saves a short handoff note and moves the task to the next stage. At the question about the proposal only the handoff note of a large task is saved first; the notes and missing decisions are written once you confirm, whether you continue here or in a fresh session. If you choose a fresh session, type `/clear`, then `/loopwright-flow` on Claude Code (`/compact` also works and keeps a summary), or start a new session and run the flow on Codex. In pi, type `/new`, then `/skill:loopwright-flow`. If you keep typing in the same session instead, the flow carries on and nothing is lost.
+On a large task, whether it asks or not, Hewpin writes up to five lines of what it learned under `## Notes for Done` in the task file, which Done reads later, adds any decision the task file is missing, saves a short handoff note and moves the task to the next stage. At the question about the proposal only the handoff note of a large task is saved first; the notes and missing decisions are written once you confirm, whether you continue here or in a fresh session. If you choose a fresh session, type `/clear`, then `/hewpin-flow` on Claude Code (`/compact` also works and keeps a summary), or start a new session and run the flow on Codex. In pi, type `/new`, then `/skill:hewpin-flow`. If you keep typing in the same session instead, the flow carries on and nothing is lost.
 
 A new session does not read the whole task file. It reads a starting context: the next step, any question you have not answered, the goal, the current slice's criteria and open work items, the decisions that still apply, the latest review findings and the handoff note. A long one is printed in parts that the agent reads one after the other, and a decision labeled as a one-time step is listed by its id only once it is over. Each subagent gets the part its role may see; a blind reviewer gets no findings and no implementer report. See [Starting context and saved texts](enforcement.md#starting-context-and-saved-texts).
 
-After Plan, the main thread only dispatches subagents and passes on their results, so a cheaper model there costs about half as much. On Claude Code, loopwright also offers this at these points: instead of `/clear`, leave the session and run this in the same folder, then the flow resumes from the task file.
+After Plan, the main thread only dispatches subagents and passes on their results, so a cheaper model there costs about half as much. On Claude Code, Hewpin also offers this at these points: instead of `/clear`, leave the session and run this in the same folder, then the flow resumes from the task file.
 
 ```bash
-claude --model sonnet "/loopwright-flow"
+claude --model sonnet "/hewpin-flow"
 ```
 
-Start a new session this way rather than typing `/model` inside the old one: `/model` rewrites the whole conversation cache and can also change the default model for later sessions (observed, not documented). Subagents keep their configured models, or the ones the task names, and a role set to `inherit` follows the session model, so it also runs on the cheaper one. Leave Plan on the stronger model, where the decisions are made. loopwright never switches the model itself, and Codex and pi get no such offer.
+Start a new session this way rather than typing `/model` inside the old one: `/model` rewrites the whole conversation cache and can also change the default model for later sessions (observed, not documented). Subagents keep their configured models, or the ones the task names, and a role set to `inherit` follows the session model, so it also runs on the cheaper one. Leave Plan on the stronger model, where the decisions are made. Hewpin never switches the model itself, and Codex and pi get no such offer.
 
-## Where loopwright stops and waits for you
+## Where Hewpin stops and waits for you
 
 - The goal restatement and the effort profile before the scout (one line above that prompt names the helper models that will run, which you can change for this task; it is no question), each high-impact question, the low-impact batch, and one question about the proposal (tier, settings, criteria, work items and a short summary), which also confirms the plan.
 - The keep-or-stub question: when an answer, or something Plan proposes itself, goes beyond the goal, you choose whether to keep it in this task or save it as a stub to plan later.
 - Tester `Uncovered` or `Needs` items, and implementer `Deviations` (accept, have it fixed, or go back to Plan or Test; an accepted one and a go-back are recorded as decisions before the task goes on).
 - A blocked check that cannot run on the host either, in Test, Build or Review: make it runnable, or decide how to go on without it.
 - A model that you or the task named for a helper agent and that cannot run, that the tool rejects, whose run through `codex` or `claude` fails, or whose review returns no valid verdict: you see why before another helper starts, and choose to try again, name another model or use the configured one (see [Models for one task](configuration.md#models-for-one-task)).
-- In a pi session, before the first helper agent: when nothing confirms that the helpers load loopwright's protections, or the agent files they start from do not list them (you see which), you choose whether to go on with unprotected helpers. When the session has no tool that starts helpers, it stops and says how to install one.
+- In a pi session, before the first helper agent: when nothing confirms that the helpers load Hewpin's protections, or the agent files they start from do not list them (you see which), you choose whether to go on with unprotected helpers. When the session has no tool that starts helpers, it stops and says how to install one.
 - A tester, implementer or reviewer that could not load its starting context: you see the reason and deal with the cause before it is started again.
 - A missing task file: a new session, or one after compaction, asks you to restore it instead of going on with the task.
-- Each undecided review finding, each blocking finding loopwright doubts is real (fix or dismiss), and the fix-round cap being reached (raise it, fix by hand, accept the findings left, or go back to Plan).
+- Each undecided review finding, each blocking finding Hewpin doubts is real (fix or dismiss), and the fix-round cap being reached (raise it, fix by hand, accept the findings left, or go back to Plan).
 - While you fix findings by hand after the cap: say when you are done, and Review runs again.
 - Minor findings, after every final review that passes with new ones: you pick which to fix now, and the rest become follow-ups.
 - On a fix, siblings of the bug, after the last review passes: include them in this fix or list them as follow-ups. With minor findings to ask about too, one prompt holds both questions.
-- Blocking review findings that show the approach is wrong: when the reviewer advises it or loopwright's own check says so, you choose between going back to Plan and patching.
+- Blocking review findings that show the approach is wrong: when the reviewer advises it or Hewpin's own check says so, you choose between going back to Plan and patching.
 - On a large task, the slice commit question after each slice review passes (commit the files added to git's index with the shown message, or not; an untracked nested git repo or a linked worktree of this repo is left out and named, with a `git submodule add` hint).
 - On a large task, the fresh session offer after any stage, only when the conversation is long or its size is unknown: continue here or in a fresh session.
 - When you ask to pause a task that has uncommitted changes: you choose to stash them, commit them to a working branch, start the other work in a new worktree instead of pausing, or leave them in the folder after one warning (see [Pausing a task](#pausing-a-task)).
 - When a continued task finds another branch or new commits, after its first Plan: you choose to include that work in the review or switch branches first, or, only while the task has no commits of its own, to leave it out.
 - A commit refused because the branch is not a working branch, at a slice or at Done: after one warning with the reason you choose a new branch (a suggested name you may change), commit on this branch anyway, or skip the commit.
 - A commit that fails, at a slice or at Done: git's error is shown and you choose retry, skip (the changes stay added to git's index and the task goes on) or commit it yourself.
-- When you insist on something loopwright refuses, at any point: one warning with what could go wrong and a safer way, then it waits for your yes.
+- When you insist on something Hewpin refuses, at any point: one warning with what could go wrong and a safer way, then it waits for your yes.
 - New upstream commits found before Plan and Build (Build asks only when they touch the task's files or feature).
-- A moved branch: at the start of Build and Review, new commits since the task's base commit that are already on the upstream branch and that loopwright did not make (once per HEAD): whether they are pulled commits, left out of the review, or this task's own.
+- A moved branch: at the start of Build and Review, new commits since the task's base commit that are already on the upstream branch and that Hewpin did not make (once per HEAD): whether they are pulled commits, left out of the review, or this task's own.
 - Going back from Done: when you say at a Done question that something needs fixing, it asks whether to go back to Plan, go back to Test, or stay in Done.
-- At Done, when your instruction files pass a size limit: it offers to run `/loopwright-tidy` now, or not.
-- In `/loopwright-tidy`: you approve all changes in its list of entries, only some, or none.
-- In `/loopwright-triage`, unless your hint makes it clear: which issues you mean (loopwright's own tasks, GitHub issues or another tracker), and what to read instead when it cannot read them.
-- In `/loopwright-triage`: which suggestion to work on, or none.
+- At Done, when your instruction files pass a size limit: it offers to run `/hewpin-tidy` now, or not.
+- In `/hewpin-tidy`: you approve all changes in its list of entries, only some, or none.
+- In `/hewpin-triage`, unless your hint makes it clear: which issues you mean (Hewpin's own tasks, GitHub issues or another tracker), and what to read instead when it cannot read them.
+- In `/hewpin-triage`: which suggestion to work on, or none.
 - Each `AGENTS.md` or docs change, the commit message and PR draft, and the commit question at Done: commit with that message, or not.
 - Before a push, a PR or any other operation on your remote that you asked for: it names exactly what it will do (for a push every commit, the remote and the branch, and which commits have not passed a review) and does it only after your yes. This also works after a task is closed.
 
@@ -287,11 +287,11 @@ It never answers a gate itself, never treats silence as approval, commits only w
 
 ## Plain words in messages to you
 
-Every message the agent shows you follows one shared rules file, `prompts/user-messages.md` in the installed loopwright directory: say what a thing is in everyday words first, give a name or id in brackets after it, say what each option does, and keep it short. Each skill reads the file once per conversation before its first message to you, and the agent is pointed back to it after compaction. The task file is written for the agents but laid out for you to read, see [Reading the task file](#reading-the-task-file). On Claude Code a hook also checks questions, see [Enforcement](enforcement.md#plain-words-in-messages-to-you).
+Every message the agent shows you follows one shared rules file, `prompts/user-messages.md` in the installed Hewpin directory: say what a thing is in everyday words first, give a name or id in brackets after it, say what each option does, and keep it short. Each skill reads the file once per conversation before its first message to you, and the agent is pointed back to it after compaction. The task file is written for the agents but laid out for you to read, see [Reading the task file](#reading-the-task-file). On Claude Code a hook also checks questions, see [Enforcement](enforcement.md#plain-words-in-messages-to-you).
 
 ## Reading the task file
 
-The task file (`.loopwright/tasks/<date>-<HH-MM>-<title>.md`) opens with a progress list under its title: a Now line (the stage, the slice of a large task (after a go-back, the slice or slices being redone), "minor fixes" while the minor findings you picked are fixed, in Build how many work items are done, its fix rounds counted from the Review log, whether it waits for you, how the previous slice ended), then a trail of every step so far, one line per slice, such as `🧩 **slice 1:** Test ✅ → Build ✅ → Review ❌ → Build ✅ → Review ✅`. At every task size, the steps that fix the minor findings you picked sit on a line of their own, `🧩 **minor fixes:** …`. A status icon follows each step: ✅ done, ❌ review failed, ▶️ running now, ⏸️ waiting for you; ↩️ before a step marks going back. The state tool (`lw.mjs`) writes the progress list from the history it records, so it is always current and never edited by hand; a hand edit inside it is overwritten at the next write. The settings below it sit in a code block, one per line, and each section heading starts with an icon.
+The task file (`.hewpin/tasks/<date>-<HH-MM>-<title>.md`) opens with a progress list under its title: a Now line (the stage, the slice of a large task (after a go-back, the slice or slices being redone), "minor fixes" while the minor findings you picked are fixed, in Build how many work items are done, its fix rounds counted from the Review log, whether it waits for you, how the previous slice ended), then a trail of every step so far, one line per slice, such as `🧩 **slice 1:** Test ✅ → Build ✅ → Review ❌ → Build ✅ → Review ✅`. At every task size, the steps that fix the minor findings you picked sit on a line of their own, `🧩 **minor fixes:** …`. A status icon follows each step: ✅ done, ❌ review failed, ▶️ running now, ⏸️ waiting for you; ↩️ before a step marks going back. The state tool (`hewpin.mjs`) writes the progress list from the history it records, so it is always current and never edited by hand; a hand edit inside it is overwritten at the next write. The settings below it sit in a code block, one per line, and each section heading starts with an icon.
 
 | Icon | Meaning |
 | --- | --- |
@@ -319,7 +319,7 @@ The work items are the ordered list of concrete work the implementer will do, on
 
 ## What the hooks do along the way
 
-The hooks act only in a session that started, continued or moved on the task, and in its helpers; every other session is left as if loopwright were not installed (see [Which sessions the hooks act in](enforcement.md#which-sessions-the-hooks-act-in)).
+The hooks act only in a session that started, continued or moved on the task, and in its helpers; every other session is left as if Hewpin were not installed (see [Which sessions the hooks act in](enforcement.md#which-sessions-the-hooks-act-in)).
 
 - **Locked-test guard**: during Build, edit tools cannot touch locked test files, except one whose edit you approved.
 - **Stop gate**: in Build and Review, the agent cannot finish its turn without a passing verdict that matches the current working tree, except while it waits for one of your decisions.

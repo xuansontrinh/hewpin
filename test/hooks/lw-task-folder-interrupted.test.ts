@@ -25,7 +25,7 @@ const CHOICES = ['old', 'kept', 'new', 'first-slice', 'second-slice', 'plain'].m
 const REPLACE = ['add', 'decision', '--tag', 'asked', '--replaces', 'D2'];
 const NEWEST = 'newest-choice\nreason: newest-reason\n';
 
-const path = (repo: string, rel: string) => join(repo, '.loopwright', rel);
+const path = (repo: string, rel: string) => join(repo, '.hewpin', rel);
 
 const editFile = (repo: string, rel: string, from: string, to: string) => {
   const text = taskText(repo, rel);

@@ -7,7 +7,7 @@ const stubOf = (repo: string, args: string[]) => {
   const r = runLw(repo, ['worktree', 'Fix login crash', ...args], 'Login crashes.');
   expect(r.code).toBe(0);
   const out = JSON.parse(r.stdout) as { worktree: string; stub: string };
-  return readFileSync(join(out.worktree, '.loopwright', out.stub), 'utf8');
+  return readFileSync(join(out.worktree, '.hewpin', out.stub), 'utf8');
 };
 
 describe('worktree --kind', () => {

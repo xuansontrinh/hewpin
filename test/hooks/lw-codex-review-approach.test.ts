@@ -10,7 +10,7 @@ const failing = (advice: string) => ({
   approach: { advice, why: 'the findings share one cause' },
 });
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review approach', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review approach', () => {
   it.each([
     ['a passing verdict with advice none', passing],
     ['blocking findings with advice patch', failing('patch')],

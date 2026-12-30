@@ -54,7 +54,7 @@ const FILE_NAME = /^(decisions|S\d+|task|whole-branch|minor-fixes)\.md$/;
 const FULL_COPY = 'full-copy.md';
 const TITLES = { [TASK]: 'Whole task', [WHOLE]: 'Whole branch', [MINORS]: 'Minor fixes' };
 const PIECE_NOTE =
-  '<!-- loopwright: moved out of the main file. "log 3" after an entry is its place in the whole review log. -->';
+  '<!-- hewpin: moved out of the main file. "log 3" after an entry is its place in the whole review log. -->';
 
 const [CRITERIA, WORK, LOG] = ['Acceptance criteria', 'Work items', 'Review log'];
 /** Ends the first line of a Review log entry in a piece's file: its place among all entries of the log. */
@@ -69,11 +69,11 @@ const RESULT = / — [^—]*: \[([\w-]+)\.md\]\([^()\s]*\)$/;
 /** The folder of the task file at `file`; a name without `.md` gets an ending, or the two would share one path. */
 export const folderOf = (file) => (file.endsWith('.md') ? file.slice(0, -3) : `${file}-files`);
 
-/** Where paused and closed task files are, under .loopwright/; the task in progress and the stubs are in tasks/. */
+/** Where paused and closed task files are, under .hewpin/; the task in progress and the stubs are in tasks/. */
 export const PAUSED_TASKS = 'tasks/paused';
 export const COMPLETED_TASKS = 'tasks/completed';
 
-/** The file that `rel` names under the .loopwright folder `dir`: `tasks/<name>.md` also finds one that has moved. */
+/** The file that `rel` names under the .hewpin folder `dir`: `tasks/<name>.md` also finds one that has moved. */
 export function findTask(dir, rel) {
   const file = resolve(dir, rel);
   if (existsSync(file) || dirname(file) !== join(dir, 'tasks')) return file;

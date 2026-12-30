@@ -61,13 +61,13 @@ describe('what beyond the goal means', () => {
 
 describe('saving the split-off part', () => {
   it('parks it without blocks and writes the stub goal from the file', () => {
-    expect(plan).toMatch(/lw\.mjs" park[^\n]*/);
+    expect(plan).toMatch(/hewpin\.mjs" park[^\n]*/);
     expect(plan).toMatch(/without `--blocks`|no `--blocks`|never `--blocks`/);
     expect(plan).toMatch(/section Goal --set --file/);
   });
 
   it('does not hand off to the park skill', () => {
-    expect(plan).toMatch(/not (by )?hand(ing)? ?(it )?off to[^\n]*loopwright-park|never hand[^\n]*loopwright-park/);
+    expect(plan).toMatch(/not (by )?hand(ing)? ?(it )?off to[^\n]*hewpin-park|never hand[^\n]*hewpin-park/);
   });
 
   it('records the answer as an asked decision with a rejected line', () => {

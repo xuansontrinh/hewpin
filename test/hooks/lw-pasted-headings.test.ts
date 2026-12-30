@@ -54,7 +54,7 @@ function pastedTask(stage: 'test' | 'build' | 'review') {
     for (const name of SECTIONS) lw(repo, ['section', name, '--set'], `${pastedInto(name)}\n`);
     return repo;
   });
-  return { repo, file: join(repo, '.loopwright', TASK) };
+  return { repo, file: join(repo, '.hewpin', TASK) };
 }
 
 const currentGoal = (repo: string) =>

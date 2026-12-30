@@ -7,7 +7,7 @@ const { claudeArgs } = await import(pathToFileURL(resolve(__dirname, '../../cont
 // On Windows a backslash separates folders.
 it.skipIf(process.platform === 'win32')('matches a backslash in the folder name of the checkout with ?', () => {
   const args = claudeArgs('implementer', {
-    lw: '/lw/hooks/lw.mjs',
+    hewpin: '/home/.config/hewpin/hooks/hewpin.mjs',
     checks: [],
     top: '/work/a\\b',
     locked: ['test/t.test.ts'],

@@ -9,7 +9,7 @@ describe('fresh session docs', () => {
   });
 
   it('says what to type and names both places it is offered', () => {
-    expect(workflow).toContain('`/clear`, then `/loopwright-flow`');
+    expect(workflow).toContain('`/clear`, then `/hewpin-flow`');
     expect(workflow).toMatch(/question about the proposal/i);
     expect(workflow).toMatch(/slice/i);
   });

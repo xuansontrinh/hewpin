@@ -31,7 +31,7 @@ describe('content', () => {
   it('every agent parses with a body and a safe unquoted description', () => {
     for (const role of ROLES) {
       const a = agent(role);
-      expect(a.name).toBe(`loopwright-${role}`);
+      expect(a.name).toBe(`hewpin-${role}`);
       expect(a.body.length).toBeGreaterThan(200);
       expect(a.description).not.toContain(': ');
       expect(a.description).not.toMatch(/^[#'"]/);
@@ -58,7 +58,7 @@ describe('content', () => {
 
   it('reviewer agent follows the shared prompt and never edits', () => {
     const b = agent('reviewer').body;
-    expect(b).toContain('{{LW_HOME}}/prompts/reviewer.md');
+    expect(b).toContain('{{HEWPIN_HOME}}/prompts/reviewer.md');
     expect(b).toContain('Do not modify any file');
   });
 
@@ -72,8 +72,8 @@ describe('content', () => {
     );
   });
 
-  it('tester references lw.mjs lock', () => {
-    expect(agent('tester').body).toContain('node "{{LW_HOME}}/hooks/lw.mjs" lock');
+  it('tester references hewpin.mjs lock', () => {
+    expect(agent('tester').body).toContain('node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" lock');
   });
 
   it('tester treats an absent named module as the expected failure', () => {
@@ -111,14 +111,14 @@ describe('content', () => {
   describe('skills', () => {
     it('every skill exists and no TODO-BODY remains in content/skills', () => {
       const skillFiles = listContent('skills').filter((f) => f.endsWith('SKILL.md'));
-      expect(skillFiles).toEqual([...SKILLS].sort().map((n) => `loopwright-${n}/SKILL.md`));
+      expect(skillFiles).toEqual([...SKILLS].sort().map((n) => `hewpin-${n}/SKILL.md`));
       for (const f of listContent('skills')) expect(readContent(`skills/${f}`), f).not.toContain('TODO-BODY');
     });
 
     it('every skill name matches folder and is spec-valid', () => {
       for (const n of SKILLS) {
         const { name } = skillMeta(n);
-        expect(name).toBe(`loopwright-${n}`);
+        expect(name).toBe(`hewpin-${n}`);
         expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
         expect(name!.length).toBeLessThanOrEqual(64);
       }
@@ -138,25 +138,25 @@ describe('content', () => {
 
     it('no unknown placeholders', () => {
       for (const n of SKILLS)
-        expect(() => renderTemplate(readSkill(n), { LW_HOME: '.agents/loopwright' }), n).not.toThrow();
+        expect(() => renderTemplate(readSkill(n), { HEWPIN_HOME: '.agents/hewpin' }), n).not.toThrow();
     });
 
-    it('every skill runs lw.mjs from the worktree root and tells agents to spawn subagents', () => {
+    it('every skill runs hewpin.mjs from the worktree root and tells agents to spawn subagents', () => {
       for (const n of SKILLS) {
         const b = readSkill(n);
-        expect(b, n).toContain('node "{{LW_HOME}}/hooks/lw.mjs"');
+        expect(b, n).toContain('node "{{HEWPIN_HOME}}/hooks/hewpin.mjs"');
         expect(b, n).toContain('cd -P "./$(git rev-parse --show-cdup)"');
         expect(b, n).toContain('spawn the');
       }
     });
 
-    it('dir → null inside git is not an error: lw.mjs start creates .loopwright/', () => {
+    it('dir → null inside git is not an error: hewpin.mjs start creates .hewpin/', () => {
       for (const n of SKILLS) {
         const setup = readSkill(n).split('## Setup')[1]!.split('\n## ')[0]!;
         expect(setup, n).toContain('`null` inside a git repo');
-        expect(setup, n).toContain('creates `.loopwright/`');
-        expect(setup, n).toContain('Not a git repo → tell the user loopwright must run inside a git repo');
-        expect(setup, n).not.toMatch(/`null` → tell the user to run `npx loopwright init`/);
+        expect(setup, n).toContain('creates `.hewpin/`');
+        expect(setup, n).toContain('Not a git repo → tell the user Hewpin must run inside a git repo');
+        expect(setup, n).not.toMatch(/`null` → tell the user to run `hewpin init`/);
       }
     });
 
@@ -168,24 +168,24 @@ describe('content', () => {
         review: 'reviewer',
       };
       for (const [n, role] of Object.entries(roles)) {
-        expect(readSkill(n), n).toContain(`spawn the \`loopwright-${role}\` subagent and wait for its result`);
+        expect(readSkill(n), n).toContain(`spawn the \`hewpin-${role}\` subagent and wait for its result`);
       }
     });
 
     const phrases: Record<string, string[]> = {
       flow: [
         'rebuild state',
-        'loopwright/hooks/',
-        'lw.mjs" status',
+        'hewpin/hooks/',
+        'hewpin.mjs" status',
         '--base',
-        ...SKILLS.filter((s) => s !== 'flow').map((s) => `loopwright-${s}`),
+        ...SKILLS.filter((s) => s !== 'flow').map((s) => `hewpin-${s}`),
       ],
       plan: [
         'Assumption ledger',
         '-2',
         'high-impact',
         'low-impact',
-        'loopwright-scout',
+        'hewpin-scout',
         'small',
         'standard',
         'large',
@@ -195,44 +195,44 @@ describe('content', () => {
         'asked',
         'batch-confirmed',
         'overridden',
-        'lw.mjs" start',
-        'lw.mjs" dir',
-        'creates `.loopwright/`',
+        'hewpin.mjs" start',
+        'hewpin.mjs" dir',
+        'creates `.hewpin/`',
         '## Goal',
         'plan: draft',
         'plan: confirmed',
         '--force',
       ],
-      test: ['lw.mjs" stage test', 'lw.mjs" brief tester', 'lockedTests', 'plan: confirmed'],
+      test: ['hewpin.mjs" stage test', 'hewpin.mjs" brief tester', 'lockedTests', 'plan: confirmed'],
       build: [
-        'lw.mjs" stage build',
+        'hewpin.mjs" stage build',
         'task file path',
         'chat history',
         'slice',
         'plan: confirmed',
-        'lw.mjs" await-user',
-        'lw.mjs" resume',
+        'hewpin.mjs" await-user',
+        'hewpin.mjs" resume',
         'AskUserQuestion',
       ],
       review: [
-        'lw.mjs" stage review',
+        'hewpin.mjs" stage review',
         'Blocking',
         'Undecided',
         'crossAgentReview',
         'crossAgentReviewer',
         'verdict pass',
         'verdict fail',
-        '{{LW_HOME}}/prompts/reviewer.md',
-        'lw.mjs" codex-review',
-        'lw.mjs" claude-run reviewer',
+        '{{HEWPIN_HOME}}/prompts/reviewer.md',
+        'hewpin.mjs" codex-review',
+        'hewpin.mjs" claude-run reviewer',
         'implementer report',
         'Review log',
         'whole-branch',
-        'lw.mjs" await-user',
-        'lw.mjs" resume',
+        'hewpin.mjs" await-user',
+        'hewpin.mjs" resume',
         'sandbox',
       ],
-      done: ['AGENTS.md', 'docs/agents', '@AGENTS.md', 'set status done', 'lw.mjs" done', 'rejected'],
+      done: ['AGENTS.md', 'docs/agents', '@AGENTS.md', 'set status done', 'hewpin.mjs" done', 'rejected'],
     };
     it('the reviewer is told which read-only state tool commands it may use', () => {
       expect(readContent('prompts/reviewer.md')).toContain('Use only `status`, `check-locks`, `fingerprint`');
@@ -265,13 +265,13 @@ describe('content', () => {
     });
 
     it('review records new minor findings without making them follow-ups when it logs a round', () => {
-      const [log] = lines(readSkill('review'), 'lw.mjs" add round', 'lw.mjs" add minor');
+      const [log] = lines(readSkill('review'), 'hewpin.mjs" add round', 'hewpin.mjs" add minor');
       expect(log).toMatch(/minor` findings of every round, failed or passed/);
       expect(log).not.toContain('add followup');
     });
 
     for (const [n, list] of Object.entries(phrases)) {
-      it(`loopwright-${n} carries its required phrases`, () => {
+      it(`hewpin-${n} carries its required phrases`, () => {
         const b = readSkill(n);
         for (const s of list) expect(b, `${n}: ${s}`).toContain(s);
       });
@@ -327,18 +327,18 @@ describe('effort profiles content', () => {
     expect(b).toMatch(/profile:/);
     for (const n of ['lean', 'balanced', 'thorough', 'deep']) expect(b).toContain(n);
   });
-  it('plan scout spawn passes effort from lw.mjs effort scout with fallback', () => {
+  it('plan scout spawn passes effort from hewpin.mjs effort scout with fallback', () => {
     const b = readSkill('plan');
-    expect(b).toMatch(/lw\.mjs"? effort scout/);
+    expect(b).toMatch(/hewpin\.mjs"? effort scout/);
     expect(b).toMatch(/fall ?back|falls back|reject/i);
   });
   it.each([
     ['test', 'tester'],
     ['build', 'implementer'],
     ['review', 'reviewer'],
-  ])('loopwright-%s spawn passes effort from lw.mjs brief %s with fallback', (s, role) => {
+  ])('hewpin-%s spawn passes effort from hewpin.mjs brief %s with fallback', (s, role) => {
     const b = readSkill(s);
-    expect(b).toContain(`lw.mjs" brief ${role}`);
+    expect(b).toContain(`hewpin.mjs" brief ${role}`);
     expect(b).toMatch(/fall ?back|falls back|reject/i);
   });
   it('README documents profiles and the subagent-only caveat', () => {
@@ -363,9 +363,9 @@ describe('task ids stay out of shipped work', () => {
     'agents/tester.md': () => readContent('agents/tester.md'),
     'agents/implementer.md': () => readContent('agents/implementer.md'),
     'prompts/reviewer.md': () => readContent('prompts/reviewer.md'),
-    'skills/loopwright-test': () => readSkill('test'),
-    'skills/loopwright-build': () => readSkill('build'),
-    'skills/loopwright-done': () => readSkill('done'),
+    'skills/hewpin-test': () => readSkill('test'),
+    'skills/hewpin-build': () => readSkill('build'),
+    'skills/hewpin-done': () => readSkill('done'),
   };
 
   for (const [name, get] of Object.entries(files)) {
@@ -431,7 +431,7 @@ describe('workflow guards content', () => {
 
   it('workflow doc lists new upstream commits as a stop', () => {
     const doc = readRepoFile('docs/workflow.md');
-    const m = /## Where loopwright stops and waits for you\n([\s\S]*?)(\n## |$)/.exec(doc);
+    const m = /## Where Hewpin stops and waits for you\n([\s\S]*?)(\n## |$)/.exec(doc);
     expect(m).not.toBeNull();
     expect(m![1]).toContain('New upstream commits');
   });

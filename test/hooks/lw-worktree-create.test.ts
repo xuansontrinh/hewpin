@@ -2,11 +2,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { git, makeBareRepo, makeRepo, runLw, scaffoldLoopwright } from './helpers.js';
+import { git, makeBareRepo, makeRepo, runLw, scaffoldHewpin } from './helpers.js';
 
 const real = (p: string) => realpathSync.native(p);
 const tasksOf = (wt: string) => {
-  const d = join(wt, '.loopwright/tasks');
+  const d = join(wt, '.hewpin/tasks');
   return existsSync(d) ? readdirSync(d).sort() : [];
 };
 const sibling = (repo: string, slug: string) => join(dirname(repo), `${basename(repo)}-${slug}`);
@@ -49,30 +49,30 @@ describe('worktree: creating a sibling worktree with a stub', () => {
     const { out, wt } = create(repo, 'cache the parser', goal);
     const names = tasksOf(wt);
     expect(names).toHaveLength(1);
-    const text = readFileSync(join(wt, '.loopwright/tasks', names[0]), 'utf8');
+    const text = readFileSync(join(wt, '.hewpin/tasks', names[0]), 'utf8');
     expect(text).toMatch(/^# cache the parser\s*$/m);
     expect(text).toMatch(/^🚦 status: proposed$/m);
     expect(text).toMatch(/^📍 stage: plan$/m);
     expect(text).toMatch(/^## 🎯 Goal\s*\n> Add a cache to the parser\.\n> Keep it small\./m);
     expect(text).toMatch(/^## 📎 Evidence/m);
     expect(text).not.toMatch(/found while:/m);
-    const stub = isAbsolute(out.stub) ? out.stub : join(wt, '.loopwright', out.stub);
-    expect(real(stub)).toBe(real(join(wt, '.loopwright/tasks', names[0])));
+    const stub = isAbsolute(out.stub) ? out.stub : join(wt, '.hewpin', out.stub);
+    expect(real(stub)).toBe(real(join(wt, '.hewpin/tasks', names[0])));
     expect(tasksOf(repo)).toEqual([]);
-    expect(readFileSync(join(wt, '.loopwright/.gitignore'), 'utf8')).toBe('*\n');
+    expect(readFileSync(join(wt, '.hewpin/.gitignore'), 'utf8')).toBe('*\n');
     expect(git(wt, ['status', '--porcelain'])).toBe('');
   });
 
   it('keeps the indentation of the first line of the goal', () => {
     const { out, wt } = create(makeRepo(), 'cache the parser', '    one();\n    two();\n');
-    expect(readFileSync(join(wt, '.loopwright', out.stub), 'utf8')).toContain('>     one();\n>     two();\n');
+    expect(readFileSync(join(wt, '.hewpin', out.stub), 'utf8')).toContain('>     one();\n>     two();\n');
   });
 
   it('bases the branch on origin/HEAD when there is a remote, even if the local main is ahead', () => {
     const origin = makeBareRepo();
     const clone = join(real(mkdtempSync(join(tmpdir(), 'lw-clone-'))), 'clone');
     git(dirname(clone), ['clone', '-q', origin, clone]);
-    scaffoldLoopwright(clone);
+    scaffoldHewpin(clone);
     const remoteTip = git(clone, ['rev-parse', 'origin/HEAD']);
     const localTip = commitOn(clone, 'ahead.txt');
     expect(localTip).not.toBe(remoteTip);
@@ -124,7 +124,7 @@ describe('worktree: creating a sibling worktree with a stub', () => {
     const r = runLw(repo, ['worktree'], 'Goal.');
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('worktree');
-    expect(r.stderr).not.toContain('usage: lw.mjs <');
+    expect(r.stderr).not.toContain('usage: hewpin.mjs <');
     expect(git(repo, ['worktree', 'list'])).toBe(before);
   });
 });
@@ -139,7 +139,7 @@ describe('worktree: name collisions', () => {
     expect(b.wt).toBe(real(sibling(repo, 'same-name-2')));
     expect(c.wt).toBe(real(sibling(repo, 'same-name-3')));
     expect([a.out.branch, b.out.branch, c.out.branch]).toEqual(['same-name', 'same-name-2', 'same-name-3']);
-    const read = (w: string) => readFileSync(join(w, '.loopwright/tasks', tasksOf(w)[0]), 'utf8');
+    const read = (w: string) => readFileSync(join(w, '.hewpin/tasks', tasksOf(w)[0]), 'utf8');
     expect(read(a.wt)).toContain('First goal.');
     expect(read(b.wt)).toContain('Second goal.');
     expect(read(c.wt)).toContain('Third goal.');
@@ -176,18 +176,18 @@ describe('worktree --stub: starting an existing stub in a new worktree', () => {
     const repo = makeRepo();
     const rel = 'tasks/2026-11-13-parked-idea.md';
     const original = stubText('Parked idea', 'Do the parked idea properly.');
-    writeFileSync(join(repo, '.loopwright', rel), original);
+    writeFileSync(join(repo, '.hewpin', rel), original);
     const { wt } = create(repo, 'parked idea', '', ['--stub', rel]);
     const names = tasksOf(wt);
     expect(names).toHaveLength(1);
-    const copy = readFileSync(join(wt, '.loopwright/tasks', names[0]), 'utf8');
+    const copy = readFileSync(join(wt, '.hewpin/tasks', names[0]), 'utf8');
     expect(copy).toContain('Do the parked idea properly.');
     expect(copy).toMatch(/^status: proposed$/m);
-    expect(existsSync(join(repo, '.loopwright', rel))).toBe(false);
-    const source = readFileSync(join(repo, '.loopwright', completed(rel)), 'utf8');
+    expect(existsSync(join(repo, '.hewpin', rel))).toBe(false);
+    const source = readFileSync(join(repo, '.hewpin', completed(rel)), 'utf8');
     expect(source).toMatch(/^status: moved\s*$/m);
     expect(source).not.toMatch(/^status: proposed\s*$/m);
-    expect(source).toContain(join(wt, '.loopwright/tasks', names[0]));
+    expect(source).toContain(join(wt, '.hewpin/tasks', names[0]));
     expect(source).toContain('Do the parked idea properly.');
   });
 
@@ -198,8 +198,8 @@ describe('worktree --stub: starting an existing stub in a new worktree', () => {
     const parked = JSON.parse(runLw(other, ['park', 'Later work']).stdout).stub as string;
     const { wt } = create(other, 'later work', '', ['--stub', parked]);
     expect(tasksOf(wt)).toHaveLength(1);
-    expect(readFileSync(join(wt, '.loopwright/tasks', tasksOf(wt)[0]), 'utf8')).toMatch(/status: proposed$/m);
-    expect(readFileSync(join(other, '.loopwright', completed(parked)), 'utf8')).toMatch(/status: moved\s*$/m);
+    expect(readFileSync(join(wt, '.hewpin/tasks', tasksOf(wt)[0]), 'utf8')).toMatch(/status: proposed$/m);
+    expect(readFileSync(join(other, '.hewpin', completed(parked)), 'utf8')).toMatch(/status: moved\s*$/m);
   });
 
   it('fails with a missing stub file, creating no worktree', () => {
@@ -215,7 +215,7 @@ describe('worktree --stub: starting an existing stub in a new worktree', () => {
 
 describe('worktree: install detection', () => {
   const installHook = (dir: string) => {
-    const hook = join(dir, '.agents/loopwright/hooks/lw.mjs');
+    const hook = join(dir, '.agents/hewpin/hooks/hewpin.mjs');
     mkdirSync(dirname(hook), { recursive: true });
     writeFileSync(hook, '// installed\n');
   };
@@ -224,7 +224,7 @@ describe('worktree: install detection', () => {
     const repo = makeRepo();
     installHook(repo); // untracked, so the new worktree does not get it
     const { out, wt } = create(repo, 'needs install');
-    expect(existsSync(join(wt, '.agents/loopwright/hooks/lw.mjs'))).toBe(false);
+    expect(existsSync(join(wt, '.agents/hewpin/hooks/hewpin.mjs'))).toBe(false);
     expect(out.installMissing).toBe(true);
   });
 
@@ -234,7 +234,7 @@ describe('worktree: install detection', () => {
     git(repo, ['add', '.agents']);
     git(repo, ['commit', '-q', '-m', 'install']);
     const { out, wt } = create(repo, 'has install');
-    expect(existsSync(join(wt, '.agents/loopwright/hooks/lw.mjs'))).toBe(true);
+    expect(existsSync(join(wt, '.agents/hewpin/hooks/hewpin.mjs'))).toBe(true);
     expect(out.installMissing).toBeFalsy();
   });
 
@@ -253,8 +253,8 @@ describe('carry: moving proposed stubs to the main checkout', () => {
     return { repo, wt };
   }
   const put = (wt: string, name: string, text: string) => {
-    mkdirSync(join(wt, '.loopwright/tasks'), { recursive: true });
-    writeFileSync(join(wt, '.loopwright/tasks', name), text);
+    mkdirSync(join(wt, '.hewpin/tasks'), { recursive: true });
+    writeFileSync(join(wt, '.hewpin/tasks', name), text);
   };
 
   it('copies proposed stubs to the main checkout and marks each source moved with the new path', () => {
@@ -266,34 +266,34 @@ describe('carry: moving proposed stubs to the main checkout', () => {
     const r = runLw(wt, ['carry']);
     expect(r.code, r.stderr).toBe(0);
     expect(tasksOf(repo)).toEqual(['one.md', 'two.md']);
-    expect(readFileSync(join(repo, '.loopwright/tasks/one.md'), 'utf8')).toContain('First follow-up.');
-    expect(readFileSync(join(repo, '.loopwright/tasks/one.md'), 'utf8')).toMatch(/^status: proposed$/m);
-    expect(readFileSync(join(repo, '.loopwright/tasks/two.md'), 'utf8')).toContain('Second follow-up.');
+    expect(readFileSync(join(repo, '.hewpin/tasks/one.md'), 'utf8')).toContain('First follow-up.');
+    expect(readFileSync(join(repo, '.hewpin/tasks/one.md'), 'utf8')).toMatch(/^status: proposed$/m);
+    expect(readFileSync(join(repo, '.hewpin/tasks/two.md'), 'utf8')).toContain('Second follow-up.');
     for (const n of ['one.md', 'two.md']) {
-      const src = readFileSync(join(wt, '.loopwright/tasks/completed', n), 'utf8');
+      const src = readFileSync(join(wt, '.hewpin/tasks/completed', n), 'utf8');
       expect(src).toMatch(/^status: moved\s*$/m);
-      expect(src).toContain(join(repo, '.loopwright/tasks', n));
+      expect(src).toContain(join(repo, '.hewpin/tasks', n));
     }
-    expect(readFileSync(join(wt, '.loopwright/tasks/active.md'), 'utf8')).toMatch(/^status: active$/m);
-    expect(readFileSync(join(wt, '.loopwright/tasks/done.md'), 'utf8')).toMatch(/^status: done$/m);
+    expect(readFileSync(join(wt, '.hewpin/tasks/active.md'), 'utf8')).toMatch(/^status: active$/m);
+    expect(readFileSync(join(wt, '.hewpin/tasks/done.md'), 'utf8')).toMatch(/^status: done$/m);
   });
 
   it('adds a suffix on a name collision and keeps the main checkout file intact', () => {
     const { repo, wt } = linked();
     const existing = stubText('One', 'Already in main.');
-    writeFileSync(join(repo, '.loopwright/tasks/one.md'), existing);
+    writeFileSync(join(repo, '.hewpin/tasks/one.md'), existing);
     put(wt, 'one.md', stubText('One', 'From the worktree.'));
     const r = runLw(wt, ['carry']);
     expect(r.code, r.stderr).toBe(0);
-    expect(readFileSync(join(repo, '.loopwright/tasks/one.md'), 'utf8')).toBe(existing);
+    expect(readFileSync(join(repo, '.hewpin/tasks/one.md'), 'utf8')).toBe(existing);
     const extra = tasksOf(repo).filter((n) => n !== 'one.md');
     expect(extra).toHaveLength(1);
     expect(extra[0]).toMatch(/^one.+\.md$/);
-    const copied = readFileSync(join(repo, '.loopwright/tasks', extra[0]), 'utf8');
+    const copied = readFileSync(join(repo, '.hewpin/tasks', extra[0]), 'utf8');
     expect(copied).toContain('From the worktree.');
-    const src = readFileSync(join(wt, '.loopwright/tasks/completed/one.md'), 'utf8');
+    const src = readFileSync(join(wt, '.hewpin/tasks/completed/one.md'), 'utf8');
     expect(src).toMatch(/^status: moved\s*$/m);
-    expect(src).toContain(join(repo, '.loopwright/tasks', extra[0]));
+    expect(src).toContain(join(repo, '.hewpin/tasks', extra[0]));
   });
 
   it('does not carry the same stub twice', () => {
@@ -307,13 +307,13 @@ describe('carry: moving proposed stubs to the main checkout', () => {
   it('fails in the main checkout with its own message and changes nothing', () => {
     const repo = makeRepo();
     const text = stubText('One', 'Parked in main.');
-    writeFileSync(join(repo, '.loopwright/tasks/one.md'), text);
+    writeFileSync(join(repo, '.hewpin/tasks/one.md'), text);
     const r = runLw(repo, ['carry']);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('carry');
     expect(r.stderr).toMatch(/main checkout|linked worktree/);
-    expect(r.stderr).not.toContain('usage: lw.mjs <');
+    expect(r.stderr).not.toContain('usage: hewpin.mjs <');
     expect(tasksOf(repo)).toEqual(['one.md']);
-    expect(readFileSync(join(repo, '.loopwright/tasks/one.md'), 'utf8')).toBe(text);
+    expect(readFileSync(join(repo, '.hewpin/tasks/one.md'), 'utf8')).toBe(text);
   });
 });

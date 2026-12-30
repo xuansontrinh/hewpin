@@ -8,13 +8,13 @@ import { runInit } from './commands/init.js';
 import { runUpdate } from './commands/update.js';
 import { runUninstall } from './commands/uninstall.js';
 
-const HELP = `loopwright - agent workflow installer for Claude Code, Codex (WIP) and pi
+const HELP = `hewpin - agent workflow installer for Claude Code, Codex (WIP) and pi
 
 Usage:
-  loopwright init        Install the workflow into the current repo (or globally)
-  loopwright update      Refresh installed files to the current version and delete
-                         files it no longer ships (reuses init's --no-hook/--no-symlink unless passed again)
-  loopwright uninstall   Remove installed files
+  hewpin init        Install the workflow into the current repo (or globally)
+  hewpin update      Refresh installed files to the current version and delete
+                     files it no longer ships (reuses init's --no-hook/--no-symlink unless passed again)
+  hewpin uninstall   Remove installed files
 
 Options:
   --global        Install into the user home instead of the current repo

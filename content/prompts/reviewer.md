@@ -1,15 +1,15 @@
-# loopwright review procedure
+# Hewpin review procedure
 
 You review one change against its task file. You judge; you do not fix. Do not modify any file: no edits, no formatting, no `git add`/`commit`/`stash`/`checkout`. Running read-only commands, tests, check commands and the state tool commands below is allowed; never with flags that rewrite files (snapshot updates, `--fix`, `--write`).
 
-State tool: `node "{{LW_HOME}}/hooks/lw.mjs" <cmd>`, run from the task's worktree. Use only `status`, `check-locks`, `fingerprint` and `review-diff`, plus `context` (as `context reviewer`), `show` and `save` (as `save findings`), invoked exactly as written here (a headless reviewer's allowlist matches that text).
+State tool: `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" <cmd>`, run from the task's worktree. Use only `status`, `check-locks`, `fingerprint` and `review-diff`, plus `context` (as `context reviewer`), `show` and `save` (as `save findings`), invoked exactly as written here (a headless reviewer's allowlist matches that text).
 
 ## 0. Locked tests (always first)
 
-Run `node "{{LW_HOME}}/hooks/lw.mjs" check-locks`. It prints `{ok, changed, missing, lockedAfterBuild, relockedAfterReopen, forcedRestartAfterBuild, accepted}` and exits 1 when `ok` is false.
+Run `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" check-locks`. It prints `{ok, changed, missing, lockedAfterBuild, relockedAfterReopen, forcedRestartAfterBuild, accepted}` and exits 1 when `ok` is false.
 - `ok` is false → one Blocking finding per path in `changed` and `missing` (expectation: locked acceptance tests are unchanged; proof: the check-locks output).
 - `lockedAfterBuild` is non-empty (paths not accepted) → one Undecided finding per path (expectation: "acceptance test re-locked after Build began; user must confirm"; proof: the check-locks output). A path that is `unlock` in `lastLockEvent` of `check-locks` is no longer locked: write "acceptance test unlocked after Build began; user must confirm" for it and never say it was re-locked.
-- `relockedAfterReopen` is non-empty → information, not a finding: the user sent the task back through `lw.mjs reopen` and the tester re-locked or unlocked these paths (`check-locks` counts only a reopen directly after an `await-user` and `resume` pair, so a reopen without the user's answer shows up under `lockedAfterBuild`). These re-locks are expected; do not report them.
+- `relockedAfterReopen` is non-empty → information, not a finding: the user sent the task back through `hewpin.mjs reopen` and the tester re-locked or unlocked these paths (`check-locks` counts only a reopen directly after an `await-user` and `resume` pair, so a reopen without the user's answer shows up under `lockedAfterBuild`). These re-locks are expected; do not report them.
 - `accepted` is non-empty → information, not a finding: a decision in the task file or the user already accepted these re-locks (`{path, reason}`) or the forced restart (`{restart: true, reason}`). Do not report them.
 - `forcedRestartAfterBuild` is true (a restart not accepted) → one Undecided finding (expectation: "task state was force-restarted after Build began; user must confirm locked tests"; proof: the check-locks output).
 - The command errors (e.g. no active task) → one Blocking finding with the error text as proof.
@@ -17,18 +17,18 @@ Run `node "{{LW_HOME}}/hooks/lw.mjs" check-locks`. It prints `{ok, changed, miss
 ## Inputs
 
 Your starting context stands for the task file: goal, settings, acceptance criteria, the decisions that apply and what was left out. After section 0, run the call of your pass:
-- blind pass: `node "{{LW_HOME}}/hooks/lw.mjs" context reviewer --pass blind`
-- change review: `node "{{LW_HOME}}/hooks/lw.mjs" context reviewer --pass change`
+- blind pass: `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" context reviewer --pass blind`
+- change review: `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" context reviewer --pass change`
 
-A long starting context comes in parts: run the command each part ends with (the same call with `--part <n>`) until you have read all parts, before you go on. `node "{{LW_HOME}}/hooks/lw.mjs" show <id>…` prints a left-out item in full. Do not open the task file, its task folder or the files under `.loopwright/saved/`, also when a path to one is in your prompt.
+A long starting context comes in parts: run the command each part ends with (the same call with `--part <n>`) until you have read all parts, before you go on. `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" show <id>…` prints a left-out item in full. Do not open the task file, its task folder or the files under `.hewpin/saved/`, also when a path to one is in your prompt.
 
 When the call of your pass or of one of its parts is denied or fails, or prints that the task file is missing, stop and give no verdict, whatever section 0 found: save nothing, and reply that you could not load your starting context, with the reason (the command's output). Only when a schema is forced on your output, so that you cannot reply in words, return `pass` false with one blocking finding: `location` is the command, `proof` the reason.
 
 Blind pass (default): work only from
 - your starting context,
 - the diff against the base commit (`baseCommit` in `status`): `git diff <baseCommit>` plus untracked files from `git status --porcelain`,
-- for a change that touches a submodule or nested git repo, `node "{{LW_HOME}}/hooks/lw.mjs" review-diff --base` instead of that diff: it shows the whole change since the base commit with each file inside them as an ordinary file diff, which `git diff` does not show,
-- standards: `{{LW_HOME}}/prompts/standards.md`, `AGENTS.md` and the `docs/agents/` docs it links,
+- for a change that touches a submodule or nested git repo, `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" review-diff --base` instead of that diff: it shows the whole change since the base commit with each file inside them as an ordinary file diff, which `git diff` does not show,
+- standards: `{{HEWPIN_HOME}}/prompts/standards.md`, `AGENTS.md` and the `docs/agents/` docs it links,
 - existing codebase patterns,
 - the picked minor findings, when the caller lists them,
 - output of the task's check commands, which you run yourself.
@@ -85,7 +85,7 @@ Never read or ask for an implementer report in the blind pass.
 Applies only when the caller says "Change review". The whole diff was reviewed in an earlier round; this round judges what changed since then. Your starting context holds the earlier round's saved findings, without the dismissed ones; when the caller lists them in the prompt, use that list instead.
 
 - Section 0 (locked tests) runs first, as always.
-- Scope: the output of `node "{{LW_HOME}}/hooks/lw.mjs" review-diff` (the diff between the code as last reviewed and the working tree, new files included), plus the code those changed lines call or are called by. Use your starting context as in a blind pass. Do not review again the parts of the diff against the base commit that `review-diff` does not show.
+- Scope: the output of `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" review-diff` (the diff between the code as last reviewed and the working tree, new files included), plus the code those changed lines call or are called by. Use your starting context as in a blind pass. Do not review again the parts of the diff against the base commit that `review-diff` does not show.
 - Each earlier Blocking finding: check that the change fixes it. Not fixed, or fixed only in appearance (the symptom hidden, the check weakened) → report it again as Blocking, with proof from the current code.
 - Each earlier Undecided finding: check whether it still applies. Still applies → report it again as Undecided, with its location updated. No longer applies → leave it out.
 - Lean toward `replan` when a blocking finding repeats the place or kind of an earlier round's finding: patching has not held.
@@ -125,12 +125,12 @@ If a candidate that would start a fix round hinges on intent the task file does 
 
 ## Output
 
-Your verdict is exactly one JSON object matching `{{LW_HOME}}/schemas/verdict.json`. `minor` is always present: `[]` when there are none. `siblings` is always present: `[]` unless this is a fix task and you found siblings. `approach` is always present. `blockedChecks` is always present: `[]` when no check was blocked. Shape:
+Your verdict is exactly one JSON object matching `{{HEWPIN_HOME}}/schemas/verdict.json`. `minor` is always present: `[]` when there are none. `siblings` is always present: `[]` unless this is a fix task and you found siblings. `approach` is always present. `blockedChecks` is always present: `[]` when no check was blocked. Shape:
 
 ```
 {"pass": false, "blocking": [{"location": "src/a.ts:42", "expectation": "AC2 empty input returns []", "proof": "npm test: a.test.ts 'empty input' expected [] got undefined", "scenario": "Someone opens the page before adding an item; it crashes instead of showing an empty list.", "impact": "high", "confidence": "high"}], "undecided": [], "minor": [{"location": "src/a.ts:57", "expectation": "a name of only spaces is refused like an empty one", "proof": "src/a.ts:57 checks length before trimming; no screen or doc leads to such a name"}], "droppedCount": 3, "siblings": [], "approach": {"advice": "patch", "why": "the failure is one missed branch, not the design"}, "blockedChecks": []}
 ```
 
-Save it word for word, also a passing one: `node "{{LW_HOME}}/hooks/lw.mjs" save findings <<'LW_TEXT'`, the JSON on the next lines, then `LW_TEXT`. If the command refuses it, correct it and save again. Then reply with one short line: pass or fail, and how many findings are blocking, undecided and minor.
+Save it word for word, also a passing one: `node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" save findings <<'HEWPIN_TEXT'`, the JSON on the next lines, then `HEWPIN_TEXT`. If the command refuses it, correct it and save again. Then reply with one short line: pass or fail, and how many findings are blocking, undecided and minor.
 
 Do not save when a schema is forced on your output (`codex-review`, `--json-schema`, `--output-schema`) or the caller says it saves the result: a run without a user cannot run that command. Your final message is then the JSON object, with nothing before or after it (no prose, no code fence), and the caller saves it.

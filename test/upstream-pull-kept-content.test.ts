@@ -4,7 +4,7 @@ import { readSkill } from './helpers.js';
 const skill = readSkill('build');
 const upstreamStep = skill.split('\n').find((l) => l.startsWith('6. Upstream check'))!;
 
-describe('loopwright-build upstream pull when the task already has commits of its own', () => {
+describe('hewpin-build upstream pull when the task already has commits of its own', () => {
   it('notes ownCommits before asking, then keeps the base with keep-base --pulled and tells the user', () => {
     expect(upstreamStep).toMatch(/Before asking, run `brief` and note whether `ownCommits` is present/);
     expect(upstreamStep).toMatch(

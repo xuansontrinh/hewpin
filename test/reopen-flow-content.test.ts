@@ -4,8 +4,8 @@ import { readContent, readSkill } from './helpers.js';
 const lineWith = (body: string, needle: RegExp) => body.split('\n').find((l) => needle.test(l)) ?? '';
 
 describe('going back keeps the task file header in step', () => {
-  it.each(['flow', 'build', 'review'])('loopwright-%s leaves the header stage and plan: draft to reopen', (name) => {
-    const line = lineWith(readSkill(name), /lw\.mjs" reopen <plan/);
+  it.each(['flow', 'build', 'review'])('hewpin-%s leaves the header stage and plan: draft to reopen', (name) => {
+    const line = lineWith(readSkill(name), /hewpin\.mjs" reopen <plan/);
     expect(line).toContain('sets the header `stage:`');
     expect(line).toContain('`plan: draft`');
     expect(line).toContain('"header": false');

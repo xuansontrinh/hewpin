@@ -16,12 +16,12 @@ describe('glossary terms in messages to the user', () => {
     expect(rule3).toMatch(/plain words[^\n]{0,60}first time/i);
   });
 
-  it('rule 3 no longer asks for a loopwright term in brackets', () => {
-    expect(rule3).not.toMatch(/loopwright term/i);
+  it('rule 3 no longer asks for a Hewpin term in brackets', () => {
+    expect(rule3).not.toMatch(/hewpin term/i);
   });
 
   it('the enforcement doc no longer lists the five phrases as blocked', () => {
-    expect(enforcement).not.toMatch(/loopwright-only phrase/i);
+    expect(enforcement).not.toMatch(/hewpin-only phrase/i);
     expect(enforcement).not.toMatch(/stop gate, re-lock, fix round, two-pass, acceptance criteria/i);
   });
 });

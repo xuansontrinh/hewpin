@@ -9,7 +9,7 @@ function setup(header: (repo: string, wt: string) => string) {
   const wt = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-wt-'))), 'wt');
   git(repo, ['worktree', 'add', '-q', '-b', 'feat', wt]);
   writeFileSync(
-    join(repo, '.loopwright/tasks/t.md'),
+    join(repo, '.hewpin/tasks/t.md'),
     `# T\n\nkind: feature\nstatus: active\n${header(repo, wt)}\n\n## Goal\nG\n`,
   );
   return { repo, wt };
@@ -28,8 +28,8 @@ describe('adopt: refusals', () => {
     const r = runLw(wt, ['adopt', 'tasks/t.md']);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('belongs to the worktree');
-    expect(existsSync(join(wt, '.loopwright'))).toBe(false);
-    expect(existsSync(join(repo, '.loopwright/tasks/t.md'))).toBe(true);
+    expect(existsSync(join(wt, '.hewpin'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin/tasks/t.md'))).toBe(true);
   });
 
   it('copies a task with no state file and reports no state', () => {
@@ -37,7 +37,7 @@ describe('adopt: refusals', () => {
     const r = runLw(wt, ['adopt', 'tasks/t.md']);
     expect(r.code, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout)).toEqual({ task: 'tasks/t.md', state: false });
-    mkdirSync(join(wt, '.loopwright/tasks'), { recursive: true });
+    mkdirSync(join(wt, '.hewpin/tasks'), { recursive: true });
     expect(runLw(wt, ['adopt', 'tasks/t.md']).code).toBe(1);
   });
 });

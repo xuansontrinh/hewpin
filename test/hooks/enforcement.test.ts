@@ -19,7 +19,7 @@ const setup = (stage: string, locked = true): string =>
   copiedTask(`setup ${stage} ${locked}`, () => {
     const repo = makeRepo();
     writeFileSync(
-      join(repo, '.loopwright/tasks/2026-11-08-x.md'),
+      join(repo, '.hewpin/tasks/2026-11-08-x.md'),
       '# Title\n\n## Goal\n\nShip the widget.\n\n## Decisions\n\n- D1: use sqlite\n- D2: no cache\n\nOther line.\n',
     );
     runLw(repo, ['start', TASK]);
@@ -38,7 +38,7 @@ describe.each(TOOLS)('guard-locked-tests (%s)', (tool) => {
     const repo = setup('build');
     const r = run('guard-locked-tests.mjs', tool, payload(tool, 'pretooluse', repo), repo);
     expect(blockReason(r)).toContain(
-      'loopwright: test/t.test.ts is a locked acceptance test. Ask the user before changing it.',
+      'hewpin: test/t.test.ts is a locked acceptance test. Ask the user before changing it.',
     );
   });
 
@@ -79,7 +79,7 @@ describe.each(TOOLS)('stop-gate (%s)', (tool) => {
     const input = payload(tool, 'stop', repo);
     const r = run('stop-gate.mjs', tool, input, repo);
     expect(blockReason(r)).toContain(
-      'loopwright: no passing review for the current code. Run /loopwright-review (or finish the fix loop) before stopping.',
+      'hewpin: no passing review for the current code. Run /hewpin-review (or finish the fix loop) before stopping.',
     );
     const s = JSON.parse(runLw(repo, ['status', '--history']).stdout);
     expect(s.stopBlocks).toBe(1);
@@ -101,12 +101,12 @@ describe.each(TOOLS)('stop-gate (%s)', (tool) => {
     for (let i = 0; i < 3; i++) expect(blockReason(run('stop-gate.mjs', tool, input, repo))).not.toBeNull();
     const r = run('stop-gate.mjs', tool, input, repo);
     expect(blockReason(r)).toBeNull();
-    expect(r.stderr).toContain('loopwright: stop-gate limit reached; review gate NOT satisfied.');
+    expect(r.stderr).toContain('hewpin: stop-gate limit reached; review gate NOT satisfied.');
   });
 
   it('stop-gate fails open on corrupt state', () => {
     const repo = setup('build');
-    const dir = join(repo, '.loopwright/state');
+    const dir = join(repo, '.hewpin/state');
     const f = JSON.parse(runLw(repo, ['status']).stdout) && readdirSync(dir)[0];
     writeFileSync(join(dir, f), '{not json');
     expect(blockReason(run('stop-gate.mjs', tool, payload(tool, 'stop', repo), repo))).toBeNull();
@@ -132,7 +132,7 @@ describe.each(TOOLS)('stop-gate (%s)', (tool) => {
       type: 'subagent',
       status: 'running',
       description: 'Blind review of slice S1',
-      agent_type: 'loopwright-reviewer',
+      agent_type: 'hewpin-reviewer',
     },
   ];
 
@@ -194,12 +194,12 @@ describe.each(TOOLS)('reinject-context (%s)', (tool) => {
     expect(r.code).toBe(0);
     const text = tool === 'codex' ? JSON.parse(r.stdout).hookSpecificOutput.additionalContext : r.stdout;
     if (tool === 'codex') expect(JSON.parse(r.stdout).hookSpecificOutput.hookEventName).toBe('SessionStart');
-    expect(text).toContain(`loopwright: active task ${TASK}`);
+    expect(text).toContain(`hewpin: active task ${TASK}`);
     expect(text).toContain('Ship the widget.');
     expect(text).toContain('Stage: build');
     expect(text).toContain('- D1: use sqlite');
     expect(text).toContain('- D2: no cache');
-    expect(text).toContain('Continue /loopwright-build; locked tests must not be edited.');
+    expect(text).toContain('Continue /hewpin-build; locked tests must not be edited.');
     expect(text).not.toContain('Other line.');
     expect(text.trim().split('\n').length).toBeLessThanOrEqual(40);
   });
@@ -211,7 +211,7 @@ describe.each(TOOLS)('reinject-context (%s)', (tool) => {
     expect(r.code).toBe(0);
     const text = tool === 'codex' ? JSON.parse(r.stdout).hookSpecificOutput.additionalContext : r.stdout;
     expect(text).toContain(
-      'Waiting on the user: deviation D3 — do not proceed until they answer; then run lw.mjs resume.',
+      'Waiting on the user: deviation D3 — do not proceed until they answer; then run hewpin.mjs resume.',
     );
     expect(text).toContain('Stage: build');
   });
@@ -237,7 +237,7 @@ describe('no-op and timing', () => {
     expect(r.stderr).toBe('');
   });
 
-  it.each(cases)('hooks no-op outside git and without .loopwright (%s)', (script, kind) => {
+  it.each(cases)('hooks no-op outside git and without .hewpin (%s)', (script, kind) => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'lw-nogit-')));
     const r = run(script, 'claude', payload('claude', kind, dir), dir);
     expect(r.code).toBe(0);
@@ -272,7 +272,7 @@ describe('symlink handling', () => {
     for (const tool of TOOLS) {
       const input = JSON.stringify(JSON.parse(payload(tool, 'pretooluse', link)));
       const r = run('guard-locked-tests.mjs', tool, input, repo);
-      expect(blockReason(r)).toContain('loopwright: test/t.test.ts is a locked');
+      expect(blockReason(r)).toContain('hewpin: test/t.test.ts is a locked');
     }
   });
 
@@ -288,8 +288,8 @@ describe('symlink handling', () => {
   });
 });
 
-describe.each(TOOLS)('LOOPWRIGHT_HOOKS=off (%s)', (tool) => {
-  const OFF = { LOOPWRIGHT_HOOKS: 'off' };
+describe.each(TOOLS)('HEWPIN_HOOKS=off (%s)', (tool) => {
+  const OFF = { HEWPIN_HOOKS: 'off' };
   it('every hook exits 0 silently, even where it would block', () => {
     const repo = setup('build');
     const before = runLw(repo, ['status', '--history']).stdout;
@@ -308,7 +308,7 @@ describe.each(TOOLS)('LOOPWRIGHT_HOOKS=off (%s)', (tool) => {
     expect(blockReason(run('stop-gate.mjs', tool, payload(tool, 'stop', repo), repo))).not.toBeNull();
   });
 
-  it('lw.mjs itself still works with LOOPWRIGHT_HOOKS=off (the reviewer runs check-locks)', () => {
+  it('hewpin.mjs itself still works with HEWPIN_HOOKS=off (the reviewer runs check-locks)', () => {
     const repo = setup('build');
     const r = runLw(repo, ['check-locks'], undefined, OFF);
     expect(r.code).toBe(0);

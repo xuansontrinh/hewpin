@@ -12,10 +12,10 @@ describe('the knowledge step of the Done skill', () => {
   });
 
   it('runs the size report', () => {
-    expect(knowledge).toContain('node "{{LW_HOME}}/hooks/lw.mjs" instructions');
+    expect(knowledge).toContain('node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" instructions');
   });
 
-  it('offers loopwright-tidy when a limit is passed', () => {
-    expect(lines(knowledge, 'loopwright-tidy', /\boffer\b/i, /limitsPassed|\blimit\b/)).not.toEqual([]);
+  it('offers hewpin-tidy when a limit is passed', () => {
+    expect(lines(knowledge, 'hewpin-tidy', /\boffer\b/i, /limitsPassed|\blimit\b/)).not.toEqual([]);
   });
 });

@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LW } from './hooks/helpers.js';
+import { HEWPIN } from './hooks/helpers.js';
 import { readRepoFile, readSkill } from './helpers.js';
 
 const enforcement = readRepoFile('docs/enforcement.md');
 
-const lw = (args: string) => new RegExp(String.raw`lw\.mjs" ${args}`);
+const lw = (args: string) => new RegExp(String.raw`hewpin\.mjs" ${args}`);
 const name = (words: string) => String.raw`"?${words}"?`;
 
 const WRITER_STEPS: Record<string, RegExp[]> = {
   plan: [
-    /lw\.mjs" start --profile[^\n]*<<'/,
+    /hewpin\.mjs" start --profile[^\n]*<<'/,
     lw('add decision'),
     lw('add assumption'),
     lw('add question'),
@@ -74,8 +74,8 @@ describe.each(Object.entries(WRITER_STEPS))('%s skill', (skillName, steps) => {
   });
 
   it('passes user text to the writer on stdin, not inside double quotes', () => {
-    if (/lw\.mjs" (?:add|edit|section)\b/.test(body)) expect(body).toContain("<<'");
-    expect(body).not.toMatch(/lw\.mjs" (?:add|edit|section)\b[^\n]*"<[^"\n]*>"/);
+    if (/hewpin\.mjs" (?:add|edit|section)\b/.test(body)) expect(body).toContain("<<'");
+    expect(body).not.toMatch(/hewpin\.mjs" (?:add|edit|section)\b[^\n]*"<[^"\n]*>"/);
   });
 });
 
@@ -86,15 +86,17 @@ describe('skills that restart a task on a new base commit', () => {
 });
 
 describe('writer commands in the docs and the usage line', () => {
-  it.each(WRITER_COMMANDS)('the usage line of lw.mjs lists %s', (command) => {
-    const usage = readFileSync(LW, 'utf8')
-      .match(/usage: lw\.mjs <([^>]+)>/)![1]!
+  it.each(WRITER_COMMANDS)('the usage line of hewpin.mjs lists %s', (command) => {
+    const usage = readFileSync(HEWPIN, 'utf8')
+      .match(/usage: hewpin\.mjs <([^>]+)>/)![1]!
       .split('|');
     expect(usage).toContain(command);
   });
 
   it.each(WRITER_COMMANDS)('enforcement doc has a paragraph on %s', (command) => {
-    const paragraph = enforcement.split(/\n\s*\n/).find((p) => new RegExp(String.raw`lw\.mjs ${command}\b`).test(p));
+    const paragraph = enforcement
+      .split(/\n\s*\n/)
+      .find((p) => new RegExp(String.raw`hewpin\.mjs ${command}\b`).test(p));
     expect(paragraph).toBeDefined();
   });
 });

@@ -10,7 +10,7 @@ const nextSkills = (repo: string) => [
   ...new Set(
     context(repo, 'main')
       .split('\n## ')[0]!
-      .match(/loopwright-(plan|test|build|review|done)\b/g),
+      .match(/hewpin-(plan|test|build|review|done)\b/g),
   ),
 ];
 
@@ -25,9 +25,9 @@ describe('next step of a new session', () => {
   it('is Review once the implementer has reported', () => {
     const { repo } = startedTask(layoutTask());
     lw(repo, ['stage', 'build']);
-    expect(nextSkills(repo)).toEqual(['loopwright-build']);
+    expect(nextSkills(repo)).toEqual(['hewpin-build']);
     report(repo);
-    expect(nextSkills(repo)).toEqual(['loopwright-review']);
+    expect(nextSkills(repo)).toEqual(['hewpin-review']);
   });
 
   it('is the fix round after a failed review, with the findings to fix', () => {
@@ -37,7 +37,7 @@ describe('next step of a new session', () => {
     saveFindings(repo, [finding('src/a.ts:3', 'earlier')]);
     logRound(repo);
     lw(repo, ['verdict', 'fail', '--round', '1']);
-    expect(nextSkills(repo)).toEqual(['loopwright-build']);
+    expect(nextSkills(repo)).toEqual(['hewpin-build']);
     expect(context(repo, 'main')).toContain('expects-earlier');
   });
 
@@ -46,9 +46,9 @@ describe('next step of a new session', () => {
     report(repo);
     saveFindings(repo, [finding('src/a.ts:3', 'earlier')]);
     nextRound(repo);
-    expect(nextSkills(repo)).toEqual(['loopwright-build']);
+    expect(nextSkills(repo)).toEqual(['hewpin-build']);
     report(repo);
-    expect(nextSkills(repo)).toEqual(['loopwright-review']);
+    expect(nextSkills(repo)).toEqual(['hewpin-review']);
     expect(JSON.parse(lw(repo, ['brief', 'reviewer'])).reviewed).toEqual({ round: 1 });
     expect(context(repo, 'reviewer', '--pass', 'change')).toContain('expects-earlier');
     expect(lw(repo, ['saved', 'findings'])).toMatch(roundMark(1));
@@ -59,29 +59,29 @@ describe('next step of a new session', () => {
     lw(repo, ['stage', 'build']);
     lw(repo, ['stage', 'review']);
     passRound(repo);
-    expect(nextSkills(repo)).toEqual(['loopwright-done']);
+    expect(nextSkills(repo)).toEqual(['hewpin-done']);
     writeFileSync(join(repo, 'a.txt'), 'changed after the review\n');
-    expect(nextSkills(repo)).toEqual(['loopwright-review']);
+    expect(nextSkills(repo)).toEqual(['hewpin-review']);
   });
 
   it("is the next slice's Test once a reviewed slice is marked passed, then that slice's Build", () => {
     const { repo } = contextTask('review');
     passRound(repo, '--scope', 'S2');
-    expect(nextSkills(repo)).toEqual(['loopwright-review']);
+    expect(nextSkills(repo)).toEqual(['hewpin-review']);
     lw(repo, ['mark', 'S2', 'passed']);
-    expect(nextSkills(repo)).toEqual(['loopwright-test']);
+    expect(nextSkills(repo)).toEqual(['hewpin-test']);
     lw(repo, ['stage', 'test']);
     lw(repo, ['mark', 'S3', 'tested']);
-    expect(nextSkills(repo)).toEqual(['loopwright-build']);
+    expect(nextSkills(repo)).toEqual(['hewpin-build']);
   });
 
   it("is Build once a slice's tests are written, but Test for a tested slice sent back to Test", () => {
     const { repo } = contextTask('test');
     lw(repo, ['mark', 'S2', 'tested']);
-    expect(nextSkills(repo)).toEqual(['loopwright-build']);
+    expect(nextSkills(repo)).toEqual(['hewpin-build']);
     lw(repo, ['stage', 'build']);
     lw(repo, ['reopen', 'test', 'a locked test is wrong', '--slice', 'S2']);
-    expect(nextSkills(repo)).toEqual(['loopwright-test']);
+    expect(nextSkills(repo)).toEqual(['hewpin-test']);
   });
 
   it('is the whole-branch review after the last slice, and Done after that review', () => {
@@ -89,8 +89,8 @@ describe('next step of a new session', () => {
     lw(repo, ['stage', 'review']);
     passRound(repo, '--scope', 'S2');
     lw(repo, ['mark', 'S2', 'passed']);
-    expect(nextSkills(repo)).toEqual(['loopwright-review']);
+    expect(nextSkills(repo)).toEqual(['hewpin-review']);
     passRound(repo, '--scope', 'whole');
-    expect(nextSkills(repo)).toEqual(['loopwright-done']);
+    expect(nextSkills(repo)).toEqual(['hewpin-done']);
   });
 });

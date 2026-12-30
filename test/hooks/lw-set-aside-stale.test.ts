@@ -68,6 +68,6 @@ describe('a state file the older version wrote during a goal intake', () => {
     asOlderVersionSaved(repo, {});
     lw(repo, ['resume']);
     expectNothingWaiting(repo);
-    expect(nextStep(repo)).toBe('Continue /loopwright-review.');
+    expect(nextStep(repo)).toBe('Continue /hewpin-review.');
   });
 });

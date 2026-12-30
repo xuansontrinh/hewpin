@@ -1,12 +1,12 @@
 # Installation reference
 
-Flags, written files, update and uninstall. For the short version see the [README](../README.md#quick-start).
+These commands use the local `hewpin` function from the [quick start](../README.md#quick-start) in the same shell. Use a fresh repository or an isolated home for this preview. Do not install over loopwright.
 
 ```bash
-npx loopwright init            # into the current git repo (commit the result to share it)
-npx loopwright init --global   # into your user directories instead
-npx loopwright update          # refresh installed files to this version
-npx loopwright uninstall       # remove installed files
+hewpin init            # into the current git repo (commit the result to share it)
+hewpin init --global   # into your user directories instead
+hewpin update          # refresh installed files to this version
+hewpin uninstall       # remove installed files
 ```
 
 Requires Node >= 22.14. Repo mode needs a git repository; `--global` does not. Putting back the stash of a [paused task](workflow.md#pausing-a-task) needs git 2.38 or later; with an older git the stash is kept and you get the command that applies it.
@@ -27,39 +27,41 @@ Requires Node >= 22.14. Repo mode needs a git repository; `--global` does not. P
 
 Repo install:
 
-- `.agents/skills/loopwright-{flow,fix,triage,park,explore,tidy,plan,test,build,review,done}/SKILL.md` (`flow`, `fix`, `triage` and `explore` also with `agents/openai.yaml`, which keeps Codex from starting them by itself), and `.claude/skills` as a symlink to `../.agents/skills` (existing directories or other symlinks are prompted about unless `--force`)
-- `.claude/agents/loopwright-<role>.md` and `.codex/agents/loopwright-<role>.toml` for `scout`, `tester`, `implementer`, `reviewer`
-- for pi: `.pi/agents/loopwright-<role>.md` for the same roles, and `.pi/extensions/loopwright/` with loopwright's protections (unless `--no-hook`); pi reads the skills from `.agents/skills/`
-- `.agents/loopwright/` with `hooks/`, `prompts/reviewer.md`, `prompts/standards.md`, `prompts/glossary.md`, `prompts/user-messages.md`, `prompts/decision-labels.md`, `prompts/commit-and-pr.md`, `prompts/blocked-branch.md`, `prompts/remote-operations.md`, `prompts/user-overrides.md`, `prompts/pi-sessions.md`, `prompts/instruction-files.md`, `schemas/verdict.json`
-- hook wiring (unless `--no-hook`): entries in `.claude/settings.json`, and a `# BEGIN loopwright` ... `# END loopwright` block in `.codex/config.toml`
-- `.loopwright/` in the main worktree with its own `.gitignore` (`*`), `config.json`, `manifest.json`, `tasks/` (a file and a folder per task), `state/`
+- `.agents/skills/hewpin-{flow,fix,triage,park,explore,tidy,plan,test,build,review,done}/SKILL.md` (`flow`, `fix`, `triage` and `explore` also with `agents/openai.yaml`, which keeps Codex from starting them by itself), and `.claude/skills` as a symlink to `../.agents/skills` (existing directories or other symlinks are prompted about unless `--force`)
+- `.claude/agents/hewpin-<role>.md` and `.codex/agents/hewpin-<role>.toml` for `scout`, `tester`, `implementer`, `reviewer`
+- for pi: `.pi/agents/hewpin-<role>.md` for the same roles, and `.pi/extensions/hewpin/` with Hewpin's protections (unless `--no-hook`); pi reads the skills from `.agents/skills/`
+- `.agents/hewpin/` with `hooks/`, `prompts/reviewer.md`, `prompts/standards.md`, `prompts/glossary.md`, `prompts/user-messages.md`, `prompts/decision-labels.md`, `prompts/commit-and-pr.md`, `prompts/blocked-branch.md`, `prompts/remote-operations.md`, `prompts/user-overrides.md`, `prompts/pi-sessions.md`, `prompts/instruction-files.md`, `schemas/verdict.json`
+- hook wiring (unless `--no-hook`): entries in `.claude/settings.json`, and a `# BEGIN hewpin` ... `# END hewpin` block in `.codex/config.toml`
+- `.hewpin/` in the main worktree with its own `.gitignore` (`*`), `config.json`, `manifest.json`, `tasks/` (a file and a folder per task), `state/`
 
-If `.claude/skills/` already holds files, `init` asks whether to merge them into `.agents/skills/` (`--force` merges). A merge never overwrites or deletes a skill whose content differs between the two folders: `init` keeps `.claude/skills/` as a directory, skips the symlink and names the differing skills. Keep one version of each, then run `npx loopwright init` again.
+If `.claude/skills/` already holds files, `init` asks whether to merge them into `.agents/skills/` (`--force` merges). A merge never overwrites or deletes a skill whose content differs between the two folders: `init` keeps `.claude/skills/` as a directory, skips the symlink and names the differing skills. Keep one version of each, then run `hewpin init` again.
 
-On Windows, creating the symlink needs Developer Mode or an administrator terminal. Without either, `init` warns, leaves `.claude/skills/` as it was, and still installs hooks and the manifest. Run `npx loopwright update` once symlinks work.
+On Windows, creating the symlink needs Developer Mode or an administrator terminal. Without either, `init` warns, leaves `.claude/skills/` as it was, and still installs hooks and the manifest. Run `hewpin update` once symlinks work.
 
-In a repo without `.loopwright/` (a global install, or a fresh clone, since `.loopwright/` ignores itself), the first task start creates it: `.gitignore`, `tasks/`, `state/` and a `config.json` seeded from `~/.config/loopwright/config.json` if that exists, else the defaults.
+In a repo without `.hewpin/` (a global install, or a fresh clone, since `.hewpin/` ignores itself), the first task start creates it: `.gitignore`, `tasks/`, `state/` and a `config.json` seeded from `~/.config/hewpin/config.json` if that exists, else the defaults.
 
-Global install writes the equivalents to `~/.agents/skills`, `~/.claude/skills` (copies, not a symlink), `~/.claude/agents`, `~/.codex/agents`, `~/.pi/agent/agents`, `~/.pi/agent/extensions/loopwright`, `~/.claude/settings.json`, `~/.codex/config.toml`, and `~/.config/loopwright/` (hooks, prompts, schemas, `manifest.json`). It does not create `~/.config/loopwright/config.json`; that file is optional (see Configuration).
+Global install writes the equivalents to `~/.agents/skills`, `~/.claude/skills` (copies, not a symlink), `~/.claude/agents`, `~/.codex/agents`, `~/.pi/agent/agents`, `~/.pi/agent/extensions/hewpin`, `~/.claude/settings.json`, `~/.codex/config.toml`, and `~/.config/hewpin/` (hooks, prompts, schemas, `manifest.json`). It does not create `~/.config/hewpin/config.json`; that file is optional (see Configuration).
 
 ## Update and uninstall
 
 - `update` re-applies the current version using the manifest. A file you edited is kept (with a warning), not overwritten. It reuses the `--no-hook`/`--no-symlink` choices recorded at `init` unless you pass them again. `update` and `init` also delete files that the manifest lists from an earlier version and this version no longer ships, and the folders that leave empty. A listed file you edited is asked about first like an overwrite and, if you keep it, stays in the manifest; `--dry-run` only reports it. Files the manifest never listed are never touched.
-- `uninstall` removes only manifest files whose content still matches what was installed, plus loopwright's own hook entries and Codex block (from the manifest's records and always from the target's `.claude/settings.json` and `.codex/config.toml`). Modified files are kept. `.claude/settings.json` and `.codex/config.toml` are never deleted, only cleaned of loopwright entries. `.loopwright/tasks/` and config are never touched.
+- `uninstall` removes only manifest files whose content still matches what was installed, plus Hewpin's own hook entries and Codex block (from the manifest's records and always from the target's `.claude/settings.json` and `.codex/config.toml`). Modified files are kept. `.claude/settings.json` and `.codex/config.toml` are never deleted, only cleaned of Hewpin entries. `.hewpin/tasks/` and config are never touched.
 - A pi that is already open keeps running the extension it loaded, and `/new` and `/reload` do not replace it or unload it. Quit pi and start it again after an `update` (or a repeated `init`) that changed or removed files of the extension, and after an `uninstall` that removed them; each of these prints a warning that says so.
 - Both accept `--global`, `--dry-run` and `--force` (`--force` skips confirmation prompts; for `update` it also overwrites, and deletes when no longer shipped, files you edited).
 
-## What loopwright never touches
+## What Hewpin never touches
 
 - `AGENTS.md` and `CLAUDE.md`: `init` never edits them. The Done stage may propose edits, applied only with your approval (if `CLAUDE.md` lacks `@AGENTS.md` it proposes the import rather than duplicating content).
-- Your `.gitignore`: `.loopwright/` ignores itself.
+- Your `.gitignore`: `.hewpin/` ignores itself.
 - Your remote: the agent makes a local commit only after you approve it, and pushes, opens a PR or changes anything else on the remote only when you ask and say yes.
-- Anything under `.loopwright/tasks/` on update or uninstall.
+- Anything under `.hewpin/tasks/` on update or uninstall.
 
 ## Worktrees
 
-Each worktree keeps its own tasks and state in its own `.loopwright/` (`tasks/` and `state/`, created on the first `lw.mjs` write there), so one task can run per worktree, each in its own session. `config.json` and `manifest.json` exist once, in the main checkout; hooks and skills in a linked worktree read them from there (`lw.mjs config`). Deleting a worktree deletes its tasks, so run `lw.mjs carry` first to move its parked stubs to the main checkout (the Done stage offers it). See [Workflow](workflow.md#running-tasks-in-parallel-worktrees) for how a session hands a new goal to a new worktree.
+Each worktree keeps its own tasks and state in its own `.hewpin/` (`tasks/` and `state/`), so one task can run per worktree, each in its own session. All worktrees read `config.json` from the main checkout. Deleting a worktree deletes its tasks, so run `hewpin.mjs carry` first to move its parked stubs to the main checkout (the Done stage offers it). See [Workflow](workflow.md#running-tasks-in-parallel-worktrees) for how a session hands a new goal to a new worktree.
 
-Tasks written before this layout sit in the main checkout and name their worktree in the header. `lw.mjs tasks` lists them as older layout (or worktree gone); `lw.mjs adopt <task>` in that worktree copies the task and its state in, and marks the original `status: moved`, which moves it to `tasks/completed/`. No task is adopted or deleted automatically.
+Tasks written before this layout sit in the main checkout and name their worktree in the header. `hewpin.mjs tasks` lists them as older layout (or worktree gone); `hewpin.mjs adopt <task>` in that worktree copies the task and its state in, and marks the original `status: moved`, which moves it to `tasks/completed/`. No task is adopted or deleted automatically.
 
-A new worktree has no repo-mode install unless the files are committed: `lw.mjs worktree` flags that, and the skill prints `npx loopwright update` to run in the new folder. `git worktree remove` refuses to remove a worktree that contains untracked, non-ignored files; `.loopwright/` ignores itself so it does not trigger that, but your own stray files can.
+The first `update` in a linked worktree inherits the install options from the main checkout's `.hewpin/manifest.json`. Both `init` and `update` record the linked worktree's own options and file hashes in its ignored `.hewpin/worktree-install.json`. Later updates reuse those options. Changing the profile or uninstalling in one checkout leaves the others alone.
+
+A new worktree has no repo-mode install unless the files are committed: `hewpin.mjs worktree` flags that, and the skill prints `hewpin update` to run in the new folder. `git worktree remove` refuses to remove a worktree that contains untracked, non-ignored files; `.hewpin/` ignores itself so it does not trigger that, but your own stray files can.

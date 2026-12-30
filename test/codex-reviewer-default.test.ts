@@ -20,7 +20,7 @@ describe('crossAgentReview default', () => {
   it('is written to config.json by a fresh install', () => {
     const repo = createTempGitRepo('lw-default-');
     expect(runCli(repo, ['init']).exitCode).toBe(0);
-    const config = readJson(join(repo, '.loopwright/config.json'));
+    const config = readJson(join(repo, '.hewpin/config.json'));
     expect(config.crossAgentReview).toBe('codex');
     expect(config.models.crossAgentReviewer.codex).toBe('astra');
   });
@@ -28,12 +28,12 @@ describe('crossAgentReview default', () => {
   it('counts as codex in brief when config.json has no crossAgentReview', () => {
     const repo = makeRepo();
     writeFileSync(
-      join(repo, '.loopwright/tasks/t.md'),
+      join(repo, '.hewpin/tasks/t.md'),
       '# T\n\nstatus: active\nstage: plan\nprofile: balanced\n\n## Goal\n\nx\n',
     );
     expect(runLw(repo, ['start', 'tasks/t.md']).code).toBe(0);
     const { crossAgentReview: _dropped, ...rest } = DEFAULT_CONFIG;
-    writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify(rest));
+    writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify(rest));
     const b = JSON.parse(runLw(repo, ['brief', 'reviewer']).stdout);
     expect(b.config.crossAgentReview).toBe('codex');
   });

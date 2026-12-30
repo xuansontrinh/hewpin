@@ -3,7 +3,7 @@ import { nextStep } from './context-fixtures.js';
 import { write } from './lw-write-helpers.js';
 import { NONE_PICKED, answerMinor, finalReview, firstPick, reviewRound } from './minor-fixes-fixtures.js';
 
-const DONE = 'Run /loopwright-done.';
+const DONE = 'Run /hewpin-done.';
 
 describe.each([
   ['a task without slices', false],
@@ -11,10 +11,10 @@ describe.each([
 ])('next step after the final review of %s', (_name, large) => {
   const finalPass = () => finalReview(large, 'pass');
   const expectPickedFindingsNext = (repo: string) => {
-    expect(nextStep(repo)).toMatch(/\/loopwright-review\b/);
+    expect(nextStep(repo)).toMatch(/\/hewpin-review\b/);
     expect(nextStep(repo)).toMatch(/picked/i);
     expect(nextStep(repo)).toMatch(/\b(no|not|without|never|before)\b[^.]{0,40}\breview\b/i);
-    expect(nextStep(repo)).not.toContain('loopwright-done');
+    expect(nextStep(repo)).not.toContain('hewpin-done');
   };
 
   it('is Review with the picked minor findings, without a new review', () => {

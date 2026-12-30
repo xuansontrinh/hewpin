@@ -22,7 +22,7 @@ function runVitest(files: string[], probeEnv = true) {
   const env: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(process.env)) if (!k.startsWith('VITEST')) env[k] = v;
   Object.assign(env, { TMPDIR: sandbox, TEMP: sandbox, TMP: sandbox });
-  if (probeEnv) env.LW_TEMP_CLEANUP_PROBE = '1';
+  if (probeEnv) env.HEWPIN_TEMP_CLEANUP_PROBE = '1';
   return spawnSync('node', [vitestBin, 'run', ...files.map((f) => `test/fixtures/temp-leak/${f}`)], {
     cwd: root,
     encoding: 'utf8',

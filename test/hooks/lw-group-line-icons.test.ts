@@ -31,11 +31,11 @@ function under(text: string, name: string): string {
 /** Takes the icons off the group lines of the task and its folder: the files as an older version wrote them. */
 function asOlder(repo: string, file = TASK): void {
   const folder = folderOf(TASK);
-  const inFolder = existsSync(join(repo, '.loopwright', folder))
-    ? readdirSync(join(repo, '.loopwright', folder)).map((name) => `${folder}/${name}`)
+  const inFolder = existsSync(join(repo, '.hewpin', folder))
+    ? readdirSync(join(repo, '.hewpin', folder)).map((name) => `${folder}/${name}`)
     : [];
   for (const rel of [TASK, ...inFolder]) {
-    const path = join(repo, '.loopwright', rel);
+    const path = join(repo, '.hewpin', rel);
     writeFileSync(path, readFileSync(path, 'utf8').replace(/^- (?:⬜|✅) (Minor fixes|Whole branch)$/gm, '- $1'));
   }
   expect(taskText(repo, file)).toMatch(/^- (Minor fixes|Whole branch)$/m);

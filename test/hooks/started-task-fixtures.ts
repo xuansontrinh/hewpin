@@ -10,4 +10,4 @@ export function olderTask(body: string): string {
   return repo;
 }
 
-export const mainFile = (repo: string) => join(repo, '.loopwright', TASK);
+export const mainFile = (repo: string) => join(repo, '.hewpin', TASK);

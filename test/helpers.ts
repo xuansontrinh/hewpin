@@ -30,7 +30,7 @@ export function runCli(
 
 export { readContent };
 
-export const readSkill = (name: string): string => readContent(`skills/loopwright-${name}/SKILL.md`);
+export const readSkill = (name: string): string => readContent(`skills/hewpin-${name}/SKILL.md`);
 
 export const repoPath = (rel: string): string => join(root, rel);
 

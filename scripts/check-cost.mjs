@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Cost check: how big loopwright's instructions and main command outputs are and how long the commands take, on main
+// Cost check: how big Hewpin's instructions and main command outputs are and how long the commands take, on main
 // and now, without a model. Maintainer tool for docs/benchmarking.md; not shipped in the package.
 //
 // Usage: npm run check:cost
@@ -70,10 +70,10 @@ export function fileSizes(version) {
   ]);
 }
 
-/** Runs a program to its end in `cwd`, with a home folder of its own and no setting of the user's git or loopwright. */
+/** Runs a program to its end in `cwd`, with a home folder of its own and no setting of the user's git or Hewpin. */
 function run(root, cwd, command, args, input) {
   const home = join(root, 'home');
-  const inherited = Object.entries(process.env).filter(([name]) => !/^(GIT|LOOPWRIGHT)_/.test(name));
+  const inherited = Object.entries(process.env).filter(([name]) => !/^(GIT|HEWPIN|LOOPWRIGHT)_/.test(name));
   const env = { ...Object.fromEntries(inherited), HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex') };
   const r = spawnSync(command, args, { cwd, env, input, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`${args.join(' ')} failed: ${r.error?.message ?? r.stderr}`);
@@ -94,17 +94,19 @@ function taskRepo(root, version, count) {
   ])
     run(root, repo, 'git', [...identity, ...args]);
 
-  const tool = join(root, version, 'content/hooks/lw.mjs');
-  const lw = (args, input) => run(root, repo, process.execPath, [tool, ...args], input);
-  lw(['start', 'tasks/cost.md'], 'Measure the cost\n');
-  lw(['section', 'Goal', '--set'], 'Show what each command prints.\n');
-  lw(['add', 'ac', '--interface', 'src/cost.ts', '--test', 'test/cost.test.ts'], 'The output is short.\n');
-  lw(['add', 'decision', '--tag', 'asked'], 'Print a short answer.\n');
-  lw(['add', 'work-item'], 'Shorten the output [src/cost.ts]\n');
-  lw(['stage', 'test']);
-  if (count) lw(['lock', ...locked]);
-  lw(['stage', 'build']);
-  return lw;
+  const hooks = join(root, version, 'content/hooks');
+  const legacy = version === 'old' && !existsSync(join(hooks, 'hewpin.mjs'));
+  const tool = join(hooks, legacy ? 'lw.mjs' : 'hewpin.mjs');
+  const state = (args, input) => run(root, repo, process.execPath, [tool, ...args], input);
+  state(['start', 'tasks/cost.md'], 'Measure the cost\n');
+  state(['section', 'Goal', '--set'], 'Show what each command prints.\n');
+  state(['add', 'ac', '--interface', 'src/cost.ts', '--test', 'test/cost.test.ts'], 'The output is short.\n');
+  state(['add', 'decision', '--tag', 'asked'], 'Print a short answer.\n');
+  state(['add', 'work-item'], 'Shorten the output [src/cost.ts]\n');
+  state(['stage', 'test']);
+  if (count) state(['lock', ...locked]);
+  state(['stage', 'build']);
+  return state;
 }
 
 export function median(values) {
@@ -120,9 +122,9 @@ function measureCommands(root, count) {
   // The versions take turns, so a slow moment of the machine hits both.
   for (let i = 0; i < RUNS; i++)
     for (const [c, args] of COMMANDS.entries())
-      for (const [v, lw] of tools.entries()) {
+      for (const [v, state] of tools.entries()) {
         const start = performance.now();
-        const output = lw(args);
+        const output = state(args);
         results[c][v].times.push(performance.now() - start);
         results[c][v].bytes = Buffer.byteLength(output);
       }
@@ -148,11 +150,18 @@ export function row(label, old, now, extra = '') {
 function main() {
   const repo = gitTopLevel(process.cwd());
   const base = baseCommit(repo);
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-check-cost-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hewpin-check-cost-')));
   try {
     mkdirSync(join(root, 'home'));
     copyVersions(repo, base, root);
     const [old, now] = VERSIONS.map((version) => fileSizes(join(root, version)));
+    // Compare each skill to its counterpart even when main predates the rename.
+    for (const file of Object.keys(old)) {
+      const renamed = file.replace(/^skills\/loopwright-/, 'skills/hewpin-');
+      if (renamed === file || !(renamed in now)) continue;
+      old[renamed] = old[file];
+      delete old[file];
+    }
     const heading = ['main', 'now', 'change'];
     console.log(
       `Bytes on main (commit ${base.slice(0, 7)}, where this branch left it) and now, uncommitted changes included.\n`,

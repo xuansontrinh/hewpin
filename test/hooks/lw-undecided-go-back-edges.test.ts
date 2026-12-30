@@ -20,7 +20,7 @@ describe('the next step after answers to undecided findings', () => {
 
   it.each(['fix', 'dismissed'])('is Build when the reason of a "%s" answer quotes a go-back answer', (answer) => {
     expect(failedReviewAnswered(`src/a.ts:3: ${answer} — not worth it: back to Plan — said the reviewer`)).toMatch(
-      /^Continue \/loopwright-build\b/,
+      /^Continue \/hewpin-build\b/,
     );
   });
 });

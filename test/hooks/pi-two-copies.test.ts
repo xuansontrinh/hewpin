@@ -39,7 +39,7 @@ describe.each([
     expect(status(repo).stopBlocks).toBe(3);
 
     await pi.compact('while idle');
-    expect(occurrences(pi.modelCalls.at(-1), 'loopwright: active task')).toBe(1);
+    expect(occurrences(pi.modelCalls.at(-1), 'hewpin: active task')).toBe(1);
     expect(pi.errors).toEqual([]);
   });
 

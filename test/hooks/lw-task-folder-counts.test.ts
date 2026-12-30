@@ -114,9 +114,9 @@ it('a task whose state file is made again from the task file counts and goes on 
   firstSlicePassed(run);
   built(run, 'S2');
   reviewed(run, 'fail', 'S2', ...FIRST_FAIL);
-  for (const repo of [folder, oneFile]) rmSync(join(repo, '.loopwright/state'), { recursive: true });
+  for (const repo of [folder, oneFile]) rmSync(join(repo, '.hewpin/state'), { recursive: true });
   // The closed status only keeps the task in one file; `start` would take it for a closed task started again.
-  const single = join(oneFile, '.loopwright', TASK);
+  const single = join(oneFile, '.hewpin', TASK);
   const setStatus = (from: string, to: string) =>
     writeFileSync(single, readFileSync(single, 'utf8').replace(`status: ${from}`, `status: ${to}`));
   setStatus('stopped', 'active');

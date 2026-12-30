@@ -31,15 +31,15 @@ it('refuses --stash together with --keep-changes and changes nothing', () => {
   expect(folderState(repo)).toEqual(before);
 });
 
-it("refuses --stash for uncommitted files of loopwright's own install, which --keep-changes leaves in place", () => {
+it("refuses --stash for uncommitted files of Hewpin's own install, which --keep-changes leaves in place", () => {
   const repo = changeableTask();
-  const own = '.agents/loopwright/hooks/lw.mjs';
+  const own = '.agents/hewpin/hooks/hewpin.mjs';
   write(repo, own, 'tool\n');
-  write(repo, '.loopwright/manifest.json', JSON.stringify({ version: 1, files: [{ path: own }] }));
+  write(repo, '.hewpin/manifest.json', JSON.stringify({ version: 1, files: [{ path: own }] }));
   write(repo, 'changed.txt', 'two\n');
   const before = folderState(repo);
 
-  refusesWith(repo, ['pause', 'later', '--stash'], /loopwright's own files.*commit them or use --keep-changes/);
+  refusesWith(repo, ['pause', 'later', '--stash'], /Hewpin's own files.*commit them or use --keep-changes/);
 
   expect(folderState(repo)).toEqual(before);
   lw(repo, ['pause', 'later', '--keep-changes']);
@@ -547,7 +547,7 @@ function commitFile(repo: string, file: string, text: string): void {
 const textOf = (repo: string, file: string) => readFileSync(join(repo, file), 'utf8');
 
 function editSaved(repo: string, edit: (paused: any) => void): void {
-  const saved = join(repo, '.loopwright/saved/t/state.json');
+  const saved = join(repo, '.hewpin/saved/t/state.json');
   const paused = JSON.parse(readFileSync(saved, 'utf8'));
   edit(paused);
   writeFileSync(saved, JSON.stringify(paused));

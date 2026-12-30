@@ -68,7 +68,7 @@ describe('candidates', () => {
     ['a path with brackets in a folder name', 'See `app/[id]/page.tsx`.'],
     ['a path with a space in backticks', 'See `docs/a b.md`, `docs/a b.md:3` and `a b.md`.'],
     ['a link with an encoded space', 'See [it](docs/a%20b.md).'],
-    ['branches, packages and slash commands', '`origin/main`, `@types/node`, `/loopwright-flow`'],
+    ['branches, packages and slash commands', '`origin/main`, `@types/node`, `/hewpin-flow`'],
     ['placeholders', '`docs/<name>.md`, `docs/{name}.md`, `$HOME/x.md`, `~/x.md`'],
     ['a path outside the repository', '`../other/x.md` and [it](../other/x.md)'],
     ['a path in a block that is not a shell', "```ts\nimport x from './gone.js';\n```"],
@@ -135,7 +135,7 @@ describe('candidates', () => {
     const text = 'Run `npm run lint`. See `docs/gone.md`.\n';
     const r = runLw(repoWith({ 'package.json': content, 'AGENTS.md': text }), ['instructions']);
     expect(r.code, r.stderr).toBe(0);
-    expect(r.stderr).toMatch(/^loopwright: package\.json cannot be read, .*\n$/);
+    expect(r.stderr).toMatch(/^hewpin: package\.json cannot be read, .*\n$/);
     const { tools, candidates } = JSON.parse(r.stdout);
     expect(tools.codex.total).toBe(text.length);
     expect(candidates).toEqual([{ kind: 'missing path', file: 'AGENTS.md', line: 1, text: 'docs/gone.md' }]);

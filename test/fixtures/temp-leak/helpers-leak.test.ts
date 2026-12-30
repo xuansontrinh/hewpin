@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createTempGitRepo, runCli } from '../../helpers.js';
 import { makeRepo, runLw } from '../../hooks/helpers.js';
 
-describe.skipIf(!process.env.LW_TEMP_CLEANUP_PROBE)('temp dir probe: helpers', () => {
+describe.skipIf(!process.env.HEWPIN_TEMP_CLEANUP_PROBE)('temp dir probe: helpers', () => {
   it('creates temp dirs through every helper', () => {
     const repo = makeRepo();
     expect(runLw(repo, ['brief', 'tester']).code).toBeTypeOf('number');

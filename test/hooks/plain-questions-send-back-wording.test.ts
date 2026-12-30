@@ -32,7 +32,7 @@ Ship it.
 
 function sendBack(): string {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright', TASK), TASK_FILE);
+  writeFileSync(join(repo, '.hewpin', TASK), TASK_FILE);
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   const input = JSON.stringify({
     session_id: 'sess-1',

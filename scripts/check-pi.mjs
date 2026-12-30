@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks loopwright in the real pi: installs it into a temp home, runs pi with a subagent extension and a scripted
+// Checks Hewpin in the real pi: installs it into a temp home, runs pi with a subagent extension and a scripted
 // model, and reports each check as passed or failed. Maintainer tool; not shipped in the package.
 //
 // Usage: npm run check:pi -- --subagents <path to the subagent extension>
@@ -79,7 +79,7 @@ const textOf = (content) =>
 
 const occurrences = (whole, part) => (whole ?? '').split(part).length - 1;
 
-/** Installs loopwright into a home folder inside `root` and returns what the checks need to run pi there. */
+/** Installs Hewpin into a home folder inside `root` and returns what the checks need to run pi there. */
 function setUp(root, model, extension) {
   const [home, temp] = [join(root, 'home'), join(root, 'temp')];
   const agentDir = join(home, '.pi/agent');
@@ -101,8 +101,7 @@ function setUp(root, model, extension) {
   // They point to folders of the user, or switch the protections off.
   const inherited = ['PI_CODING_AGENT_DIR', 'PI_CODING_AGENT_SESSION_DIR', 'CODEX_HOME'];
   const session = ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'];
-  for (const name of [...inherited, ...session, 'LOOPWRIGHT_HOOKS', 'LOOPWRIGHT_ROLE', 'LOOPWRIGHT_PI'])
-    delete env[name];
+  for (const name of [...inherited, ...session, 'HEWPIN_HOOKS', 'HEWPIN_ROLE', 'HEWPIN_PI']) delete env[name];
 
   // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models-configuration.md
   const provider = {
@@ -116,11 +115,12 @@ function setUp(root, model, extension) {
   writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ compaction: { keepRecentTokens: 1 } }));
   node(root, env, [CLI, 'init', '--global', '--force']);
 
-  const lw = (repo, args, input) => node(repo, env, [join(home, '.config/loopwright/hooks/lw.mjs'), ...args], input);
+  const hewpin = (repo, args, input) =>
+    node(repo, env, [join(home, '.config/hewpin/hooks/hewpin.mjs'), ...args], input);
 
   return {
     home,
-    lw,
+    hewpin,
     installInto: (repo) => node(repo, env, [CLI, 'init', '--force']),
 
     /** A repository with a locked test and its task at `stage` (test or build). */
@@ -135,10 +135,10 @@ function setUp(root, model, extension) {
       git('init', '-q');
       git('add', '-A');
       git('-c', 'user.name=check-pi', '-c', 'user.email=check-pi@example.com', 'commit', '-q', '-m', 'init');
-      lw(repo, ['start', 'tasks/check.md'], 'Check loopwright in pi\n');
-      lw(repo, ['stage', 'test']);
-      lw(repo, ['lock', LOCKED]);
-      if (stage === 'build') lw(repo, ['stage', 'build']);
+      hewpin(repo, ['start', 'tasks/check.md'], 'Check Hewpin in pi\n');
+      hewpin(repo, ['stage', 'test']);
+      hewpin(repo, ['lock', LOCKED]);
+      if (stage === 'build') hewpin(repo, ['stage', 'build']);
       return repo;
     },
 
@@ -173,24 +173,24 @@ function assertBlocked(repo, request) {
 /** Fills the context, so that pi compacts it before the second prompt. */
 const COMPACTED = [['Start.', 'Go on.'], { main: [{ tokens: CONTEXT_WINDOW }] }];
 
-function assertRestored({ lw }, repo, { main }) {
-  const context = lw(repo, ['context', 'main']).trim();
+function assertRestored({ hewpin }, repo, { main }) {
+  const context = hewpin(repo, ['context', 'main']).trim();
   const held = occurrences(main.at(-1), context);
   assert.ok(held === 1, `the request after compaction held the starting context ${held} times, not once`);
 }
 
-/** What a pi session in `repo` tells the model: its first request, then one with what bash sees in LOOPWRIGHT_PI. */
+/** What a pi session in `repo` tells the model: its first request, then one with what bash sees in HEWPIN_PI. */
 const askProtections = async (setup, repo) =>
   (
-    await setup.pi(repo, ['/skill:loopwright-flow'], {
-      main: [{ call: ['bash', { command: 'echo "$LOOPWRIGHT_PI"' }] }],
+    await setup.pi(repo, ['/skill:hewpin-flow'], {
+      main: [{ call: ['bash', { command: 'echo "$HEWPIN_PI"' }] }],
     })
   ).main;
 
 const CHECKS = {
   async 'loads in pi and confirms protected helpers'(setup) {
     const main = await askProtections(setup, setup.taskRepo('loads', 'test'));
-    const skill = readFileSync(join(setup.home, '.agents/skills/loopwright-flow/SKILL.md'), 'utf8');
+    const skill = readFileSync(join(setup.home, '.agents/skills/hewpin-flow/SKILL.md'), 'utf8');
     const [heading] = /^# .+$/m.exec(skill);
     assert.ok(main[0]?.includes(heading), 'the flow skill did not reach the model');
     assert.match(main[1] ?? '', /helpers-protected/, 'the extension did not confirm protected helpers');
@@ -200,14 +200,14 @@ const CHECKS = {
     const repo = setup.taskRepo('unprotected', 'test');
     const file = join(repo, '.pi/agents/my-tester.md');
     mkdirSync(join(file, '..'), { recursive: true });
-    writeFileSync(file, '---\nname: loopwright-tester\ndescription: Mine\ntools: read\n---\n');
+    writeFileSync(file, '---\nname: hewpin-tester\ndescription: Mine\ntools: read\n---\n');
     const main = await askProtections(setup, repo);
     assert.ok(main[1]?.includes(`helpers-unprotected: ${file}\n`), 'the extension did not name the file, and only it');
   },
 
   async 'tells bash how full the conversation is'(setup) {
     const repo = setup.taskRepo('size', 'test');
-    const command = `node "${join(setup.home, '.config/loopwright/hooks/lw.mjs')}" conversation`;
+    const command = `node "${join(setup.home, '.config/hewpin/hooks/hewpin.mjs')}" conversation`;
     const { main } = await setup.pi(repo, ['Start.'], { main: [{ tokens: 5000, call: ['bash', { command }] }] });
     // pi compacts 16,384 tokens below the window unless its settings say otherwise.
     assert.match(
@@ -218,8 +218,8 @@ const CHECKS = {
   },
 
   async 'tells no helper how full the main conversation is'(setup) {
-    const echo = ['bash', { command: 'echo "<$LOOPWRIGHT_PI_CONVERSATION>"' }];
-    const scout = ['subagent', { agent: 'loopwright-scout', task: 'Look.', model: 'scripted/helper' }];
+    const echo = ['bash', { command: 'echo "<$HEWPIN_PI_CONVERSATION>"' }];
+    const scout = ['subagent', { agent: 'hewpin-scout', task: 'Look.', model: 'scripted/helper' }];
     // The scout loads no protection that could take the value away. pi starts the calls of one reply together.
     for (const [i, calls] of [
       [scout, echo, echo],
@@ -237,7 +237,7 @@ const CHECKS = {
   async 'tells bash how often the conversation was compacted'(setup) {
     const [prompts, { main: full }] = COMPACTED;
     // The second reply is the summary pi asks for.
-    const replies = { main: [...full, {}, { call: ['bash', { command: 'echo "$LOOPWRIGHT_PI_CONVERSATION"' }] }] };
+    const replies = { main: [...full, {}, { call: ['bash', { command: 'echo "$HEWPIN_PI_CONVERSATION"' }] }] };
     const { main } = await setup.pi(setup.taskRepo('compactions', 'test'), prompts, replies);
     assert.match(main.at(-1), /"compactions":1\}/, 'bash did not see that the conversation was compacted once');
   },
@@ -250,7 +250,7 @@ const CHECKS = {
 
   async 'blocks edits of a locked test in a helper'(setup) {
     const repo = setup.taskRepo('helper', 'build');
-    const task = { agent: 'loopwright-implementer', task: 'Edit the test.', model: 'scripted/helper' };
+    const task = { agent: 'hewpin-implementer', task: 'Edit the test.', model: 'scripted/helper' };
     const { helper } = await setup.pi(repo, ['Start.'], { main: [{ call: ['subagent', task] }], helper: EDITS });
     assertBlocked(repo, helper[EDITS.length]);
   },
@@ -274,7 +274,7 @@ const CHECKS = {
     writeFileSync(
       probe,
       `import { appendFileSync } from 'node:fs';
-export default (pi) => pi.events.on('loopwright:active-copy', (claim) =>
+export default (pi) => pi.events.on('hewpin:active-copy', (claim) =>
   queueMicrotask(() => appendFileSync(${JSON.stringify(claims)}, claim.taken + ' ')));
 `,
     );
@@ -295,7 +295,7 @@ async function main() {
   if (version.status !== 0) throw new Error(`pi --version failed: ${version.stderr || version.error?.message}`);
   console.log(`pi ${version.stdout.trim()}`);
 
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'loopwright-check-pi-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hewpin-check-pi-')));
   const model = await scriptedModel();
   try {
     const setup = setUp(root, model, extension);

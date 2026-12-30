@@ -10,7 +10,7 @@ const walk = (dir: string): string[] =>
     .concat(dir);
 
 describe.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-  'lw.mjs review-diff with a read-only object store',
+  'hewpin.mjs review-diff with a read-only object store',
   () => {
     it('shows the change since the verdict without writing into .git/objects', () => {
       const repo = makeRepo();

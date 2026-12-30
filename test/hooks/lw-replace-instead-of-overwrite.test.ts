@@ -53,7 +53,7 @@ describe('on a return to Plan', () => {
     refused(repo, ['edit', 'D1'], replacingCommand('decision'), 'reworded\n');
     expect(write(repo, ['edit', 'S1'], 'reworded — AC1\n')).toContain('[todo] reworded — AC1\n');
     const other = 'tasks/other.md';
-    writeFileSync(join(repo, '.loopwright', other), layoutTask());
+    writeFileSync(join(repo, '.hewpin', other), layoutTask());
     expect(write(repo, ['edit', 'D1', '--file', other], 'reworded\n', other)).toContain('[asked] reworded\n');
   });
 });

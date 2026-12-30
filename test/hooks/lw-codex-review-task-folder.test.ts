@@ -5,7 +5,7 @@ import { review } from './codex-script.js';
 import { validVerdict } from './fake-codex.js';
 import { DETAILS } from './task-folder-fixtures.js';
 
-const FILE = `.loopwright/${DETAILS}`;
+const FILE = `.hewpin/${DETAILS}`;
 const ADDED = FILE.replace('decisions', 'added');
 
 /** A review of a task whose folder holds decisions.md. */
@@ -15,7 +15,7 @@ const reviewWithFolder = (exec: string) =>
     writeFileSync(join(repo, FILE), '- D1\n  - reason: it is faster\n');
   });
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review change check on the folder of the task', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review change check on the folder of the task', () => {
   it.each([
     ['edits', `fs.appendFileSync('${FILE}', 'edited by codex\\n');`, DETAILS],
     ['deletes', `fs.rmSync('${FILE}');`, DETAILS],

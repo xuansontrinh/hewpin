@@ -40,11 +40,11 @@ describe('plan asks the profile before the scout', () => {
 
 describe('plan passes the chosen profile to the first scout', () => {
   it('the first scout spawn takes effort from effort scout with the chosen profile', () => {
-    expect(scout).toContain('lw.mjs" effort scout --profile');
+    expect(scout).toContain('hewpin.mjs" effort scout --profile');
   });
 
   it('follow-up scouts keep the plain effort command', () => {
-    expect(scout).toMatch(/follow-up[^\n]*lw\.mjs" effort scout`?(?!\s*--profile)/i);
+    expect(scout).toMatch(/follow-up[^\n]*hewpin\.mjs" effort scout`?(?!\s*--profile)/i);
   });
 });
 

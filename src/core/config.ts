@@ -3,7 +3,7 @@ import { PROFILE_NAMES, resolveProfile } from './profiles.js';
 
 export type Role = 'scout' | 'tester' | 'implementer' | 'reviewer';
 
-export interface LoopwrightConfig {
+export interface HewpinConfig {
   maxFixRounds: number;
   crossAgentReview: 'off' | 'codex' | 'claude';
   docsDir: string;
@@ -16,7 +16,7 @@ export interface LoopwrightConfig {
   };
 }
 
-export const DEFAULT_CONFIG: LoopwrightConfig = {
+export const DEFAULT_CONFIG: HewpinConfig = {
   maxFixRounds: 3,
   crossAgentReview: 'codex',
   docsDir: 'docs/agents',
@@ -46,7 +46,7 @@ function merge(base: unknown, over: unknown): unknown {
 }
 
 /** Efforts come only from `profile` (--profile, default balanced); effort keys in the file are ignored. Models are never touched. */
-export function readConfig(path: string, profile?: string): LoopwrightConfig {
+export function readConfig(path: string, profile?: string): HewpinConfig {
   profile ??= 'balanced';
   if (!PROFILE_NAMES.includes(profile)) {
     throw new Error(`Invalid profile in ${path}: ${JSON.stringify(profile)} (allowed: ${PROFILE_NAMES.join(', ')})`);
@@ -62,9 +62,9 @@ export function readConfig(path: string, profile?: string): LoopwrightConfig {
     config = merge(config, parsed);
   }
   const efforts = resolveProfile(profile);
-  const m = (config as LoopwrightConfig).models;
+  const m = (config as HewpinConfig).models;
   m.claude.effort = { ...efforts };
   m.pi.effort = { ...efforts };
   m.crossAgentReviewer.effort = { claude: efforts.reviewer };
-  return config as LoopwrightConfig;
+  return config as HewpinConfig;
 }

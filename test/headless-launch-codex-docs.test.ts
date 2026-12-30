@@ -22,11 +22,11 @@ describe('Codex launches on the headless launch page', () => {
   });
 
   it.each(Object.entries(SANDBOX))('shows the %s launch in the %s sandbox', (role, sandbox) => {
-    const launches = blocks.filter((b) => b.includes('codex exec') && new RegExp(`LOOPWRIGHT_ROLE=${role}\\b`).test(b));
+    const launches = blocks.filter((b) => b.includes('codex exec') && new RegExp(`HEWPIN_ROLE=${role}\\b`).test(b));
     expect(launches.length).toBeGreaterThan(0);
     for (const launch of launches) {
       expect(launch).toMatch(/codex exec\b.*\s--json\b/);
-      expect(launch).toContain(`loopwright-${role}.toml`);
+      expect(launch).toContain(`hewpin-${role}.toml`);
       expect(launch).toContain('-c approval_policy=never');
       expect(launch).toMatch(/<\s*\/dev\/null/);
       expect([...launch.matchAll(/--sandbox[ =](\S+)/g)].map((m) => m[1])).toEqual([sandbox]);
@@ -36,7 +36,7 @@ describe('Codex launches on the headless launch page', () => {
 
 describe('checks after a Codex launch', () => {
   it('runs check-locks after every run', () => {
-    expect(blocks.join('\n')).toMatch(/(?:lw\.mjs|\$\w+)"? check-locks\b/);
+    expect(blocks.join('\n')).toMatch(/(?:hewpin\.mjs|\$\w+)"? check-locks\b/);
     expect(codex).toMatch(/after (each|every) (run|role|launch)/i);
   });
 
@@ -56,9 +56,9 @@ describe('checks after a Codex launch', () => {
 });
 
 describe('stop gate paragraph in the enforcement docs', () => {
-  it('names LOOPWRIGHT_ROLE as the way a role session on any tool ends unblocked', () => {
+  it('names HEWPIN_ROLE as the way a role session on any tool ends unblocked', () => {
     const [gate = ''] = lines(readRepoFile('docs/enforcement.md'), '**Stop gate**');
-    const sentences = gate.split(/(?<=\.)\s+/).filter((s) => s.includes('LOOPWRIGHT_ROLE'));
+    const sentences = gate.split(/(?<=\.)\s+/).filter((s) => s.includes('HEWPIN_ROLE'));
     expect(sentences.join(' ')).toMatch(/(any|every) tool|all( three)? tools/i);
   });
 });

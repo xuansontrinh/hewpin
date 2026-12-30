@@ -6,7 +6,7 @@ import { codexEnv, doctor, flagValues, okChecks, readCalls, startedRepo, validVe
 import { runLw } from './helpers.js';
 
 describe.skipIf(process.platform === 'win32')(
-  'lw.mjs codex-review keeps the exclusions the codex config writes in other TOML forms',
+  'hewpin.mjs codex-review keeps the exclusions the codex config writes in other TOML forms',
   () => {
     const excludes = (toml: string, repoToml?: string) => {
       const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-codex-home-')));
@@ -27,7 +27,7 @@ describe.skipIf(process.platform === 'win32')(
       const exec = readCalls(codex.calls).find((c) => c.argv[0] === 'exec')!;
       return flagValues(exec.argv, '-c').find((v) => v.startsWith('shell_environment_policy.exclude='));
     };
-    const want = 'shell_environment_policy.exclude=["EXAMPLE_*","LOOPWRIGHT_HOOKS"]';
+    const want = 'shell_environment_policy.exclude=["EXAMPLE_*","HEWPIN_HOOKS"]';
 
     it('carries over the repository config exclusions next to the user config ones', () => {
       expect(excludes('', 'shell_environment_policy.exclude = ["EXAMPLE_*"]\n')).toBe(want);
@@ -36,7 +36,7 @@ describe.skipIf(process.platform === 'win32')(
           'shell_environment_policy.exclude = ["USER_*"]\n',
           '[shell_environment_policy]\nexclude = ["REPO_*"]\n',
         ),
-      ).toBe('shell_environment_policy.exclude=["USER_*","REPO_*","LOOPWRIGHT_HOOKS"]');
+      ).toBe('shell_environment_policy.exclude=["USER_*","REPO_*","HEWPIN_HOOKS"]');
     });
 
     it('reads a dotted key', () => {
@@ -54,7 +54,7 @@ describe.skipIf(process.platform === 'win32')(
     it('reads a multi-line list with comments and a bracket inside a pattern', () => {
       expect(excludes('[shell_environment_policy]\nexclude = [\n  "EXAMPLE_*", # a comment, "quoted"\n]\n')).toBe(want);
       expect(excludes('[shell_environment_policy]\nexclude = ["A[1]"]\n')).toBe(
-        'shell_environment_policy.exclude=["A[1]","LOOPWRIGHT_HOOKS"]',
+        'shell_environment_policy.exclude=["A[1]","HEWPIN_HOOKS"]',
       );
     });
   },

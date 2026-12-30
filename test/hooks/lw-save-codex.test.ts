@@ -4,7 +4,7 @@ import { runLw } from './helpers.js';
 import {
   contextFailure,
   finding,
-  loopwrightFiles,
+  hewpinFiles,
   lw,
   roundMark,
   saveFindings,
@@ -27,9 +27,9 @@ function codexReview(exec: string) {
   return { repo, run };
 }
 
-const leftovers = (repo: string) => loopwrightFiles(repo).filter((p) => p.endsWith('codex-review.json'));
+const leftovers = (repo: string) => hewpinFiles(repo).filter((p) => p.endsWith('codex-review.json'));
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review saves its result', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review saves its result', () => {
   it('saves the findings with their slice and round', () => {
     const { repo, run } = codexReview(WRITE);
     expect(run().verdict).toEqual(verdict);

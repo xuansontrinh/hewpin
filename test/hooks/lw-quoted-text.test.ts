@@ -60,7 +60,7 @@ describe('free text is saved as a quote', () => {
 
   it('quotes a goal handed to a new worktree', () => {
     const { worktree, stub } = JSON.parse(lw(makeRepo(), ['worktree', 'cache the parser'], `${TEXT}\n`));
-    const text = readFileSync(join(worktree, '.loopwright', stub), 'utf8');
+    const text = readFileSync(join(worktree, '.hewpin', stub), 'utf8');
     expect(held(text, 'Goal')).toBe(TEXT);
     expect(sectionOf(text, 'Evidence')).toBe('');
   });

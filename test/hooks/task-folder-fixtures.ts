@@ -77,7 +77,7 @@ function filled(repo: string, passed: boolean): string {
 
 /** Leaves the files as a `command` that stopped after its last folder write, before the write of the main file. */
 export function stopBeforeMain(repo: string, command: () => void): void {
-  const file = join(repo, '.loopwright', TASK);
+  const file = join(repo, '.hewpin', TASK);
   const main = readFileSync(file);
   command();
   writeFileSync(file, main);
@@ -89,7 +89,7 @@ export const listed = (text: string, id: string) => lines(text, new RegExp(`^- $
 export const mainDetails = (repo: string) => lines(sectionOf(taskText(repo), 'Decisions')!, /^\s+- /);
 
 function expectDetailsInFolder(repo: string): void {
-  expect(existsSync(join(repo, '.loopwright', DETAILS)), `${DETAILS} exists`).toBe(true);
+  expect(existsSync(join(repo, '.hewpin', DETAILS)), `${DETAILS} exists`).toBe(true);
   expect(mainDetails(repo)).toEqual([]);
   expect(listed(taskText(repo), 'D1')).toEqual([]);
 }
@@ -110,6 +110,6 @@ export const show = (repo: string, ...ids: string[]) => lw(repo, ['show', ...ids
 
 /** The main file followed by every file of its folder. */
 export const wholeTask = (repo: string): string =>
-  [TASK, ...readdirSync(join(repo, '.loopwright', FOLDER)).map((name) => `${FOLDER}/${name}`)]
-    .map((rel) => readFileSync(join(repo, '.loopwright', rel), 'utf8'))
+  [TASK, ...readdirSync(join(repo, '.hewpin', FOLDER)).map((name) => `${FOLDER}/${name}`)]
+    .map((rel) => readFileSync(join(repo, '.hewpin', rel), 'utf8'))
     .join('\n');

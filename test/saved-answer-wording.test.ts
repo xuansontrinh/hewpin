@@ -78,7 +78,7 @@ describe('the yes to an override', () => {
 describe.each(['flow', 'plan', 'fix'])('a goal intake in the %s skill', (name) => {
   it('asks the question that was open before it again', () => {
     const step = onlyLine(sectionOf(readSkill(name), 'Goal intake'), 'open before the intake');
-    expect(step).toMatch(/ask it again with the options `lw\.mjs context main` prints/);
+    expect(step).toMatch(/ask it again with the options `hewpin\.mjs context main` prints/);
     expect(step).toBe(onlyLine(readSkill('flow'), 'open before the intake'));
   });
 });

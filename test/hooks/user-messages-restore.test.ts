@@ -13,7 +13,7 @@ function activeTask(decisions = 2): string {
   const repo = makeRepo();
   const lines = Array.from({ length: decisions }, (_, i) => `- D${i + 1}: decision number ${i + 1}`);
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     `# T\n\nstatus: active\nstage: plan\n\n## Goal\n\nShip it.\n\n## Decisions\n\n${lines.join('\n')}\n`,
   );
   runLw(repo, ['start', TASK]);
@@ -50,7 +50,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
 
   it('points back to the rules when the task file is gone', () => {
     const repo = activeTask();
-    rmSync(join(repo, '.loopwright', TASK));
+    rmSync(join(repo, '.hewpin', TASK));
     const text = restore(repo, tool);
     expect(text).toContain('Stage: build');
     expect(rulesLine(text)).toBeDefined();
@@ -59,7 +59,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
   it('keeps the rules line, the next step and the hook size limit with many decisions', () => {
     const text = restore(activeTask(600), tool);
     expect(rulesLine(text)).toBeDefined();
-    expect(text).toContain('Continue /loopwright-build; locked tests must not be edited.');
+    expect(text).toContain('Continue /hewpin-build; locked tests must not be edited.');
     expect(Buffer.byteLength(text)).toBeLessThanOrEqual(10_000);
   });
 });

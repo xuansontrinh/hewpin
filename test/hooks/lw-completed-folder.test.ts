@@ -7,7 +7,7 @@ import { settingsOf, taskText } from './lw-write-helpers.js';
 import { has, lockedTask } from './pause-fixtures.js';
 
 function seed(repo: string, rel: string, text: string): void {
-  const file = join(repo, '.loopwright', rel);
+  const file = join(repo, '.hewpin', rel);
   mkdirSync(join(file, '..'), { recursive: true });
   writeFileSync(file, text);
 }

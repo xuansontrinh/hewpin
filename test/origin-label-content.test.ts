@@ -43,7 +43,7 @@ describe('skill and agent files', () => {
   });
 
   it('name the source wherever Review makes a finding a follow-up', () => {
-    const steps = lines(readSkill('review'), 'lw.mjs" add followup');
+    const steps = lines(readSkill('review'), 'hewpin.mjs" add followup');
     expect(steps).not.toEqual([]);
     for (const s of steps) expect(s).toContain('--from Reviewer');
   });

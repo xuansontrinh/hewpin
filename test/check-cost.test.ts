@@ -25,10 +25,10 @@ const COUNTS = [0, 68];
 const GROWN = {
   committed: 'prompts/standards.md',
   staged: 'agents/scout.md',
-  unstaged: 'skills/loopwright-park/SKILL.md',
+  unstaged: 'skills/hewpin-park/SKILL.md',
 };
 const SHRUNK = 'agents/tester.md';
-const ADDED = 'skills/loopwright-extra/SKILL.md';
+const ADDED = 'skills/hewpin-extra/SKILL.md';
 const REMOVED = 'prompts/blocked-branch.md';
 const CHANGED_ON_MAIN = 'prompts/glossary.md';
 /** Ten characters, twenty bytes. */
@@ -47,8 +47,8 @@ function checkCost(repo: string, home: string) {
   return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
-/** A repository on main that holds loopwright's content and CLAUDE.md, with an active task. */
-function loopwrightRepo(): string {
+/** A repository on main that holds Hewpin's content and CLAUDE.md, with an active task. */
+function hewpinRepo(): string {
   const repo = makeRepo();
   cpSync(contentRoot(), join(repo, 'content'), { recursive: true });
   writeFileSync(join(repo, 'CLAUDE.md'), readRepoFile('CLAUDE.md'));
@@ -61,12 +61,12 @@ function loopwrightRepo(): string {
 
 function ownHome(): string {
   const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-cost-home-')));
-  mkdirSync(join(home, '.config/loopwright'), { recursive: true });
-  writeFileSync(join(home, '.config/loopwright/config.json'), '{}\n');
+  mkdirSync(join(home, '.config/hewpin'), { recursive: true });
+  writeFileSync(join(home, '.config/hewpin/config.json'), '{}\n');
   return home;
 }
 
-/** Everything the check must leave alone; `.loopwright/` is among the files. */
+/** Everything the check must leave alone; `.hewpin/` is among the files. */
 const userState = (repo: string, home: string) => ({
   files: Object.entries(filesIn(repo)).filter(([path]) => !path.startsWith('.git/')),
   index: git(repo, ['ls-files', '--stage']),
@@ -104,7 +104,7 @@ describe('check:cost on a branch with changes', () => {
   };
 
   beforeAll(() => {
-    repo = loopwrightRepo();
+    repo = hewpinRepo();
     const home = ownHome();
     onMain = sizes();
     git(repo, ['switch', '-q', '-c', 'work']);
@@ -119,14 +119,14 @@ describe('check:cost on a branch with changes', () => {
     git(repo, ['add', content(GROWN.staged)]);
     appendFileSync(content(GROWN.unstaged), TWENTY_BYTES);
     writeFileSync(content(SHRUNK), readContent(SHRUNK, content('')).slice(20));
-    mkdirSync(content('skills/loopwright-extra'));
+    mkdirSync(content('skills/hewpin-extra'));
     writeFileSync(content(ADDED), 'x'.repeat(1234));
     rmSync(content(REMOVED));
     appendFileSync(join(repo, 'CLAUDE.md'), TWENTY_BYTES);
     // Leading spaces make every output longer and leave its JSON readable.
-    const [shebang, ...code] = readContent('hooks/lw.mjs', content('')).split('\n');
+    const [shebang, ...code] = readContent('hooks/hewpin.mjs', content('')).split('\n');
     writeFileSync(
-      content('hooks/lw.mjs'),
+      content('hooks/hewpin.mjs'),
       [shebang, `process.stdout.write(' '.repeat(${LONGER_OUTPUT}));`, ...code].join('\n'),
     );
 
@@ -206,7 +206,7 @@ describe('check:cost on a branch with changes', () => {
 
 describe('check:cost setup', () => {
   it('stops with a message that names the missing main branch', () => {
-    const repo = loopwrightRepo();
+    const repo = hewpinRepo();
     git(repo, ['branch', '-q', '-m', 'trunk']);
     const r = checkCost(repo, ownHome());
     expect(r.exitCode).toBe(1);

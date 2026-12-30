@@ -16,7 +16,7 @@ describe('helper files that load no protections, in the pi rules', () => {
   });
 
   it('are fixed by an install with the hooks, or by listing the protection in a file of the user', () => {
-    expect(rules).toContain('`npx loopwright init`');
+    expect(rules).toContain('`hewpin init`');
     expect(rules).toContain('--no-hook');
     expect(rules).toMatch(/\b(?:add|list|put)\b[^\n]*`extensions`/i);
   });

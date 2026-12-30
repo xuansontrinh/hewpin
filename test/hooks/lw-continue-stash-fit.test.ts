@@ -10,7 +10,7 @@ import { changeableTask, stashes, statusOf, write } from './pause-change-fixture
 const folderContents = (repo: string) => ({
   files: readdirSync(repo, { recursive: true, encoding: 'utf8' })
     .map((rel) => rel.split(sep).join('/'))
-    .filter((rel) => !/^(\.git|\.loopwright|sub)(\/|$)/.test(rel) && statSync(join(repo, rel)).isFile())
+    .filter((rel) => !/^(\.git|\.hewpin|sub)(\/|$)/.test(rel) && statSync(join(repo, rel)).isFile())
     .sort()
     .map((rel) => [rel, readFileSync(join(repo, rel), 'utf8')]),
   index: git(repo, ['ls-files', '--stage']),

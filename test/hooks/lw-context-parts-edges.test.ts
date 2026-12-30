@@ -58,15 +58,15 @@ it('keeps a heading with its first entry', () => {
 it('says how many parts there are, which one each is, and that the last one ends it', () => {
   const parts = contextParts(longTask(), 'tester');
   const total = parts.length;
-  expect(parts[1]).toMatch(new RegExp(`^loopwright: starting context for the tester, .*, part 2 of ${total}\n`));
+  expect(parts[1]).toMatch(new RegExp(`^hewpin: starting context for the tester, .*, part 2 of ${total}\n`));
   expect(parts.at(-1)).toMatch(new RegExp(`This is the last of ${total} parts of the starting context\\.\n$`));
 });
 
 it('names the next part with the path relative to the repo when the state tool is installed in it', () => {
   const repo = longTask();
   mkdirSync(join(repo, '.agents'));
-  cpSync(resolve(__dirname, '../../content'), join(repo, '.agents/loopwright'), { recursive: true });
-  const typed = '.agents/loopwright/hooks/lw.mjs';
+  cpSync(resolve(__dirname, '../../content'), join(repo, '.agents/hewpin'), { recursive: true });
+  const typed = '.agents/hewpin/hooks/hewpin.mjs';
   const r = spawnSync('node', [typed, 'context', 'reviewer'], { cwd: repo, encoding: 'utf8', env: isolatedEnv() });
   expect(r.stdout).toContain(`: node "${typed}" context reviewer --pass blind --part 2\n`);
 });

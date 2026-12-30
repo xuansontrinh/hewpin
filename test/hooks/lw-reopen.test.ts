@@ -22,7 +22,7 @@ function built(): string {
   return repo;
 }
 
-describe('lw.mjs reopen', () => {
+describe('hewpin.mjs reopen', () => {
   it('after Build began, reopen test sets the stage and records the reason in history', () => {
     const repo = built();
     const r = runLw(repo, ['reopen', 'test', 'sibling bug needs a repro test']);
@@ -62,7 +62,7 @@ describe('lw.mjs reopen', () => {
     const before = status(repo);
     const r = runLw(repo, ['reopen', 'test', 'too early']);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain('loopwright:');
+    expect(r.stderr).toContain('hewpin:');
     const after = status(repo);
     expect(after.stage).toBe('test');
     expect(after.history).toEqual(before.history);
@@ -77,7 +77,7 @@ describe('lw.mjs reopen', () => {
     for (const target of ['build', 'review', 'done', 'bogus']) {
       const r = runLw(repo, ['reopen', target, 'some reason']);
       expect(r.code, target).toBe(1);
-      expect(r.stderr, target).toContain('loopwright:');
+      expect(r.stderr, target).toContain('hewpin:');
     }
     expect(runLw(repo, ['reopen']).code).toBe(1);
     expect(status(repo).stage).toBe('build');

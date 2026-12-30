@@ -3,7 +3,7 @@ import { expectSavedBeforeResume } from './answer-order.js';
 import { lines, readContent, readSkill } from './helpers.js';
 import { sectionOf } from './skill-text.js';
 
-const RESUME = 'lw.mjs" resume';
+const RESUME = 'hewpin.mjs" resume';
 const remote = readContent('prompts/remote-operations.md');
 
 describe.each([

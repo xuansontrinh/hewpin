@@ -125,7 +125,7 @@ describe('log refuses', () => {
   it.each([[[EXTRA]], [['rounds', EXTRA]]])('%j and names the word it does not know', (words) => {
     const r = runLw(taskRepo(), ['log', ...words]);
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(new RegExp(`^loopwright: log\\b.*${EXTRA}`));
+    expect(r.stderr).toMatch(new RegExp(`^hewpin: log\\b.*${EXTRA}`));
     expect(r.stdout).toBe('');
   });
 });

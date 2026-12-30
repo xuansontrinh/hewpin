@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { LW, isolatedEnv } from './helpers.js';
+import { HEWPIN, isolatedEnv } from './helpers.js';
 
 export interface OpenStdinRun {
   finished: boolean;
@@ -8,10 +8,10 @@ export interface OpenStdinRun {
   stderr: string;
 }
 
-/** Run `lw.mjs` with a stdin that is never written to or closed, as an open socket is; gives up after `boundMs` and kills it. */
+/** Run `hewpin.mjs` with a stdin that is never written to or closed, as an open socket is; gives up after `boundMs` and kills it. */
 export function runLwWithOpenStdin(cwd: string, args: string[], boundMs = 3000): Promise<OpenStdinRun> {
   return new Promise((resolve, reject) => {
-    const child = spawn('node', [LW, ...args], { cwd, env: isolatedEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn('node', [HEWPIN, ...args], { cwd, env: isolatedEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => (stdout += d));

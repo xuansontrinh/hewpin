@@ -15,7 +15,7 @@ function review(exec: string, prepare: (repo: string) => void = () => {}, env: R
   return JSON.parse(r.stdout);
 }
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review names changed files', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review names changed files', () => {
   it('names the file when codex edits it and then exits non-zero', () => {
     const result = review(`fs.writeFileSync('a.txt', 'edited\\n'); console.error('interrupted'); process.exit(2);`);
     expect(result).not.toHaveProperty('verdict');
@@ -25,20 +25,20 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review names changed
 
   it('names the file when codex edits it and then times out', { timeout: 30_000 }, () => {
     const result = review(`fs.writeFileSync('a.txt', 'edited\\n'); setInterval(() => {}, 1000);`, undefined, {
-      LOOPWRIGHT_CODEX_TIMEOUT_MS: '2000',
+      HEWPIN_CODEX_TIMEOUT_MS: '2000',
     });
     expect(result.error).toMatch(/timed out.*a\.txt/);
   });
 
-  it('names a file the repository tracks under .loopwright', () => {
-    const result = review(`fs.appendFileSync('.loopwright/config.json', ' '); ${WRITE_VERDICT}`, (repo) =>
-      git(repo, ['add', '-f', '.loopwright/config.json']),
+  it('names a file the repository tracks under .hewpin', () => {
+    const result = review(`fs.appendFileSync('.hewpin/config.json', ' '); ${WRITE_VERDICT}`, (repo) =>
+      git(repo, ['add', '-f', '.hewpin/config.json']),
     );
-    expect(result.error).toContain('.loopwright/config.json');
+    expect(result.error).toContain('.hewpin/config.json');
   });
 
   it('keeps the verdict when the repository tracks the task file', () => {
-    const result = review(WRITE_VERDICT, (repo) => git(repo, ['add', '-f', '.loopwright/tasks/t.md']));
+    const result = review(WRITE_VERDICT, (repo) => git(repo, ['add', '-f', '.hewpin/tasks/t.md']));
     expect(result).toEqual({ verdict: validVerdict });
   });
 

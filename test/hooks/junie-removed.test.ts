@@ -8,7 +8,7 @@ import { buildTask } from './stop-gate-helpers.js';
 
 const FIX = resolve(__dirname, '../fixtures/hooks');
 
-describe('lw.mjs instructions in a repository with .junie guideline files', () => {
+describe('hewpin.mjs instructions in a repository with .junie guideline files', () => {
   const LINKS = 'See [more](/docs/more.md) and [gone](/docs/gone.md).\n';
 
   it.each([

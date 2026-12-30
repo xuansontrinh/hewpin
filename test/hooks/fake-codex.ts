@@ -69,7 +69,7 @@ const fs = require('fs');
 const argv = process.argv.slice(2);
 const env = process.env;
 const log = (extra) =>
-  fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ argv, hooks: env.LOOPWRIGHT_HOOKS ?? null, cwd: process.cwd(), ...extra }) + '\\n');
+  fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ argv, hooks: env.HEWPIN_HOOKS ?? null, cwd: process.cwd(), ...extra }) + '\\n');
 const hang = () => setInterval(() => {}, 1000);
 const work = argv.includes('-C') ? argv[argv.indexOf('-C') + 1] : process.cwd();
 
@@ -147,7 +147,7 @@ export function startedRepo(
 ): string {
   const repo = makeRepo();
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     `# T\n\nstatus: active\nstage: plan\nprofile: ${opts.profile ?? 'balanced'}\n\n## Goal\n\nx\n`,
   );
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
@@ -163,7 +163,7 @@ export function startedRepo(
       },
     },
   };
-  writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify(config));
+  writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify(config));
   return repo;
 }
 

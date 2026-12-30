@@ -3,7 +3,7 @@ import { basename, dirname, join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { CommandOptions } from '../core/options.js';
 import type { Targets } from '../core/targets.js';
-import type { LoopwrightConfig, Role } from '../core/config.js';
+import type { HewpinConfig, Role } from '../core/config.js';
 import type { InstallWriter } from '../core/writer.js';
 import { listContent, readContent, renderTemplate } from '../core/content.js';
 import { parseAgentSource, renderClaudeAgent, renderCodexAgent, renderPiAgent } from '../generate/agents.js';
@@ -58,7 +58,7 @@ export function planWiring(targets: Targets, opts: CommandOptions): WiringPlan[]
 const relativeTo = (from: string, to: string): string => relative(from, to).replaceAll(sep, '/');
 
 export const restartPiWarning = (extension: 'old' | 'removed', verb: 'replace' | 'unload'): string =>
-  `If pi is running, quit it and start it again: it still runs the ${extension} loopwright extension, and \`/new\` and \`/reload\` do not ${verb} it.`;
+  `If pi is running, quit it and start it again: it still runs the ${extension} Hewpin extension, and \`/new\` and \`/reload\` do not ${verb} it.`;
 
 export const inPiExtension = (targets: Targets, abs: string): boolean => abs.startsWith(targets.piExtensionDir + sep);
 
@@ -69,13 +69,13 @@ export const inPiExtension = (targets: Targets, abs: string): boolean => abs.sta
 export async function installAll(
   targets: Targets,
   writer: InstallWriter,
-  config: LoopwrightConfig,
+  config: HewpinConfig,
   opts: CommandOptions,
   link: LinkAction = 'skip',
 ): Promise<{ changed: boolean; piReplaced: boolean }> {
   const wiring = planWiring(targets, opts);
   let changed = false;
-  const vars = { LW_HOME: targets.lwHomeRef };
+  const vars = { HEWPIN_HOME: targets.hewpinHomeRef };
 
   const put = async (abs: string, content: string): Promise<boolean> => {
     const outcome = await writer.writeFile(abs, content);
@@ -126,7 +126,7 @@ export async function installAll(
   }
 
   // Relative in a repo, which can be checked out anywhere; absolute in the home folder, where ~/.pi may be a link.
-  const hooks = join(targets.lwHome, 'hooks');
+  const hooks = join(targets.hewpinHome, 'hooks');
   const piHooks = targets.mode === 'repo' ? relativeTo(targets.piExtensionDir, hooks) : pathToFileURL(hooks).href;
   let piWritten = false;
   for (const f of piFiles) {
@@ -137,7 +137,7 @@ export async function installAll(
   for (const sub of ['hooks', 'prompts', 'schemas']) {
     for (const f of listContent(sub)) {
       const raw = readContent(`${sub}/${f}`);
-      await put(join(targets.lwHome, sub, f), sub === 'hooks' ? raw : renderTemplate(raw, vars));
+      await put(join(targets.hewpinHome, sub, f), sub === 'hooks' ? raw : renderTemplate(raw, vars));
     }
   }
 

@@ -6,7 +6,7 @@ const implementer = readContent(`agents/implementer.md`);
 
 describe('moving a work item to another slice', () => {
   it('the writer reference names edit --slice for work items', () => {
-    const edit = enforcement.split('\n').filter((l) => l.includes('`lw.mjs edit <id>`'));
+    const edit = enforcement.split('\n').filter((l) => l.includes('`hewpin.mjs edit <id>`'));
     expect(edit.join('\n')).toContain('--slice S<n>|whole');
   });
 

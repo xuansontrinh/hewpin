@@ -176,7 +176,7 @@ describe('the instructions command only reads', () => {
   });
 
   it.each([
-    ['without .loopwright/', () => repoWith({ 'AGENTS.md': 'x\n' })],
+    ['without .hewpin/', () => repoWith({ 'AGENTS.md': 'x\n' })],
     ['with an active task', taskRepo],
   ])('changes no file in a repository %s', (_name, makeRepository) => {
     const repo = makeRepository();

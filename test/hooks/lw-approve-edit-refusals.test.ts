@@ -5,7 +5,7 @@ import { approve, ask, buildingRepo, editBlock, REASON } from './approved-edit-f
 import { runLw } from './helpers.js';
 import { refusesWith } from './refusal-helpers.js';
 
-const OWN = /loopwright: (usage: )?approve-edit\b/;
+const OWN = /hewpin: (usage: )?approve-edit\b/;
 const APPROVE = ['approve-edit', 'a.txt', '--reason', REASON];
 const run = (repo: string, calls: string[][]) => {
   for (const call of calls) expect(runLw(repo, call).code).toBe(0);
@@ -68,13 +68,13 @@ describe('an unused approval', () => {
     run(repo, calls);
     run(repo, [['stage', 'build']]);
     expect(editBlock(repo)).toContain('a.txt is a locked acceptance test');
-    refusesWith(repo, ['lock', 'a.txt'], /loopwright: /);
+    refusesWith(repo, ['lock', 'a.txt'], /hewpin: /);
   });
 
   it('cannot be used in the stage moved to', () => {
     const repo = buildingRepo();
     approve(repo);
     run(repo, [['stage', 'review']]);
-    refusesWith(repo, ['lock', 'a.txt'], /loopwright: /);
+    refusesWith(repo, ['lock', 'a.txt'], /hewpin: /);
   });
 });

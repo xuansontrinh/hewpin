@@ -26,7 +26,7 @@ const result = (r: { stdout: string; stderr: string }) => {
 const review = (repo: string, PATH: string, env: Env = {}) =>
   result(runLw(repo, ['codex-review'], 'prompt\n', { PATH, ...env }));
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review with a verbose or stuck codex', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review with a verbose or stuck codex', () => {
   it('keeps the verdict of a run that prints more than 1 MB to stderr', () => {
     const PATH = codexWith(
       `process.stderr.write('x'.repeat(1.2 * 1024 * 1024)); fs.writeFileSync(out, ${JSON.stringify(JSON.stringify(validVerdict))});`,
@@ -42,14 +42,14 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review with a verbos
       setInterval(() => {}, 1000);`);
     const r = review(startedRepo({ codexModel: 'inherit' }), PATH, {
       KID_PID_FILE: pidFile,
-      LOOPWRIGHT_CODEX_TIMEOUT_MS: '2000',
+      HEWPIN_CODEX_TIMEOUT_MS: '2000',
     });
     expect(r.error).toMatch(/timed out/);
     expect(() => process.kill(Number(readFileSync(pidFile, 'utf8')), 0)).toThrow(/ESRCH/);
   });
 });
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review call and result checks', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review call and result checks', () => {
   const run = (extra: Env, repo = startedRepo({ codexModel: 'inherit' })) => {
     const codex = codexEnv(true);
     const r = runLw(repo, ['codex-review'], 'prompt\n', {
@@ -60,7 +60,7 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review call and resu
     return { out: result(r), calls: readCalls(codex.calls) };
   };
 
-  it('adds LOOPWRIGHT_HOOKS to the exclusions already in the codex config', () => {
+  it('adds HEWPIN_HOOKS to the exclusions already in the codex config', () => {
     const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-codex-home-')));
     writeFileSync(
       join(home, 'config.toml'),
@@ -70,7 +70,7 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review call and resu
     const policy = flagValues(calls.find((c) => c.argv[0] === 'exec')!.argv, '-c').find((v) =>
       v.startsWith('shell_environment_policy.exclude='),
     );
-    expect(policy).toBe('shell_environment_policy.exclude=["AWS_*","GH_*","LOOPWRIGHT_HOOKS"]');
+    expect(policy).toBe('shell_environment_policy.exclude=["AWS_*","GH_*","HEWPIN_HOOKS"]');
   });
 
   it.each([
@@ -129,7 +129,7 @@ else { process.stdout.write(${JSON.stringify(catalog('gpt-6.2-astra'))}); proces
 
   it('uses the shipped astra model when config.json names no Codex model, so an unlisted one falls back to Claude', () => {
     const repo = startedRepo();
-    writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify({ crossAgentReview: 'codex' }));
+    writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify({ crossAgentReview: 'codex' }));
     const { PATH } = codexEnv(true);
     const { reviewer } = briefReviewer(repo, { PATH, ...ready, FAKE_MODELS_OUT: catalog('gpt-5') });
     expect(reviewer?.cli).toBe('claude');

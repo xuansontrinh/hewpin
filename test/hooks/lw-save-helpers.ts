@@ -38,7 +38,7 @@ export function savingTask(): { repo: string; file: string } {
     lw(task.repo, ['stage', 'build']);
     return task.repo;
   });
-  return { repo, file: join(repo, '.loopwright', TASK) };
+  return { repo, file: join(repo, '.hewpin', TASK) };
 }
 
 export const logRound = (repo: string) =>
@@ -72,7 +72,7 @@ export const verdictWith = (blocking: Finding[], undecided: Finding[] = []) => (
 });
 
 /** What a reviewer that may only answer with a verdict returns when it cannot load its starting context. */
-export const contextFailure = (location = 'node "/lw home/hooks/lw.mjs" context reviewer --pass blind') =>
+export const contextFailure = (location = 'node "/lw home/hooks/hewpin.mjs" context reviewer --pass blind') =>
   verdictWith([finding(location, 'denied')]);
 
 export const saveFindings = (repo: string, blocking: Finding[], undecided?: Finding[]) =>
@@ -87,16 +87,16 @@ export function saveEach(repo: string): void {
 
 export const savedEach = (repo: string) => KINDS.map((kind) => lw(repo, ['saved', kind]));
 
-/** The files under .loopwright/, as `/`-separated paths from it. */
-export function loopwrightFiles(repo: string): string[] {
-  const root = join(repo, '.loopwright');
+/** The files under .hewpin/, as `/`-separated paths from it. */
+export function hewpinFiles(repo: string): string[] {
+  const root = join(repo, '.hewpin');
   return readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter((rel) => statSync(join(root, rel)).isFile())
     .map((rel) => rel.split(sep).join('/'));
 }
 
 export const filesHolding = (repo: string, text: string) =>
-  loopwrightFiles(repo).filter((rel) => readFileSync(join(repo, '.loopwright', rel), 'utf8').includes(text));
+  hewpinFiles(repo).filter((rel) => readFileSync(join(repo, '.hewpin', rel), 'utf8').includes(text));
 
 export const sliceMark = /\bS2\b/;
 export const roundMark = (n: number) => new RegExp(`\\bR${n}\\b|\\bround"?:? ?${n}\\b`, 'i');

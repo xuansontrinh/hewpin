@@ -11,8 +11,8 @@ const mermaid = (body: string) => [...body.matchAll(/```mermaid\n([\s\S]*?)```/g
 describe('README documents the fix path', () => {
   const readme = readRepoFile('README.md');
 
-  it('commands table lists /loopwright-fix', () => {
-    const row = lines(readme).find((l) => /^\|\s*`\/loopwright-fix`/.test(l));
+  it('commands table lists /hewpin-fix', () => {
+    const row = lines(readme).find((l) => /^\|\s*`\/hewpin-fix`/.test(l));
     expect(row).toBeDefined();
     expect(row).toMatch(/bug|fix/i);
   });
@@ -48,7 +48,7 @@ describe('workflow doc documents the fix path', () => {
   it('has a fix section covering repro test, root cause, siblings and the no-repro stop', () => {
     const fix = section(workflow, /^#{2,3} .*\bfix/i);
     expect(fix).not.toBe('');
-    expect(fix).toContain('/loopwright-fix');
+    expect(fix).toContain('/hewpin-fix');
     expect(fix).toContain('[repro]');
     expect(fix).toMatch(/root cause/i);
     expect(fix).toMatch(/sibling/i);
@@ -57,8 +57,8 @@ describe('workflow doc documents the fix path', () => {
 });
 
 describe('installation doc lists the fix skill', () => {
-  it('skill list includes loopwright-fix', () => {
-    const line = lines(readRepoFile('docs/installation.md')).find((l) => l.includes('.agents/skills/loopwright-'));
+  it('skill list includes hewpin-fix', () => {
+    const line = lines(readRepoFile('docs/installation.md')).find((l) => l.includes('.agents/skills/hewpin-'));
     expect(line).toBeDefined();
     expect(line).toMatch(/\bfix\b/);
   });

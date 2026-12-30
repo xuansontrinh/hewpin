@@ -2,14 +2,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../../src/core/config.js';
-import { LW, makeRepo, runLw } from './helpers.js';
+import { HEWPIN, makeRepo, runLw } from './helpers.js';
 import { refused, writerTask } from './lw-write-helpers.js';
 
 describe('state tool without Simplify', () => {
   it('brief config has no simplify key', () => {
     const repo = makeRepo();
     writeFileSync(
-      join(repo, '.loopwright/tasks/t.md'),
+      join(repo, '.hewpin/tasks/t.md'),
       '# T\n\nstatus: active\nstage: plan\nprofile: balanced\n\n## Goal\n\nx\n',
     );
     expect(runLw(repo, ['start', 'tasks/t.md']).code).toBe(0);
@@ -19,7 +19,7 @@ describe('state tool without Simplify', () => {
 
   it('DEFAULT_CONFIG and default-config.json have no simplify key', () => {
     expect(DEFAULT_CONFIG).not.toHaveProperty('simplify');
-    const file = JSON.parse(readFileSync(join(LW, '../default-config.json'), 'utf8'));
+    const file = JSON.parse(readFileSync(join(HEWPIN, '../default-config.json'), 'utf8'));
     expect(file).not.toHaveProperty('simplify');
   });
 

@@ -28,7 +28,7 @@ const emptyFolderInPlaceOfSubmodule = () => {
   return repo;
 };
 
-describe('lw.mjs review-diff --base with sub-repos in unusual states', () => {
+describe('hewpin.mjs review-diff --base with sub-repos in unusual states', () => {
   it('shows the files of a nested repo that has no commit yet', () => {
     const repo = workRepoWithTask();
     nestedRepo(join(repo, DIR), 'n.txt', false);

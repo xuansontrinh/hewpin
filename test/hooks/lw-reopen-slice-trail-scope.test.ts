@@ -28,7 +28,7 @@ describe('a go-back left in a task that was replaced', () => {
       settings: { tier: 'large' },
       body: `${DEFAULT_BODY}\n## 🧩 Slices\n\n- S1 ✅ [passed] first slice — AC1\n- S2 ✅ [passed] second slice — AC1\n- S3 ⬜ [todo] third slice — AC1\n`,
     });
-    const file = join(s.repo, '.loopwright', 'tasks', 'u.md');
+    const file = join(s.repo, '.hewpin', 'tasks', 'u.md');
     writeFileSync(file, other);
     expect(runLw(s.repo, ['start', 'tasks/u.md', '--force']).code).toBe(0);
     expect(brief().reopened).toBeNull();

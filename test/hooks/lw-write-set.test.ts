@@ -50,7 +50,7 @@ describe('set', () => {
     const { repo } = writerTask();
     const other = 'tasks/other.md';
     writeFileSync(
-      join(repo, '.loopwright', other),
+      join(repo, '.hewpin', other),
       `# Other\n\n\`\`\`yaml\n${line('kind', 'feature')}\n${line('status', 'proposed')}\n\`\`\`\n\n## Goal\n\nx\n`,
     );
     const active = taskText(repo);

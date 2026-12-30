@@ -5,7 +5,7 @@ import { sectionOf } from './skill-text.js';
 const workflow = readRepoFile('docs/workflow.md');
 const benchmarking = readRepoFile('docs/benchmarking.md');
 const gates = sectionOf(readSkill('flow'), 'Gates: stop and wait for the user');
-const stops = sectionOf(workflow, 'Where loopwright stops and waits for you');
+const stops = sectionOf(workflow, 'Where Hewpin stops and waits for you');
 
 const PAGES: [string, string][] = [
   ['docs/workflow.md', workflow],

@@ -41,7 +41,7 @@ describe('save keeps each text word for word', () => {
       for (const part of [location, expectation, proof]) expect(printed).toContain(part);
   });
 
-  it('keeps all three kinds in one folder of their own under .loopwright', () => {
+  it('keeps all three kinds in one folder of their own under .hewpin', () => {
     const { repo } = savingTask();
     saveEach(repo);
     const paths = KINDS.map((kind) => filesHolding(repo, `marker-${kind}`));

@@ -5,8 +5,8 @@ import { addWorktree } from '../checkout-name-helpers.js';
 import { makeRepo, runLw } from './helpers.js';
 
 function writeTask(root: string) {
-  mkdirSync(join(root, '.loopwright/tasks'), { recursive: true });
-  writeFileSync(join(root, '.loopwright/tasks/t.md'), '# T\n\nstatus: active\nstage: build\n\n## Goal\n\nG\n');
+  mkdirSync(join(root, '.hewpin/tasks'), { recursive: true });
+  writeFileSync(join(root, '.hewpin/tasks/t.md'), '# T\n\nstatus: active\nstage: build\n\n## Goal\n\nG\n');
 }
 
 // Windows does not allow these folder names.

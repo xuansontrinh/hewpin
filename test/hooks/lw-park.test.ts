@@ -19,22 +19,22 @@ const localDate = () => {
 };
 // The file name carries the local time after the date; tests compare the rest.
 const withoutTime = (stub: string) => stub.replace(/^(tasks\/\d{4}-\d{2}-\d{2})-\d{2}-\d{2}-/, '$1-');
-const tasksDir = (repo: string) => join(repo, '.loopwright/tasks');
+const tasksDir = (repo: string) => join(repo, '.hewpin/tasks');
 const listTasks = (repo: string) => (existsSync(tasksDir(repo)) ? readdirSync(tasksDir(repo)).sort() : []);
 const stateFiles = (repo: string) => {
-  const d = join(repo, '.loopwright/state');
+  const d = join(repo, '.hewpin/state');
   return existsSync(d) ? readdirSync(d).sort() : [];
 };
 
 function activeRepo(body = '# Task A\n\nstatus: active\n\n## Goal\nx\n') {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright', A), body);
+  writeFileSync(join(repo, '.hewpin', A), body);
   const e = env();
   expect(runLw(repo, ['start', A], undefined, e).code).toBe(0);
   return { repo, e };
 }
 
-describe('lw.mjs park', () => {
+describe('hewpin.mjs park', () => {
   it('writes a proposed stub with the full header and prints its path', () => {
     const { repo, e } = activeRepo();
     const r = runLw(repo, ['park', 'Cache the thing'], undefined, e);
@@ -64,7 +64,7 @@ describe('lw.mjs park', () => {
     expect(r.code, r.stderr).toBe(0);
     const out = JSON.parse(r.stdout);
     expect(out.blocks).toBe(true);
-    const text = readFileSync(join(repo, '.loopwright', out.stub), 'utf8');
+    const text = readFileSync(join(repo, '.hewpin', out.stub), 'utf8');
     expect(text).toMatch(/^🏷️ kind: fix$/m);
     expect(text).toContain(`blocks: ${A}`);
     expect(text).toContain(`found while: ${A}`);
@@ -74,7 +74,7 @@ describe('lw.mjs park', () => {
     const { repo, e } = activeRepo('# A\n\nstatus: active\n\n## Follow-ups\n- old thing\n\n## Review log\n');
     const one = JSON.parse(runLw(repo, ['park', 'First'], undefined, e).stdout);
     const two = JSON.parse(runLw(repo, ['park', 'Second', '--blocks'], undefined, e).stdout);
-    const text = readFileSync(join(repo, '.loopwright', A), 'utf8');
+    const text = readFileSync(join(repo, '.hewpin', A), 'utf8');
     expect(text).toContain(`- ${FROM} First — ${one.stub}\n`);
     expect(text).toContain(`- ${FROM} Second — ${two.stub} [blocking]\n`);
     const fu = text.indexOf('## Follow-ups');
@@ -87,7 +87,7 @@ describe('lw.mjs park', () => {
   it('creates a Follow-ups section at the end when missing', () => {
     const { repo, e } = activeRepo('# A\n\nstatus: active\n\n## Goal\nx\n');
     const out = JSON.parse(runLw(repo, ['park', 'Later'], undefined, e).stdout);
-    const text = readFileSync(join(repo, '.loopwright', A), 'utf8');
+    const text = readFileSync(join(repo, '.hewpin', A), 'utf8');
     expect(text.indexOf('## Goal')).toBeLessThan(text.indexOf('## Follow-ups'));
     expect(text.split('## Follow-ups')[1]).toContain(`- ${FROM} Later — ${out.stub}`);
     expect(text.match(/Follow-ups/g)).toHaveLength(1);
@@ -97,21 +97,21 @@ describe('lw.mjs park', () => {
     const { repo, e } = activeRepo();
     const files = stateFiles(repo);
     expect(files.length).toBeGreaterThan(0);
-    const before = files.map((f) => readFileSync(join(repo, '.loopwright/state', f)));
+    const before = files.map((f) => readFileSync(join(repo, '.hewpin/state', f)));
     expect(runLw(repo, ['park', 'No state change'], undefined, e).code).toBe(0);
     expect(stateFiles(repo)).toEqual(files);
-    const after = files.map((f) => readFileSync(join(repo, '.loopwright/state', f)));
+    const after = files.map((f) => readFileSync(join(repo, '.hewpin/state', f)));
     after.forEach((b, i) => expect(b.equals(before[i]!)).toBe(true));
   });
 
-  it('with no active task writes a stub without found while and creates .loopwright', () => {
+  it('with no active task writes a stub without found while and creates .hewpin', () => {
     const repo = makeBareRepo();
     const r = runLw(repo, ['park', 'Lonely'], undefined, env());
     expect(r.code, r.stderr).toBe(0);
     const out = JSON.parse(r.stdout);
     expect(out.foundWhile).toBeNull();
     expect(out.blocks).toBe(false);
-    const text = readFileSync(join(repo, '.loopwright', out.stub), 'utf8');
+    const text = readFileSync(join(repo, '.hewpin', out.stub), 'utf8');
     expect(text).toMatch(/^🚦 status: proposed$/m);
     expect(text).not.toMatch(/found while/);
     expect(listTasks(repo)).toEqual([out.stub.replace('tasks/', '')]);
@@ -144,7 +144,7 @@ describe('lw.mjs park', () => {
       const { repo, e } = activeRepo();
       const park = (): string => JSON.parse(runLw(repo, ['park', 'Same'], undefined, e).stdout).stub;
       const first = park();
-      const firstPath = join(repo, '.loopwright', first);
+      const firstPath = join(repo, '.hewpin', first);
       writeFileSync(firstPath, readFileSync(firstPath, 'utf8') + '\nhand edit\n');
       const snapshot = readFileSync(firstPath, 'utf8');
       const second = park();
@@ -164,12 +164,12 @@ describe('lw.mjs park', () => {
   ])('%s exits 1 and writes nothing', (_n, args, message) => {
     const { repo, e } = activeRepo();
     const tasks = listTasks(repo);
-    const a = readFileSync(join(repo, '.loopwright', A), 'utf8');
+    const a = readFileSync(join(repo, '.hewpin', A), 'utf8');
     const r = runLw(repo, args, undefined, e);
     expect(r.code).toBe(1);
     expect(r.stderr).toMatch(message);
     expect(listTasks(repo)).toEqual(tasks);
-    expect(readFileSync(join(repo, '.loopwright', A), 'utf8')).toBe(a);
+    expect(readFileSync(join(repo, '.hewpin', A), 'utf8')).toBe(a);
   });
 
   it('--blocks with no active task exits 1 and writes nothing', () => {
@@ -186,28 +186,28 @@ describe('lw.mjs park', () => {
     expect(r.stderr).toContain('park');
   });
 
-  it('works under LOOPWRIGHT_HOOKS=off', () => {
+  it('works under HEWPIN_HOOKS=off', () => {
     const { repo, e } = activeRepo();
-    const r = runLw(repo, ['park', 'Quiet'], undefined, { ...e, LOOPWRIGHT_HOOKS: 'off' });
+    const r = runLw(repo, ['park', 'Quiet'], undefined, { ...e, HEWPIN_HOOKS: 'off' });
     expect(r.code, r.stderr).toBe(0);
     const out = JSON.parse(r.stdout);
-    expect(existsSync(join(repo, '.loopwright', out.stub))).toBe(true);
+    expect(existsSync(join(repo, '.hewpin', out.stub))).toBe(true);
     expect(out.foundWhile).toBe(A);
   });
 
   it('with the active task file missing writes the stub, reports null and a warning, changes nothing else', () => {
     const { repo, e } = activeRepo();
 
-    unlinkSync(join(repo, '.loopwright', A));
-    const stateBefore = stateFiles(repo).map((f) => readFileSync(join(repo, '.loopwright/state', f), 'utf8'));
+    unlinkSync(join(repo, '.hewpin', A));
+    const stateBefore = stateFiles(repo).map((f) => readFileSync(join(repo, '.hewpin/state', f), 'utf8'));
     const r = runLw(repo, ['park', 'Orphan'], undefined, e);
     expect(r.code, r.stderr).toBe(0);
     const out = JSON.parse(r.stdout);
     expect(out.foundWhile).toBeNull();
     expect(`${r.stderr}${r.stdout}`).toMatch(/warn/i);
-    expect(existsSync(join(repo, '.loopwright', out.stub))).toBe(true);
-    expect(existsSync(join(repo, '.loopwright', A))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin', out.stub))).toBe(true);
+    expect(existsSync(join(repo, '.hewpin', A))).toBe(false);
     expect(listTasks(repo)).toEqual([out.stub.replace('tasks/', '')]);
-    expect(stateFiles(repo).map((f) => readFileSync(join(repo, '.loopwright/state', f), 'utf8'))).toEqual(stateBefore);
+    expect(stateFiles(repo).map((f) => readFileSync(join(repo, '.hewpin/state', f), 'utf8'))).toEqual(stateBefore);
   });
 });

@@ -8,7 +8,7 @@ import { buildTask } from './stop-gate-helpers.js';
 
 const LOCKED = 'test/t.test.ts';
 
-/** A copy of loopwright's content in which `script` holds `code`, or is missing. */
+/** A copy of Hewpin's content in which `script` holds `code`, or is missing. */
 function damaged(script: string, code?: string): string {
   const copy = contentCopy();
   const path = join(copy, 'hooks', script);
@@ -28,16 +28,16 @@ function withoutNode(): void {
 
 /** Makes the guard itself fail on this task, which it reports without an exit code. */
 function breakLocks(repo: string): void {
-  const dir = join(repo, '.loopwright/state');
+  const dir = join(repo, '.hewpin/state');
   const [name] = readdirSync(dir).filter((file) => file.endsWith('.json'));
   const path = join(dir, name!);
   writeFileSync(path, JSON.stringify({ ...readJson(path), lockedTests: [null] }));
 }
 
-/** The user got a warning from loopwright; pi got no error and the user no dialog. */
+/** The user got a warning from hewpin; pi got no error and the user no dialog. */
 function expectOnlyWarned({ warnings, errors, dialogs }: PiSession): void {
   expect({ errors, dialogs }).toEqual({ errors: [], dialogs: [] });
-  expect(warnings.join('\n')).toContain('loopwright');
+  expect(warnings.join('\n')).toContain('hewpin');
 }
 
 const THROWS = 'throw new Error("broken script");\n';

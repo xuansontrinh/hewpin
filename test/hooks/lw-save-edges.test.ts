@@ -33,7 +33,7 @@ describe('save and saved refuse input they cannot use', () => {
 });
 
 describe('saved texts belong to their task', () => {
-  const loseState = (repo: string) => rmSync(join(repo, '.loopwright/state'), { recursive: true });
+  const loseState = (repo: string) => rmSync(join(repo, '.hewpin/state'), { recursive: true });
 
   it.each([
     ['a forced start', (repo: string) => lw(repo, ['start', 'tasks/other.md', '--force'])],
@@ -48,7 +48,7 @@ describe('saved texts belong to their task', () => {
     const { repo, file } = savingTask();
     saveEach(repo);
     // The copy has the same slice and next review round as the task the texts were saved for.
-    writeFileSync(join(repo, '.loopwright/tasks/other.md'), readFileSync(file, 'utf8'));
+    writeFileSync(join(repo, '.hewpin/tasks/other.md'), readFileSync(file, 'utf8'));
     startOther(repo);
     lw(repo, ['stage', 'build']);
     for (const kind of KINDS) expect(lw(repo, ['saved', kind])).toBe(`no saved ${kind}\n`);
@@ -71,7 +71,7 @@ describe('saved texts belong to their task', () => {
     const { repo } = savingTask();
     saveEach(repo);
     const before = savedEach(repo);
-    writeFileSync(join(repo, '.loopwright/tasks/other.md'), layoutTask());
+    writeFileSync(join(repo, '.hewpin/tasks/other.md'), layoutTask());
     lw(repo, ['start', 'tasks/other.md', '--force']);
     saveEach(repo);
     lw(repo, ['done']);
@@ -79,10 +79,10 @@ describe('saved texts belong to their task', () => {
     expect(savedEach(repo)).toEqual(before);
   });
 
-  it('are deleted at done without the files loopwright did not write', () => {
+  it('are deleted at done without the files Hewpin did not write', () => {
     const { repo } = savingTask();
     saveEach(repo);
-    const others = ['saved/report.json', 'saved/t/notes.txt'].map((path) => join(repo, '.loopwright', path));
+    const others = ['saved/report.json', 'saved/t/notes.txt'].map((path) => join(repo, '.hewpin', path));
     for (const file of others) writeFileSync(file, 'mine\n');
     lw(repo, ['done']);
     for (const file of others) expect(readFileSync(file, 'utf8')).toBe('mine\n');
@@ -93,7 +93,7 @@ describe('saved texts belong to their task', () => {
     const { repo } = savingTask();
     saveEach(repo);
     lw(repo, ['done']);
-    expect(existsSync(join(repo, '.loopwright/saved/t'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin/saved/t'))).toBe(false);
   });
 });
 
@@ -113,7 +113,7 @@ describe('a dismissal', () => {
   it('logged in another task file leaves the saved findings alone', () => {
     const { repo } = savingTask();
     saveFindings(repo, [finding('src/a.ts:3', 'alpha')]);
-    writeFileSync(join(repo, '.loopwright/tasks/other.md'), layoutTask());
+    writeFileSync(join(repo, '.hewpin/tasks/other.md'), layoutTask());
     lw(repo, ['add', 'round', '--file', 'tasks/other.md'], 'fail\n');
     lw(repo, ['add', 'finding', '--file', 'tasks/other.md'], dismiss);
     expect(lw(repo, ['saved', 'findings'])).toContain('proof-alpha');

@@ -47,7 +47,7 @@ export function copiedTask(key: string, build: () => string): string {
   };
   rename(to);
   // The state file is named after the path of its repository.
-  const state = statePath(join(to, '.loopwright'), worktreeId(from));
-  if (existsSync(state)) renameSync(state, statePath(join(to, '.loopwright'), worktreeId(to)));
+  const state = statePath(join(to, '.hewpin'), worktreeId(from));
+  if (existsSync(state)) renameSync(state, statePath(join(to, '.hewpin'), worktreeId(to)));
   return to;
 }

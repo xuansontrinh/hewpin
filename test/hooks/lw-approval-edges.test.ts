@@ -29,7 +29,7 @@ describe('an open approval', () => {
     const repo = buildingRepo();
     approve(repo);
     expect(context(repo)).not.toContain(OPEN);
-    const file = join(repo, '.loopwright/tasks/2026-11-08-x.md');
+    const file = join(repo, '.hewpin/tasks/2026-11-08-x.md');
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, '# x\n');
     expect(context(repo)).toContain(OPEN);
@@ -47,7 +47,7 @@ describe('an open approval', () => {
   });
 });
 
-describe('lw.mjs commit --prepare', () => {
+describe('hewpin.mjs commit --prepare', () => {
   it('refuses --skip-hooks, since it runs no hook', () => {
     const repo = taskRepoOn('work');
     changeFiles(repo);

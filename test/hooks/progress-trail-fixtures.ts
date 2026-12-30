@@ -14,12 +14,12 @@ export const SLICES = `## 🧩 Slices
 
 /** The session of the started task in `repo`; `lw` runs a state tool command and returns the progress block lines. */
 export function sessionAt(repo: string) {
-  const file = join(repo, '.loopwright', TASK);
+  const file = join(repo, '.hewpin', TASK);
   const lw = (...args: string[]) => {
     const r = runLw(repo, args);
     expect(r.code, r.stderr).toBe(0);
     // `done` moves the task file to completed/.
-    const now = args[0] === 'done' ? join(repo, '.loopwright/tasks/completed/t.md') : file;
+    const now = args[0] === 'done' ? join(repo, '.hewpin/tasks/completed/t.md') : file;
     return progressOf(readFileSync(now, 'utf8'));
   };
   return { repo, file, lw };

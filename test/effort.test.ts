@@ -58,7 +58,7 @@ describe('readConfig ignores per-role effort keys', () => {
 
 describe('init/update write effort', () => {
   const agentFile = (repo: string, role: string) =>
-    readFileSync(join(repo, `.claude/agents/loopwright-${role}.md`), 'utf8');
+    readFileSync(join(repo, `.claude/agents/hewpin-${role}.md`), 'utf8');
   it('init writes default effort into Claude agents', () => {
     const repo = createTempGitRepo('lw-eff-');
     const r = runCli(repo, ['init']);
@@ -71,9 +71,9 @@ describe('init/update write effort', () => {
     const repo = createTempGitRepo('lw-eff-');
     const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
     expect(runCli(repo, ['init'], { home }).exitCode).toBe(0);
-    mkdirSync(join(repo, '.loopwright'), { recursive: true });
+    mkdirSync(join(repo, '.hewpin'), { recursive: true });
     writeFileSync(
-      join(repo, '.loopwright/config.json'),
+      join(repo, '.hewpin/config.json'),
       JSON.stringify({ models: { claude: { effort: { scout: 'max', reviewer: '' } } } }),
     );
     const r = runCli(repo, ['update'], { home });

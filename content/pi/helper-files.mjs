@@ -48,7 +48,7 @@ function agentsIn(dir) {
 function protects(source, path, role) {
   if (/^(?!file:)[a-z][a-z+]+:/i.test(source) || invalidUrl(source)) return false;
   const file = place(source, dirname(path));
-  return basename(file) === `${role}.js` && basename(dirname(file)) === 'loopwright' && existsSync(file);
+  return basename(file) === `${role}.js` && basename(dirname(file)) === 'hewpin' && existsSync(file);
 }
 
 /** pi's folder for the user's own files, as pi finds it when it runs in `cwd`. */
@@ -59,7 +59,7 @@ export const agentDir = (cwd) => place(process.env.PI_CODING_AGENT_DIR || join(h
 export function unprotectedHelpers(cwd) {
   const agents = [join(cwd, '.pi/agents'), join(agentDir(cwd), 'agents')].flatMap(agentsIn);
   return GUARDED_ROLES.flatMap((role) => {
-    const name = `loopwright-${role}`;
+    const name = `hewpin-${role}`;
     const used = agents.find((agent) => agent.name === name);
     if (!used) return [`${name} (no agent file)`];
     return used.extensions.some((source) => protects(source, used.path, role)) ? [] : [used.path];

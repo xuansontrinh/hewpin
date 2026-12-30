@@ -7,7 +7,7 @@ import { reviewRound } from './minor-fixes-fixtures.js';
 import { failedReview, inBuild, largeSession, nowOf, trailSession } from './progress-trail-fixtures.js';
 
 const outcome = sectionOf(readSkill('review'), 'Outcome');
-const RESUME = 'lw.mjs" resume';
+const RESUME = 'hewpin.mjs" resume';
 const WAITING = expect.stringMatching(/^Waiting on the user: the fix-round cap is reached/);
 const CAP = { 'fix-round cap': '1' };
 
@@ -47,7 +47,7 @@ const SCOPES = [
     },
     round: ['add', 'round'],
     markPassed: () => {},
-    afterPass: 'Run /loopwright-done.',
+    afterPass: 'Run /hewpin-done.',
   },
   {
     scope: 'a slice',
@@ -61,7 +61,7 @@ const SCOPES = [
     },
     round: ['add', 'round', '--scope', 'S1'],
     markPassed: (s: Session) => s.lw('mark', 'S1', 'passed'),
-    afterPass: 'Continue /loopwright-test.',
+    afterPass: 'Continue /hewpin-test.',
   },
 ];
 
@@ -96,7 +96,7 @@ describe.each(SCOPES)('the answer at the fix-round cap on $scope', ({ atCap, rou
     expect(step!.slice(step!.indexOf(reason!))).toMatch(/\breview\b/i);
 
     s.lw('stage', 'review');
-    expect(nextStep(s.repo)).toBe('Continue /loopwright-review.');
+    expect(nextStep(s.repo)).toBe('Continue /hewpin-review.');
   });
 
   it('"raise the cap" sets the new cap while the task still waits, then goes on with Build', () => {
@@ -106,7 +106,7 @@ describe.each(SCOPES)('the answer at the fix-round cap on $scope', ({ atCap, rou
       'set "fix-round cap"': () => s.lw('set', 'fix-round cap', '4'),
       [RESUME]: () => s.lw('resume'),
     });
-    expect(seen).toEqual([WAITING, 'Continue /loopwright-build; locked tests must not be edited.']);
+    expect(seen).toEqual([WAITING, 'Continue /hewpin-build; locked tests must not be edited.']);
     expect(nowOf(s.lw('stage', 'build'))).toContain('fix round 2 of 4');
   });
 });

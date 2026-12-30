@@ -39,7 +39,7 @@ function run() {
     settled = true;
     fs.appendFileSync(
       ${JSON.stringify(calls)},
-      JSON.stringify({ argv, cwd: process.cwd(), role: env.LOOPWRIGHT_ROLE ?? null, hooks: env.LOOPWRIGHT_HOOKS ?? null, stdin }) + '\\n',
+      JSON.stringify({ argv, cwd: process.cwd(), role: env.HEWPIN_ROLE ?? null, hooks: env.HEWPIN_HOOKS ?? null, stdin }) + '\\n',
     );
     if (env.FAKE_CLAUDE_EDIT) fs.writeFileSync(env.FAKE_CLAUDE_EDIT, 'changed by claude\\n');
     if (env.FAKE_CLAUDE_PID_FILE) {
@@ -100,7 +100,7 @@ export function fakeClaude(bin: string): string {
 export function writeAgents(claudeHome: string): void {
   mkdirSync(join(claudeHome, 'agents'), { recursive: true });
   for (const role of ROLES) {
-    const name = `loopwright-${role}`;
+    const name = `hewpin-${role}`;
     writeFileSync(join(claudeHome, 'agents', `${name}.md`), `---\nname: ${name}\ndescription: x\n---\n\nx\n`);
   }
 }
@@ -112,7 +112,7 @@ export function claudeTask({
   ...opts
 }: Parameters<typeof taskNaming>[1] & { lines?: Record<string, string>; agents?: boolean } = {}): string {
   const repo = taskNaming(lines, opts);
-  const file = join(repo, '.loopwright', TASK);
+  const file = join(repo, '.hewpin', TASK);
   const checks = CHECKS.map((c) => `\`${c}\``).join(' · ');
   writeFileSync(file, readFileSync(file, 'utf8').replace('\n\n## Goal', `\nchecks: ${checks}\n\n## Goal`));
   if (agents) writeAgents(join(repo, '.claude'));

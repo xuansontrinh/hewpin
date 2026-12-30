@@ -2,13 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LW, expectNoSnapshot, git, isolatedEnv, makeRepo, runLw, scaffoldLoopwright } from './helpers.js';
+import { HEWPIN, expectNoSnapshot, git, isolatedEnv, makeRepo, runLw, scaffoldHewpin } from './helpers.js';
 
 const TASK = 'tasks/t.md';
 const HEADER = '# T\n\nstatus: active\nstage: plan\n\n## Goal\n\nx\n';
 
 function started(repo = makeRepo()): string {
-  writeFileSync(join(repo, '.loopwright', TASK), HEADER);
+  writeFileSync(join(repo, '.hewpin', TASK), HEADER);
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   return repo;
 }
@@ -16,14 +16,14 @@ const verdict = (repo: string, round = 1) => runLw(repo, ['verdict', 'fail', '--
 const diff = (repo: string, ...args: string[]) => runLw(repo, ['review-diff', ...args]);
 const brief = (repo: string) => JSON.parse(runLw(repo, ['brief']).stdout);
 const stateFile = (repo: string) => {
-  const dir = join(repo, '.loopwright', 'state');
+  const dir = join(repo, '.hewpin', 'state');
   return join(dir, readdirSync(dir)[0]!);
 };
 // Untrimmed git output: the `git` helper trims, which would cut the leading space of a ` M` status line.
 const rawGit = (repo: string, args: string[]) => spawnSync('git', args, { cwd: repo, encoding: 'utf8' }).stdout;
 const lines = (text: string) => text.split('\n').filter(Boolean).sort();
 
-describe('lw.mjs review-diff', () => {
+describe('hewpin.mjs review-diff', () => {
   it('shows an edited file, a new file and a deleted file, and leaves an untouched file out', () => {
     const repo = started();
     writeFileSync(join(repo, 'gone.txt'), 'this file is removed after the review\n');
@@ -179,7 +179,7 @@ describe('lw.mjs review-diff', () => {
     const repo = makeRepo();
     const wt = join(dirname(repo), basename(repo) + '-wt');
     git(repo, ['worktree', 'add', '-q', wt, '-b', 'feat']);
-    scaffoldLoopwright(wt);
+    scaffoldHewpin(wt);
     started(wt);
     expect(verdict(wt).code).toBe(0);
     writeFileSync(join(wt, 'a.txt'), 'two\n');
@@ -192,7 +192,7 @@ describe('lw.mjs review-diff', () => {
     const repo = started();
     expect(verdict(repo).code).toBe(0);
     writeFileSync(join(repo, 'big.txt'), `${'x'.repeat(40)}\n`.repeat(60_000));
-    const r = spawnSync('node', [LW, 'review-diff'], {
+    const r = spawnSync('node', [HEWPIN, 'review-diff'], {
       cwd: repo,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,

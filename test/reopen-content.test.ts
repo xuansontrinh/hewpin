@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readContent, readSkill, readRepoFile } from './helpers.js';
 
-const REOPEN_CMD = /lw\.mjs" reopen/;
+const REOPEN_CMD = /hewpin\.mjs" reopen/;
 
 describe('reopen in content', () => {
   it('reviewer prompt lists relockedAfterReopen in the check-locks output and treats it as information', () => {
@@ -14,7 +14,7 @@ describe('reopen in content', () => {
     expect(reviewer).toContain('lockedAfterBuild');
   });
 
-  it.each(['flow', 'build', 'review', 'done'])('loopwright-%s offers reopen through lw.mjs', (name) => {
+  it.each(['flow', 'build', 'review', 'done'])('hewpin-%s offers reopen through hewpin.mjs', (name) => {
     const body = readSkill(name);
     expect(body).toMatch(REOPEN_CMD);
   });
@@ -46,7 +46,7 @@ describe('reopen in content', () => {
 
   it('enforcement doc documents reopen and relockedAfterReopen', () => {
     const body = readRepoFile('docs/enforcement.md');
-    expect(body).toContain('lw.mjs reopen');
+    expect(body).toContain('hewpin.mjs reopen');
     expect(body).toContain('relockedAfterReopen');
     expect(body).toContain('lockedAfterBuild');
   });

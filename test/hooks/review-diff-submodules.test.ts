@@ -8,7 +8,7 @@ import { DIR, SUB_REPO_KINDS, repoWithSubRepo, verdict } from './review-sub-repo
 const write = (repo: string, file: string, text: string) => writeFileSync(join(repo, file), text);
 const fileDiff = (path: string) => `diff --git a/${path} b/${path}`;
 
-describe.each(SUB_REPO_KINDS)('lw.mjs review-diff --base with $name', (kind) => {
+describe.each(SUB_REPO_KINDS)('hewpin.mjs review-diff --base with $name', (kind) => {
   it('shows an edited file and a new untracked file inside it as file diffs against the base', () => {
     const repo = repoWithSubRepo(kind);
     write(repo, `${DIR}/a.txt`, 'two\n');
@@ -36,7 +36,7 @@ describe.each(SUB_REPO_KINDS)('lw.mjs review-diff --base with $name', (kind) => 
   });
 });
 
-describe('lw.mjs review-diff --base next to edits outside a sub-repo', () => {
+describe('hewpin.mjs review-diff --base next to edits outside a sub-repo', () => {
   it('shows an edit in the main repo together with an edit inside a submodule', () => {
     const repo = repoWithSubRepo(SUB_REPO_KINDS[0]!);
     write(repo, 'a.txt', 'main edit\n');
@@ -50,7 +50,7 @@ describe('lw.mjs review-diff --base next to edits outside a sub-repo', () => {
   });
 });
 
-describe.each(SUB_REPO_KINDS)('lw.mjs review-diff after a verdict with $name', (kind) => {
+describe.each(SUB_REPO_KINDS)('hewpin.mjs review-diff after a verdict with $name', (kind) => {
   it('shows an edit and a new file inside it, and leaves out a file untouched since the verdict', () => {
     const repo = repoWithSubRepo(kind);
     write(repo, `${DIR}/old.txt`, 'old\n');
@@ -80,7 +80,7 @@ describe.each(SUB_REPO_KINDS)('lw.mjs review-diff after a verdict with $name', (
 });
 
 describe.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-  'lw.mjs review-diff --base with read-only object stores',
+  'hewpin.mjs review-diff --base with read-only object stores',
   () => {
     it.each(SUB_REPO_KINDS)('shows the change inside $name without writing any object', (kind) => {
       const repo = repoWithSubRepo(kind);

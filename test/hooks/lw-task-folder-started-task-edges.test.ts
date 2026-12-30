@@ -70,7 +70,7 @@ describe('the switch of a task started by an older version', () => {
   it('waits for a passing review: marking a slice as passed without one is not enough', () => {
     const repo = olderTask(LARGE_BODY);
     lw(repo, ['mark', 'S1', 'passed']);
-    expect(existsSync(join(repo, '.loopwright', folderOf(TASK)))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin', folderOf(TASK)))).toBe(false);
   });
 
   it('happens when a slice is marked as passed after a review that an older version recorded', () => {
@@ -83,7 +83,7 @@ describe('the switch of a task started by an older version', () => {
     run(['verdict', 'pass', '--round', '1']);
     // An older version records the verdict without the switch.
     writeFileSync(mainFile(repo), main);
-    rmSync(join(repo, '.loopwright', folderOf(TASK)), { recursive: true });
+    rmSync(join(repo, '.hewpin', folderOf(TASK)), { recursive: true });
 
     run(['mark', 'S1', 'passed']);
     expect(pieceText(repo, 'full-copy.md')).toBe(main.toString());
@@ -120,7 +120,7 @@ it('a task of an older version, still in one file, gets the warning with the len
     `${LARGE_BODY}\n## ${HEADING_ICONS['Follow-ups']} Follow-ups\n\n${'- later work\n'.repeat(260)}`,
   );
   lw(repo, ['set', 'tier', 'large']);
-  expect(existsSync(join(repo, '.loopwright', folderOf(TASK)))).toBe(false);
+  expect(existsSync(join(repo, '.hewpin', folderOf(TASK)))).toBe(false);
   const length = taskText(repo).trimEnd().split('\n').length;
   expect(progressOf(taskText(repo))).toContainEqual(
     expect.stringMatching(new RegExp(`^\\*\\*Too long:.* has ${length} lines.* Follow-ups\\.$`)),

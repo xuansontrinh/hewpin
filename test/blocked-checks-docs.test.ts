@@ -3,7 +3,7 @@ import { lines, readRepoFile } from './helpers.js';
 
 const config = readRepoFile('docs/configuration.md');
 const workflow = readRepoFile('docs/workflow.md');
-const [beforeStops, fromStops] = workflow.split('## Where loopwright stops and waits for you');
+const [beforeStops, fromStops] = workflow.split('## Where Hewpin stops and waits for you');
 const question = [/blocked check/i, /cannot (be )?run/i];
 
 describe('docs on network access for the Codex review', () => {
@@ -40,7 +40,7 @@ describe('headless Codex launches', () => {
     const blocks = [...page.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]!);
     const network = Object.fromEntries(
       ['scout', 'tester', 'implementer', 'reviewer'].map((role) => {
-        const launch = blocks.find((b) => b.includes(`LOOPWRIGHT_ROLE=${role} codex exec`))!;
+        const launch = blocks.find((b) => b.includes(`HEWPIN_ROLE=${role} codex exec`))!;
         return [role, launch.includes('-c sandbox_workspace_write.network_access=true')];
       }),
     );

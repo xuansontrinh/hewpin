@@ -9,7 +9,7 @@ const TASK = 'tasks/t.md';
 /** A repo with a started task whose file holds `content`. */
 function started(content: string): { repo: string; file: string } {
   const repo = makeRepo();
-  const file = join(repo, '.loopwright', TASK);
+  const file = join(repo, '.hewpin', TASK);
   writeFileSync(file, content);
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   return { repo, file };
@@ -18,7 +18,7 @@ function started(content: string): { repo: string; file: string } {
 const HEADER = '# T\n\nstatus: active\nstage: plan\nplan: confirmed\n\n## Goal\n\nx\n';
 const status = (repo: string) => JSON.parse(runLw(repo, ['status']).stdout);
 
-describe('lw.mjs stage writes the task header', () => {
+describe('hewpin.mjs stage writes the task header', () => {
   it('sets stage in the task file header and prints a short result', () => {
     const { repo, file } = started(HEADER);
     const r = runLw(repo, ['stage', 'test']);
@@ -64,7 +64,7 @@ describe('lw.mjs stage writes the task header', () => {
   });
 });
 
-describe('lw.mjs reopen writes the task header', () => {
+describe('hewpin.mjs reopen writes the task header', () => {
   function built(content = HEADER) {
     const t = started(content);
     runLw(t.repo, ['stage', 'test']);

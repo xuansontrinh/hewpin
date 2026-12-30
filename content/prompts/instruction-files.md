@@ -1,4 +1,4 @@
-# loopwright instruction files
+# Hewpin instruction files
 
 How to keep the files that tell agents how to work in a repository (`AGENTS.md`, `CLAUDE.md` and the docs they link) short and current. A tool loads the main ones in every session, and agents act on what they say, so an entry nobody needs costs more than its text.
 
@@ -22,4 +22,4 @@ Ask them in this order for each entry, new or old. The first yes decides:
 - Judge an entry by its use, not its length: a shorter file that loses a needed rule is a loss.
 - Change single entries, and never rewrite the whole file: details get lost in a rewrite. Text that moves stays word for word.
 - Change an entry only after the user approved that change.
-- In a repository whose instruction files loopwright did not write, it only offers a cleanup, and starts one when the user says yes or runs `/loopwright-tidy`. When you cannot tell who wrote them, only offer it too.
+- In a repository whose instruction files Hewpin did not write, it only offers a cleanup, and starts one when the user says yes or runs `/hewpin-tidy`. When you cannot tell who wrote them, only offer it too.

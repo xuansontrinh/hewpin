@@ -12,21 +12,21 @@ const ROLES = ['scout', 'tester', 'implementer', 'reviewer'] as const;
 function setup(opts: { config?: object; header?: string; manifestProfile?: string }): string {
   const repo = makeRepo();
   if (opts.manifestProfile) {
-    const mp = join(repo, '.loopwright/manifest.json');
+    const mp = join(repo, '.hewpin/manifest.json');
     const m = existsSync(mp) ? JSON.parse(readFileSync(mp, 'utf8')) : { files: {} };
     m.options = { ...(m.options ?? {}), hook: true, symlink: true, profile: opts.manifestProfile };
     writeFileSync(mp, JSON.stringify(m));
   }
-  if (opts.config) writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify(opts.config));
+  if (opts.config) writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify(opts.config));
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     `# T\n\nstatus: active\nstage: plan\n${opts.header ? opts.header + '\n' : ''}\n## Goal\n\nx\n`,
   );
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   return repo;
 }
 
-describe('lw.mjs effort', () => {
+describe('hewpin.mjs effort', () => {
   it('task profile header wins over the manifest profile', () => {
     const repo = setup({ manifestProfile: 'lean', header: 'profile: deep' });
     for (const r of ROLES) expect(runLw(repo, ['effort', r]).stdout.trim()).toBe((PROFILES as any).deep[r]);
@@ -48,7 +48,7 @@ describe('lw.mjs effort', () => {
   it('mirrored table in content/hooks equals PROFILES', async () => {
     const mod: any = await import(resolve(__dirname, '../../content/hooks/lib.mjs')).catch(() => ({}));
     const mirrored =
-      mod.PROFILES ?? (await import(resolve(__dirname, '../../content/hooks/lw.mjs')).catch(() => ({}))).PROFILES;
+      mod.PROFILES ?? (await import(resolve(__dirname, '../../content/hooks/hewpin.mjs')).catch(() => ({}))).PROFILES;
     expect(mirrored).toEqual(PROFILES);
   });
   it('default-config.json has no effort maps', () => {
@@ -57,7 +57,7 @@ describe('lw.mjs effort', () => {
   });
   it('scaffolded config.json (lw start) carries no effort maps and effort still resolves to balanced', () => {
     const repo = setup({});
-    const j = JSON.parse(readFileSync(join(repo, '.loopwright/config.json'), 'utf8'));
+    const j = JSON.parse(readFileSync(join(repo, '.hewpin/config.json'), 'utf8'));
     for (const t of ['claude', 'codex', 'crossAgentReviewer']) expect(j.models?.[t]?.effort).toBeUndefined();
     expect(runLw(repo, ['effort', 'scout']).stdout.trim()).toBe('medium');
   });

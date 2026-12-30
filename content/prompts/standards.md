@@ -1,4 +1,4 @@
-# loopwright code standards
+# Hewpin code standards
 
 Shared by the tester, implementer and reviewer; the scout applies only "Blocked checks". The repo's own docs on architecture and conventions (`AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `README.md`, `CONTRIBUTING.md`, `docs/` and similar) win over this file on any conflict.
 
@@ -23,6 +23,6 @@ Shared by the tester, implementer and reviewer; the scout applies only "Blocked 
 
 A blocked check is a check command that the sandbox you run in stops from giving a real result. Such a failure can look ordinary (empty output from a child process, a parse error on empty text), so do not wait for a "permission denied".
 
-- Call a check blocked only after a small command outside the project's code shows the same limit in your sandbox, such as `node "{{LW_HOME}}/hooks/probe.mjs"`, which starts a child process and prints what it returns. Without that proof it is an ordinary failure.
+- Call a check blocked only after a small command outside the project's code shows the same limit in your sandbox, such as `node "{{HEWPIN_HOME}}/hooks/probe.mjs"`, which starts a child process and prints what it returns. Without that proof it is an ordinary failure.
 - A check that hangs in the sandbox is stopped with a time limit and counts as blocked without that proof: the host run tells a real hang apart.
 - A blocked check has neither passed nor failed. Never change code or tests to get around it: report the command, what failed and why the sandbox is the likely cause, so that it is run on the host (outside the sandbox).

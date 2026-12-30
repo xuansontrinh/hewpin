@@ -22,7 +22,7 @@ describe('docs/workflow.md', () => {
   });
 
   it('lists the warning and yes among the places it stops', () => {
-    const stops = section('docs/workflow.md', 'Where loopwright stops and waits for you');
+    const stops = section('docs/workflow.md', 'Where Hewpin stops and waits for you');
     expect(lines(stops, /^- /, OVERRIDE, /warn/i)).not.toEqual([]);
   });
 });

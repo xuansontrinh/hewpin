@@ -22,7 +22,7 @@ it('a global extension works in a home folder with a space, a quote and a $', as
   const home = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-odd-'))), "o'brien $& home");
   mkdirSync(home);
   expect(runCli(repo, ['init', '--global', '--force'], { home }).exitCode).toBe(0);
-  await expectLockedTestBlocked(repo, join(home, '.pi/agent/extensions/loopwright/index.js'));
+  await expectLockedTestBlocked(repo, join(home, '.pi/agent/extensions/hewpin/index.js'));
 });
 
 it('init --no-hook does not take an edited file that an uninstall kept for an installed protection', () => {
@@ -31,7 +31,7 @@ it('init --no-hook does not take an edited file that an uninstall kept for an in
   writeFileSync(join(extension, 'tester.js'), 'mine\n');
   run(['uninstall']);
   run(['init', '--no-hook']);
-  expect(filesIn(join(dir, 'extensions'))).toEqual({ 'loopwright/tester.js': 'mine\n' });
+  expect(filesIn(join(dir, 'extensions'))).toEqual({ 'hewpin/tester.js': 'mine\n' });
   expect(piFields(agent('tester'))).not.toHaveProperty('extensions');
 });
 

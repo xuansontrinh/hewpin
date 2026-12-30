@@ -19,7 +19,7 @@ export const KEPT_AT_COMPACTION = [
 
 export function activeTask(stage: string): string {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright', TASK), '# T\n\nstatus: active\nstage: plan\n\n## Goal\n\nShip it.\n');
+  writeFileSync(join(repo, '.hewpin', TASK), '# T\n\nstatus: active\nstage: plan\n\n## Goal\n\nShip it.\n');
   runLw(repo, ['start', TASK]);
   runLw(repo, ['stage', 'test']);
   if (stage !== 'test') runLw(repo, ['stage', stage]);

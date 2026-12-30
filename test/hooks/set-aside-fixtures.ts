@@ -59,7 +59,7 @@ export const status = (repo: string) => JSON.parse(lw(repo, ['status']));
 
 /** Rewrites the state as a goal intake in the version before `--aside` saved it, with at most one wait set aside. */
 export function asOlderVersionSaved(repo: string, setAside: { awaitingUser?: string; question?: Question[] }): void {
-  const folder = join(repo, '.loopwright/state');
+  const folder = join(repo, '.hewpin/state');
   const file = join(
     folder,
     readdirSync(folder).find((name) => name.endsWith('.json'))!,

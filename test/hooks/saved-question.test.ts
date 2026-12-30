@@ -18,7 +18,7 @@ function waiting(reason = 'marker-waiting-reason'): string {
   return repo;
 }
 
-describe('a question asked while loopwright waits for the user', () => {
+describe('a question asked while Hewpin waits for the user', () => {
   it('is printed in full with its options', () => {
     const repo = waiting();
     expect(ask(repo, QUESTION, SECOND).stdout).toBe('');

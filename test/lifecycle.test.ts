@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { createTempGitRepo, readJson, runCli } from './helpers.js';
 
 const sha = (t: string) => createHash('sha256').update(t).digest('hex');
-const SKILL = '.agents/skills/loopwright-flow/SKILL.md';
+const SKILL = '.agents/skills/hewpin-flow/SKILL.md';
 
 function spacedRepo(): string {
   const dir = join(createTempGitRepo('lw-lc-'), 'my repo');
@@ -39,7 +39,7 @@ describe('update/uninstall', () => {
     const p = join(repo, SKILL);
     const orig = readFileSync(p, 'utf8');
     writeFileSync(p, 'old version\n');
-    const mp = join(repo, '.loopwright/manifest.json');
+    const mp = join(repo, '.hewpin/manifest.json');
     const m = readJson(mp);
     m.files.find((f: any) => f.path === SKILL).sha256 = sha('old version\n');
     writeFileSync(mp, JSON.stringify(m));
@@ -58,7 +58,7 @@ describe('update/uninstall', () => {
     expect(readFileSync(p, 'utf8')).toBe(orig);
   });
 
-  it('uninstall removes only loopwright files', () => {
+  it('uninstall removes only Hewpin files', () => {
     const r = run(['uninstall']);
     expect(r.exitCode, r.stderr).toBe(0);
     expect(existsSync(join(repo, SKILL))).toBe(false);
@@ -66,7 +66,7 @@ describe('update/uninstall', () => {
     expect(readdirSync(join(repo, '.claude'))).toEqual(['settings.json']);
     expect(readdirSync(join(repo, '.codex'))).toEqual(['config.toml']);
     expect(existsSync(join(repo, '.pi'))).toBe(false);
-    expect(existsSync(join(repo, '.loopwright/manifest.json'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin/manifest.json'))).toBe(false);
   });
 
   it('preserves user skill dir and user hooks', () => {
@@ -80,17 +80,17 @@ describe('update/uninstall', () => {
     expect(existsSync(join(repo, '.agents/skills/mine/SKILL.md'))).toBe(true);
     const after = readFileSync(sp, 'utf8');
     expect(after).toContain('user-stop');
-    expect(after).not.toContain('loopwright/hooks/');
+    expect(after).not.toContain('hewpin/hooks/');
     expect(lstatSync(join(repo, '.claude/skills'), { throwIfNoEntry: false })).toBeUndefined();
   });
 
   it('uninstall leaves a config file alone whose recorded wiring this version does not know', () => {
     const file = join(repo, '.junie/config.json');
     // The Codex cleanup would remove these lines if the entry reached it.
-    const text = '# BEGIN loopwright\n# END loopwright\n';
+    const text = '# BEGIN hewpin\n# END hewpin\n';
     mkdirSync(join(repo, '.junie'));
     writeFileSync(file, text);
-    const mp = join(repo, '.loopwright/manifest.json');
+    const mp = join(repo, '.hewpin/manifest.json');
     const m = readJson(mp);
     m.config.push({ file: '.junie/config.json', kind: 'junie-hooks' });
     writeFileSync(mp, JSON.stringify(m));
@@ -100,12 +100,12 @@ describe('update/uninstall', () => {
 
   it('keeps modified files and tasks', () => {
     writeFileSync(join(repo, SKILL), 'edited\n');
-    mkdirSync(join(repo, '.loopwright/tasks'), { recursive: true });
-    writeFileSync(join(repo, '.loopwright/tasks/x.md'), 'task');
+    mkdirSync(join(repo, '.hewpin/tasks'), { recursive: true });
+    writeFileSync(join(repo, '.hewpin/tasks/x.md'), 'task');
     const r = run(['uninstall']);
     expect(r.stdout).toContain(`kept modified file ${join(repo, SKILL)}`);
     expect(readFileSync(join(repo, SKILL), 'utf8')).toBe('edited\n');
-    expect(existsSync(join(repo, '.loopwright/tasks/x.md'))).toBe(true);
+    expect(existsSync(join(repo, '.hewpin/tasks/x.md'))).toBe(true);
   });
 
   it('no manifest: nothing to uninstall', () => {
@@ -119,23 +119,23 @@ describe('update/uninstall', () => {
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain('Would remove');
     expect(existsSync(join(repo, SKILL))).toBe(true);
-    expect(existsSync(join(repo, '.loopwright/manifest.json'))).toBe(true);
-    expect(readFileSync(join(repo, '.claude/settings.json'), 'utf8')).toContain('loopwright/hooks/');
+    expect(existsSync(join(repo, '.hewpin/manifest.json'))).toBe(true);
+    expect(readFileSync(join(repo, '.claude/settings.json'), 'utf8')).toContain('hewpin/hooks/');
   });
 
   it('global uninstall cleans HOME', () => {
     const h = mkdtempSync(join(tmpdir(), 'lw-gh-'));
     expect(runCli(repo, ['init', '--global', '--force'], { home: h }).exitCode).toBe(0);
-    expect(existsSync(join(h, '.config/loopwright/manifest.json'))).toBe(true);
+    expect(existsSync(join(h, '.config/hewpin/manifest.json'))).toBe(true);
     const declined = runCli(repo, ['uninstall', '--global'], { home: h, input: 'n\n' });
-    expect(existsSync(join(h, '.config/loopwright/manifest.json'))).toBe(true);
+    expect(existsSync(join(h, '.config/hewpin/manifest.json'))).toBe(true);
     expect(declined.exitCode).toBe(0);
     const r = runCli(repo, ['uninstall', '--global', '--force'], { home: h });
     expect(r.exitCode, r.stderr).toBe(0);
     expect(
       readdirSync(h).filter((n) => n !== '.config' && n !== '.claude' && n !== '.codex' && n !== '.agents'),
     ).toEqual([]);
-    expect(existsSync(join(h, '.config/loopwright'))).toBe(false);
+    expect(existsSync(join(h, '.config/hewpin'))).toBe(false);
     expect(existsSync(join(h, '.claude/agents'))).toBe(false);
     expect(existsSync(join(h, '.claude/skills'))).toBe(false);
     expect(existsSync(join(h, '.agents/skills'))).toBe(false);
@@ -165,23 +165,23 @@ describe('update/uninstall', () => {
 });
 
 describe('global install end to end', () => {
-  it('global init → fresh repo → lw.mjs start creates .loopwright/', () => {
+  it('global init → fresh repo → hewpin.mjs start creates .hewpin/', () => {
     const h = realpathSync(mkdtempSync(join(tmpdir(), 'lw-gh-')));
     const repo = realpathSync(createTempGitRepo('lw-gfresh-'));
     execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@e', 'commit', '-q', '--allow-empty', '-m', 'init'], {
       cwd: repo,
     });
     expect(runCli(repo, ['init', '--global', '--force'], { home: h }).exitCode).toBe(0);
-    expect(existsSync(join(repo, '.loopwright'))).toBe(false);
-    const r = spawnSync('node', [join(h, '.config/loopwright/hooks/lw.mjs'), 'start', 'tasks/x.md'], {
+    expect(existsSync(join(repo, '.hewpin'))).toBe(false);
+    const r = spawnSync('node', [join(h, '.config/hewpin/hooks/hewpin.mjs'), 'start', 'tasks/x.md'], {
       cwd: repo,
       encoding: 'utf8',
       env: { ...process.env, HOME: h, USERPROFILE: h },
     });
     expect(r.status, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout).task).toBe('tasks/x.md');
-    expect(readFileSync(join(repo, '.loopwright/.gitignore'), 'utf8')).toBe('*\n');
-    expect(existsSync(join(repo, '.loopwright/config.json'))).toBe(true);
+    expect(readFileSync(join(repo, '.hewpin/.gitignore'), 'utf8')).toBe('*\n');
+    expect(existsSync(join(repo, '.hewpin/config.json'))).toBe(true);
     expect(execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' })).toBe('');
   });
 });
@@ -196,7 +196,7 @@ describe('recorded install options', () => {
     expect(existsSync(join(repo, '.claude/settings.json'))).toBe(false);
     expect(existsSync(join(repo, '.codex/config.toml'))).toBe(false);
     expect(lstatSync(join(repo, '.claude/skills'), { throwIfNoEntry: false })).toBeUndefined();
-    expect(readJson(join(repo, '.loopwright/manifest.json')).options).toEqual({ hook: false, symlink: false });
+    expect(readJson(join(repo, '.hewpin/manifest.json')).options).toEqual({ hook: false, symlink: false });
   });
 
   it('a hooked install keeps its hooks on update', () => {
@@ -204,9 +204,9 @@ describe('recorded install options', () => {
     const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
     expect(runCli(repo, ['init'], { home }).exitCode).toBe(0);
     expect(runCli(repo, ['update', '--force'], { home }).exitCode).toBe(0);
-    expect(readFileSync(join(repo, '.claude/settings.json'), 'utf8')).toContain('loopwright/hooks/');
+    expect(readFileSync(join(repo, '.claude/settings.json'), 'utf8')).toContain('hewpin/hooks/');
     expect(lstatSync(join(repo, '.claude/skills')).isSymbolicLink()).toBe(true);
-    expect(readJson(join(repo, '.loopwright/manifest.json')).options).toEqual({ hook: true, symlink: true });
+    expect(readJson(join(repo, '.hewpin/manifest.json')).options).toEqual({ hook: true, symlink: true });
   });
 });
 
@@ -214,7 +214,7 @@ describe('hook wiring cleanup', () => {
   const noRef = (repo: string) => {
     for (const f of ['.claude/settings.json', '.codex/config.toml']) {
       const p = join(repo, f);
-      if (existsSync(p)) expect(readFileSync(p, 'utf8'), f).not.toContain('loopwright/hooks/');
+      if (existsSync(p)) expect(readFileSync(p, 'utf8'), f).not.toContain('hewpin/hooks/');
     }
   };
 
@@ -223,7 +223,7 @@ describe('hook wiring cleanup', () => {
     const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
     expect(runCli(repo, ['init'], { home }).exitCode).toBe(0);
     expect(runCli(repo, ['init', '--no-hook'], { home }).exitCode).toBe(0);
-    expect(readJson(join(repo, '.loopwright/manifest.json')).config).toHaveLength(2);
+    expect(readJson(join(repo, '.hewpin/manifest.json')).config).toHaveLength(2);
     const r = runCli(repo, ['uninstall'], { home });
     expect(r.exitCode, r.stderr).toBe(0);
     noRef(repo);
@@ -233,7 +233,7 @@ describe('hook wiring cleanup', () => {
     const repo = spacedRepo();
     const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
     expect(runCli(repo, ['init'], { home }).exitCode).toBe(0);
-    const mp = join(repo, '.loopwright/manifest.json');
+    const mp = join(repo, '.hewpin/manifest.json');
     const m = readJson(mp);
     m.config = [];
     writeFileSync(mp, JSON.stringify(m));
@@ -253,12 +253,12 @@ describe('worktree-relative config entries', () => {
     execFileSync('git', ['worktree', 'add', '-q', '-b', 'feat', b], { cwd: a, stdio: 'pipe' });
     expect(runCli(a, ['init'], { home }).exitCode).toBe(0);
     expect(runCli(b, ['init'], { home }).exitCode).toBe(0);
-    const m = readJson(join(a, '.loopwright/manifest.json'));
+    const m = readJson(join(a, '.hewpin/manifest.json'));
     expect(m.config.map((c: any) => c.file).sort()).toEqual(['.claude/settings.json', '.codex/config.toml']);
     const r = runCli(a, ['uninstall'], { home });
     expect(r.exitCode, r.stderr).toBe(0);
-    expect(readFileSync(join(a, '.claude/settings.json'), 'utf8')).not.toContain('loopwright/hooks/');
-    expect(readFileSync(join(b, '.claude/settings.json'), 'utf8')).toContain('loopwright/hooks/');
-    expect(readFileSync(join(b, '.codex/config.toml'), 'utf8')).toContain('loopwright/hooks/');
+    expect(readFileSync(join(a, '.claude/settings.json'), 'utf8')).not.toContain('hewpin/hooks/');
+    expect(readFileSync(join(b, '.claude/settings.json'), 'utf8')).toContain('hewpin/hooks/');
+    expect(readFileSync(join(b, '.codex/config.toml'), 'utf8')).toContain('hewpin/hooks/');
   });
 });

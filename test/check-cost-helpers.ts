@@ -17,7 +17,7 @@ export const measuredFiles = (lw: string): Record<string, string> => ({
   'content/skills/a/SKILL.md': 'x\n',
   'content/agents/a.md': 'x\n',
   'content/prompts/a.md': 'x\n',
-  'content/hooks/lw.mjs': lw,
+  'content/hooks/hewpin.mjs': lw,
 });
 
 export function commitFiles(repo: string, files: Record<string, string>): void {

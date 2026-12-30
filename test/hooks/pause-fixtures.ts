@@ -7,7 +7,7 @@ import { folderTask } from './task-folder-fixtures.js';
 
 export const LOCKED = 'test/t.test.ts';
 
-export const has = (repo: string, rel: string) => existsSync(join(repo, '.loopwright', rel));
+export const has = (repo: string, rel: string) => existsSync(join(repo, '.hewpin', rel));
 
 /** A task with a folder in Build, with LOCKED locked and no uncommitted changes. */
 export const lockedTask = (): string =>

@@ -35,7 +35,7 @@ describe('guard-locked-tests apply_patch paths (codex)', () => {
   const guard = (lines: string[]) =>
     runGuard(repo, 'codex', { command: ['*** Begin Patch', ...lines, '*** End Patch', ''].join('\n') });
 
-  const denial = (path: string) => `loopwright: ${path} is a locked acceptance test.`;
+  const denial = (path: string) => `hewpin: ${path} is a locked acceptance test.`;
 
   describe.each(FILE_LINES)('%s line', (_, lines) => {
     it.each(INDENTS)('indented with %s is denied for a locked test', (_, indent) => {

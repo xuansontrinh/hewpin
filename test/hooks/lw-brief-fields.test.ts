@@ -10,14 +10,14 @@ const HEADER = '# T\n\nstatus: active\nstage: plan\nprofile: thorough\n\n## Goal
 
 function started(header = HEADER): string {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright', TASK), header);
+  writeFileSync(join(repo, '.hewpin', TASK), header);
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   return repo;
 }
 
 const json = (repo: string, ...args: string[]) => JSON.parse(runLw(repo, args).stdout);
 
-describe('lw.mjs brief state fields', () => {
+describe('hewpin.mjs brief state fields', () => {
   it('carries verdict and awaitingUser exactly as status has them', () => {
     const repo = started();
     expect(runLw(repo, ['verdict', 'pass', '--round', '1']).code).toBe(0);
@@ -30,7 +30,7 @@ describe('lw.mjs brief state fields', () => {
   });
 });
 
-describe('lw.mjs brief with a bad value', () => {
+describe('hewpin.mjs brief with a bad value', () => {
   it('omits effort and warns when the task profile is unknown', () => {
     const repo = started(HEADER.replace('thorough', 'nope'));
     const r = runLw(repo, ['brief', 'reviewer']);
@@ -51,7 +51,7 @@ describe('lw.mjs brief with a bad value', () => {
 
   it('falls back to the default config and warns when config.json is corrupt', () => {
     const repo = started();
-    writeFileSync(join(repo, '.loopwright/config.json'), '{ not json');
+    writeFileSync(join(repo, '.hewpin/config.json'), '{ not json');
     const r = runLw(repo, ['brief', 'reviewer']);
     expect(r.code).toBe(0);
     expect(r.stderr).toContain('config.json unreadable');
@@ -65,10 +65,10 @@ describe('lw.mjs brief with a bad value', () => {
   it('falls back to the shipped default, not the user config, when both configs are corrupt', () => {
     const repo = started();
     const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-home-')));
-    mkdirSync(join(home, '.config', 'loopwright'), { recursive: true });
+    mkdirSync(join(home, '.config', 'hewpin'), { recursive: true });
     const broken = '{\n  "maxFixRounds": 3,\n}';
-    writeFileSync(join(home, '.config', 'loopwright', 'config.json'), broken);
-    writeFileSync(join(repo, '.loopwright/config.json'), broken);
+    writeFileSync(join(home, '.config', 'hewpin', 'config.json'), broken);
+    writeFileSync(join(repo, '.hewpin/config.json'), broken);
     const r = runLw(repo, ['brief', 'reviewer'], undefined, { HOME: home, USERPROFILE: home });
     expect(r.code).toBe(0);
     expect(r.stderr).toContain('config.json unreadable');

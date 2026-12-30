@@ -7,7 +7,7 @@ export interface SizedFile {
   bytes: number;
 }
 
-/** What `lw.mjs instructions` prints, as JSON; every path is relative to the repository root, with forward slashes. */
+/** What `hewpin.mjs instructions` prints, as JSON; every path is relative to the repository root, with forward slashes. */
 export interface InstructionsReport {
   tools: Record<'claude' | 'codex' | 'pi', { files: SizedFile[]; total: number; limitsPassed: string[] }>;
   linkedDocs: SizedFile[];
@@ -19,7 +19,7 @@ export interface InstructionsReport {
   }[];
 }
 
-/** A repository without .loopwright/ that holds `files`. */
+/** A repository without .hewpin/ that holds `files`. */
 export function repoWith(files: Record<string, string>): string {
   const repo = makeBareRepo();
   writeFiles(repo, files);

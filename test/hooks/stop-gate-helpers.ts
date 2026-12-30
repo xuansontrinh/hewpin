@@ -32,7 +32,7 @@ export function run(
 export const buildTask = (stage = 'build', locked = 'test/t.test.ts'): string =>
   copiedTask(`build task ${stage} ${locked}`, () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, '.loopwright/tasks/t.md'), '# T\n\n## Goal\n\nShip it.\n');
+    writeFileSync(join(repo, '.hewpin/tasks/t.md'), '# T\n\n## Goal\n\nShip it.\n');
     runLw(repo, ['start', 'tasks/t.md']);
     runLw(repo, ['stage', 'test']);
     mkdirSync(dirname(join(repo, locked)), { recursive: true });

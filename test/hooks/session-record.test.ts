@@ -60,7 +60,7 @@ describe('parking in a session that does not work on the task', () => {
     const parked = JSON.parse(lw(repo, ['park', 'Later work', ...flags], claude('two')).stdout);
 
     expect(parked).toMatchObject({ foundWhile: null, blocks: false });
-    expect(existsSync(join(repo, '.loopwright', parked.stub))).toBe(true);
+    expect(existsSync(join(repo, '.hewpin', parked.stub))).toBe(true);
     expect(snapshot(repo)).toEqual(before);
   });
 });

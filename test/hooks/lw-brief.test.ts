@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../../src/core/config.js';
-import { LW, makeRepo, runLw } from './helpers.js';
+import { HEWPIN, makeRepo, runLw } from './helpers.js';
 
 const TASK = 'tasks/t.md';
 const ROLES = ['scout', 'tester', 'implementer', 'reviewer'] as const;
@@ -10,17 +10,14 @@ const ROLES = ['scout', 'tester', 'implementer', 'reviewer'] as const;
 /** A repo with a started task whose header says `profile: thorough`. */
 function started(): string {
   const repo = makeRepo();
-  writeFileSync(
-    join(repo, '.loopwright', TASK),
-    '# T\n\nstatus: active\nstage: plan\nprofile: thorough\n\n## Goal\n\nx\n',
-  );
+  writeFileSync(join(repo, '.hewpin', TASK), '# T\n\nstatus: active\nstage: plan\nprofile: thorough\n\n## Goal\n\nx\n');
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   return repo;
 }
 
 const brief = (repo: string, ...args: string[]) => JSON.parse(runLw(repo, ['brief', ...args]).stdout);
 
-describe('lw.mjs brief', () => {
+describe('hewpin.mjs brief', () => {
   it('returns dir, task, stage, config and effort in one call', () => {
     const repo = started();
     const r = runLw(repo, ['brief', 'reviewer']);
@@ -51,7 +48,7 @@ describe('lw.mjs brief', () => {
   it('reads config values from the repo config file', () => {
     const repo = started();
     writeFileSync(
-      join(repo, '.loopwright/config.json'),
+      join(repo, '.hewpin/config.json'),
       JSON.stringify({ ...DEFAULT_CONFIG, maxFixRounds: 5, docsDir: 'notes' }),
     );
     expect(brief(repo).config).toMatchObject({ maxFixRounds: 5, docsDir: 'notes' });
@@ -115,8 +112,8 @@ describe('lw.mjs brief', () => {
 
   it('is listed in the usage string', () => {
     const usage =
-      readFileSync(LW, 'utf8')
-        .match(/usage: lw\.mjs <([^>]+)>/)?.[1]
+      readFileSync(HEWPIN, 'utf8')
+        .match(/usage: hewpin\.mjs <([^>]+)>/)?.[1]
         ?.split('|') ?? [];
     expect(usage).toContain('brief');
   });

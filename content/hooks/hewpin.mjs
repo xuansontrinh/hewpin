@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Loopwright state tool. Usage: node lw.mjs <cmd> [args]
+// Hewpin state tool. Usage: node hewpin.mjs <cmd> [args]
 import { createHash } from 'node:crypto';
 import {
   copyFileSync,
@@ -29,6 +29,7 @@ import {
   PROFILES,
   REMOTE_WAIT,
   TASK_FILE_ICONS,
+  WORKTREE_INSTALL,
   checkoutStat,
   contentEntries,
   fingerprint,
@@ -36,9 +37,9 @@ import {
   foldersLeftOut,
   git,
   gitTopLevel,
-  loopwrightDir,
-  loopwrightPath,
-  mainLoopwrightPath,
+  hewpinDir,
+  hewpinPath,
+  mainHewpinPath,
   mainWorktreeRoot,
   openWait,
   cliCommand,
@@ -170,7 +171,7 @@ function joinSession(state) {
 /** Whether this command leaves the task's wait alone because its session does not work on the task, which it then says. */
 function leavesWait(state) {
   if (worksOn(state, shellSessions())) return false;
-  process.stdout.write('loopwright: this session does not work on the task, so its wait is left as it is\n');
+  process.stdout.write('hewpin: this session does not work on the task, so its wait is left as it is\n');
   return true;
 }
 
@@ -195,7 +196,7 @@ const outLocks = (state, files) => out({ files, lockedTestCount: state.lockedTes
 
 /** Refuses words a command would otherwise ignore, so a mistyped call does not look like it worked. */
 function refuseUnused(command, words) {
-  if (words.length) fail(`loopwright: ${command}: unused ${words.join(' ')}`);
+  if (words.length) fail(`hewpin: ${command}: unused ${words.join(' ')}`);
 }
 
 /** A single word that starts with two dashes is a mistyped flag, never a value, title or reason. */
@@ -203,14 +204,14 @@ const refuseFlagWord = (command, word = '') => refuseUnused(command, /^--\S*$/.t
 
 function refuseUnknownProfile(name) {
   if (name !== undefined && !Object.hasOwn(PROFILES, name))
-    fail(`loopwright: unknown profile '${name}' (allowed: ${Object.keys(PROFILES).join(', ')})`);
+    fail(`hewpin: unknown profile '${name}' (allowed: ${Object.keys(PROFILES).join(', ')})`);
 }
 
 function flag(args, name) {
   const i = args.indexOf(name);
   if (i === -1) return undefined;
   const v = args[i + 1];
-  if (v === undefined) fail(`loopwright: ${name} requires a value`);
+  if (v === undefined) fail(`hewpin: ${name} requires a value`);
   args.splice(i, 2);
   return v;
 }
@@ -224,14 +225,14 @@ function typedPath(from = cwd) {
 
 /** Config a fresh install starts from: the user's, else the shipped default. */
 const seedConfig = () => {
-  const user = join(homedir(), '.config', 'loopwright', 'config.json');
+  const user = join(homedir(), '.config', 'hewpin', 'config.json');
   return existsSync(user) ? user : fileURLToPath(new URL('./default-config.json', import.meta.url));
 };
 
 const defaultConfig = () =>
   JSON.parse(readFileSync(fileURLToPath(new URL('./default-config.json', import.meta.url)), 'utf8'));
 
-/** Create <worktree>/.loopwright/ (global installs, fresh clones, new worktrees). Only the main checkout holds config.json. */
+/** Create <worktree>/.hewpin/ (global installs, fresh clones, new worktrees). Only the main checkout holds config.json. */
 function scaffold(dir, withConfig) {
   mkdirSync(join(dir, 'tasks'), { recursive: true });
   mkdirSync(join(dir, 'state'), { recursive: true });
@@ -249,38 +250,38 @@ const inputLines = () =>
     .map((l) => l.trimEnd())
     .filter(Boolean);
 
-/** The task file a writer command edits: the `--file <path under .loopwright>` (a stub, another task), else the active task. */
+/** The task file a writer command edits: the `--file <path under .hewpin>` (a stub, another task), else the active task. */
 function writerTarget(cmd, args) {
   const named = flag(args, '--file');
-  const dir = loopwrightPath(cwd);
+  const dir = hewpinPath(cwd);
   const task = named ?? (dir && readState(dir, worktreeId(cwd))?.task);
-  if (!task) fail(`loopwright: ${cmd} needs an active task or --file`);
+  if (!task) fail(`hewpin: ${cmd} needs an active task or --file`);
   const file = findTask(dir, task);
-  if (!existsSync(file)) fail(`loopwright: ${cmd}: ${task} not found`);
+  if (!existsSync(file)) fail(`hewpin: ${cmd}: ${task} not found`);
   return file;
 }
 
 const isMainCheckout = () => gitTopLevel(cwd) === mainWorktreeRoot(cwd);
 
 function ctx(create = false) {
-  const dir = loopwrightPath(cwd);
-  if (!dir) fail('loopwright: no .loopwright directory found (not inside a git repository)');
+  const dir = hewpinPath(cwd);
+  if (!dir) fail('hewpin: no .hewpin directory found (not inside a git repository)');
   if (!existsSync(dir) && !create)
-    fail('loopwright: no active task (no .loopwright directory yet; lw.mjs start creates it)');
-  if (create) scaffold(dir, isMainCheckout()); // idempotent: seeds a config.json missing from an existing main .loopwright/
+    fail('hewpin: no active task (no .hewpin directory yet; hewpin.mjs start creates it)');
+  if (create) scaffold(dir, isMainCheckout()); // idempotent: seeds a config.json missing from an existing main .hewpin/
   return { dir, id: worktreeId(cwd) };
 }
 
 function requireState() {
   const { dir, id } = ctx();
   const state = readState(dir, id);
-  if (!state) fail('loopwright: no active task (run lw.mjs start <task-file>)');
+  if (!state) fail('hewpin: no active task (run hewpin.mjs start <task-file>)');
   return { dir, id, state };
 }
 
 /** The active task's header; empty before there is one. */
 function taskHeader() {
-  const dir = loopwrightDir(cwd);
+  const dir = hewpinDir(cwd);
   const state = dir && readState(dir, worktreeId(cwd));
   if (!state?.task || !existsSync(join(dir, state.task))) return '';
   return header(readTaskText(join(dir, state.task)));
@@ -295,13 +296,24 @@ const checkCommands = (head) => {
   return [...line.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 };
 
+function repoManifestPath() {
+  const main = mainHewpinPath(cwd);
+  if (!main) return null;
+  const dir = hewpinPath(cwd);
+  if (dir && dir !== main) {
+    const local = join(dir, WORKTREE_INSTALL);
+    if (existsSync(local)) return local;
+  }
+  return join(main, 'manifest.json');
+}
+
 /**
  * Effort for a role: a `--profile` name, else the task header's `profile:` (`pending` means not chosen yet), else the manifest's recorded profile, else balanced.
  * An unknown profile goes to `badProfile`, which fails by default; if it returns, there is no effort.
  */
 function effortFor(role, badProfile = fail, flagged) {
   if (!Object.hasOwn(PROFILES.balanced, role))
-    fail(`loopwright: usage: effort <${Object.keys(PROFILES.balanced).join('|')}>`);
+    fail(`hewpin: usage: effort <${Object.keys(PROFILES.balanced).join('|')}>`);
   // Works before `start` (Plan's scout spawn): no task or repo state just means no header.
   let name = flagged;
   try {
@@ -312,9 +324,7 @@ function effortFor(role, badProfile = fail, flagged) {
   } catch {
     // Unreadable task or state: fall through to the manifest profile.
   }
-  // Main checkout's manifest first (it exists once), then the global one (global installs record it under ~/.config/loopwright).
-  const main = mainLoopwrightPath(cwd);
-  for (const m of [main && join(main, 'manifest.json'), join(homedir(), '.config', 'loopwright', 'manifest.json')]) {
+  for (const m of [repoManifestPath(), join(homedir(), '.config', 'hewpin', 'manifest.json')]) {
     if (name || !m || !existsSync(m)) continue;
     try {
       name = JSON.parse(readFileSync(m, 'utf8')).options?.profile;
@@ -324,7 +334,7 @@ function effortFor(role, badProfile = fail, flagged) {
   }
   name ??= 'balanced';
   if (!Object.hasOwn(PROFILES, name)) {
-    badProfile(`loopwright: unknown profile '${name}' (allowed: ${Object.keys(PROFILES).join(', ')})`);
+    badProfile(`hewpin: unknown profile '${name}' (allowed: ${Object.keys(PROFILES).join(', ')})`);
     return undefined;
   }
   return PROFILES[name][role];
@@ -445,7 +455,7 @@ const SESSION_MODELS = {
 const TOOLS = Object.keys(SESSION_MODELS);
 
 /**
- * The `lw.mjs model` answer: the program (`cli`) and model for the helper `role` in a `tool` session. A model that
+ * The `hewpin.mjs model` answer: the program (`cli`) and model for the helper `role` in a `tool` session. A model that
  * `name` or the task names runs or gives `problem`; a configured one that cannot run is left out with its `reason`.
  */
 function helperModel(role, tool, cfg, { name, configured, profile } = {}) {
@@ -576,7 +586,7 @@ function reviewWatch(top, { dir, id, state }, ...verdictFiles) {
     task: new Map(
       [taskFile, ...inFolder]
         .filter((f) => statSync(f, { throwIfNoEntry: false })?.isFile())
-        .map((f) => [`.loopwright/${relative(dir, f).split(sep).join('/')}`, readFileSync(f, 'utf8')]),
+        .map((f) => [`.hewpin/${relative(dir, f).split(sep).join('/')}`, readFileSync(f, 'utf8')]),
     ),
     state: Object.fromEntries(WATCHED_STATE.map((k) => [k, JSON.stringify(now?.[k])])),
   };
@@ -599,7 +609,7 @@ function reviewChanges(before, after) {
 async function codexReview(prompt, active) {
   const { dir } = active;
   const verdictFile = join(dir, 'codex-review.json');
-  const timeout = Number(process.env.LOOPWRIGHT_CODEX_TIMEOUT_MS) || 20 * 60_000;
+  const timeout = Number(process.env.HEWPIN_CODEX_TIMEOUT_MS) || 20 * 60_000;
   const top = gitTopLevel(cwd);
   try {
     const reviewer = helperModel('reviewer', 'claude', configOrDefault('codex-review'));
@@ -627,16 +637,16 @@ async function codexReview(prompt, active) {
       verdictFile,
       ...(reviewer.model ? ['-m', reviewer.model] : []),
       ...(reviewer.effort ? ['-c', `model_reasoning_effort=${reviewer.effort}`] : []),
-      // Codex's own hooks see LOOPWRIGHT_HOOKS=off; the commands it runs must not, or hook tests under it pass silently.
+      // Codex's own hooks see HEWPIN_HOOKS=off; the commands it runs must not, or hook tests under it pass silently.
       '-c',
-      `shell_environment_policy.exclude=${JSON.stringify([...new Set([...excludes, 'LOOPWRIGHT_HOOKS'])])}`,
+      `shell_environment_policy.exclude=${JSON.stringify([...new Set([...excludes, 'HEWPIN_HOOKS'])])}`,
       // cmd.exe cannot carry a multi-line prompt, so on Windows it goes on stdin ("-").
       IS_WINDOWS ? '-' : prompt,
     ]);
     const run = await runKilled(
       command,
       argv,
-      { ...shell, cwd: top, env: { ...process.env, LOOPWRIGHT_HOOKS: 'off' } },
+      { ...shell, cwd: top, env: { ...process.env, HEWPIN_HOOKS: 'off' } },
       timeout,
       IS_WINDOWS ? prompt : undefined,
     );
@@ -665,7 +675,7 @@ async function codexReview(prompt, active) {
 
 /** One helper run through `claude -p` in the worktree root, then its result as one object, never a thrown error. */
 async function claudeRun(role, prompt, { name, profile }, active) {
-  const timeout = Number(process.env.LOOPWRIGHT_CLAUDE_TIMEOUT_MS) || 60 * 60_000;
+  const timeout = Number(process.env.HEWPIN_CLAUDE_TIMEOUT_MS) || 60 * 60_000;
   const top = gitTopLevel(cwd);
   const reviewer = role === 'reviewer';
   try {
@@ -685,7 +695,7 @@ async function claudeRun(role, prompt, { name, profile }, active) {
         model: model === 'inherit' ? undefined : model?.split('/').at(-1),
         effort: effortFor(role, warn, profile),
         schema: reviewer ? JSON.stringify(JSON.parse(readFileSync(VERDICT_SCHEMA, 'utf8'))) : undefined,
-        lw: typedPath(top).replaceAll(sep, '/'),
+        hewpin: typedPath(top).replaceAll(sep, '/'),
         checks: checkCommands(taskHeader()),
         top,
         locked: role === 'implementer' ? active.state.lockedTests.map((t) => t.path) : [],
@@ -695,7 +705,7 @@ async function claudeRun(role, prompt, { name, profile }, active) {
     const run = await runKilled(
       command,
       argv,
-      { ...shell, cwd: top, env: { ...process.env, LOOPWRIGHT_ROLE: role } },
+      { ...shell, cwd: top, env: { ...process.env, HEWPIN_ROLE: role } },
       timeout,
       prompt,
       true,
@@ -751,14 +761,14 @@ function setHeader(taskPath, key, value) {
 /** A missed header write is a warning, never a failure: state is already saved. Returns whether every write landed. */
 function headerResult(misses) {
   const missed = [...new Set(misses.filter(Boolean))];
-  if (missed.length) process.stderr.write(`loopwright: task file header not updated (${missed.join('; ')})\n`);
+  if (missed.length) process.stderr.write(`hewpin: task file header not updated (${missed.join('; ')})\n`);
   return missed.length === 0;
 }
 
-const PROGRESS_OPEN = '<!-- loopwright progress: written by the state tool, edits are overwritten -->';
-const PROGRESS_CLOSE = '<!-- /loopwright progress -->';
+const PROGRESS_OPEN = '<!-- hewpin progress: written by the state tool, edits are overwritten -->';
+const PROGRESS_CLOSE = '<!-- /hewpin progress -->';
 // Markers only count at a line start, so a decision that quotes them in running text is never taken for the block.
-const PROGRESS_BLOCK = /^<!-- loopwright progress[^\r\n]*-->[\s\S]*?^<!-- \/loopwright progress -->/m;
+const PROGRESS_BLOCK = /^<!-- hewpin progress[^\r\n]*-->[\s\S]*?^<!-- \/hewpin progress -->/m;
 
 /**
  * The slices the last go-back recorded, which hold until a passing verdict after it and every one of them marked
@@ -1099,7 +1109,7 @@ function saveText({ dir, state }, kind, value) {
 /** Why the reviewer had no starting context, from the one finding that says so when it may only answer with a verdict. */
 function contextFailure({ pass, blocking }) {
   const [only, ...more] = blocking;
-  const named = /^`?(?:node\s.*|\S*)lw\.mjs["']? context reviewer\b/.test(only?.location ?? '');
+  const named = /^`?(?:node\s.*|\S*)hewpin\.mjs["']? context reviewer\b/.test(only?.location ?? '');
   return !pass && named && !more.length ? only.proof : undefined;
 }
 
@@ -1108,13 +1118,13 @@ function parseVerdict(text) {
   try {
     verdict = JSON.parse(text);
   } catch (err) {
-    fail(`loopwright: save findings: the input is not JSON (${err.message})`);
+    fail(`hewpin: save findings: the input is not JSON (${err.message})`);
   }
   if (!fitsVerdict(verdict))
-    fail('loopwright: save findings: the input does not fit the verdict schema (schemas/verdict.json)');
+    fail('hewpin: save findings: the input does not fit the verdict schema (schemas/verdict.json)');
   const failure = contextFailure(verdict);
   if (failure !== undefined)
-    fail(`loopwright: save findings: no verdict, the reviewer could not load its starting context: ${failure}`);
+    fail(`hewpin: save findings: no verdict, the reviewer could not load its starting context: ${failure}`);
   return verdict;
 }
 
@@ -1124,7 +1134,7 @@ function parseVerdict(text) {
  */
 function markDismissed(file, line) {
   const location = /^(.*?): dismissed\b/.exec(line.trim())?.[1];
-  const dir = loopwrightPath(cwd);
+  const dir = hewpinPath(cwd);
   const state = dir && readState(dir, worktreeId(cwd));
   if (location === undefined || !state || resolve(dir, state.task) !== file) return;
   const saved = readSaved(dir, state.task, 'findings');
@@ -1133,8 +1143,8 @@ function markDismissed(file, line) {
   if (count !== 1)
     return warn(
       count
-        ? `loopwright: ${count} saved findings are at '${location}'; none is marked as dismissed`
-        : `loopwright: no saved finding is at '${location}'; nothing is marked as dismissed`,
+        ? `hewpin: ${count} saved findings are at '${location}'; none is marked as dismissed`
+        : `hewpin: no saved finding is at '${location}'; nothing is marked as dismissed`,
     );
   for (const f of hits) f.dismissed = true;
   writeSaved(dir, state.task, 'findings', saved);
@@ -1302,13 +1312,13 @@ function refreshTaskFile(taskPath, state, reviewPassed) {
   } catch (err) {
     // A missing file is already reported by the header write.
     if (err.code !== 'ENOENT')
-      process.stderr.write(`loopwright: task file progress list not updated (${err.code ?? err.message})\n`);
+      process.stderr.write(`hewpin: task file progress list not updated (${err.code ?? err.message})\n`);
   }
 }
 
 /** The state of the active task when `file` is its task file, else null. */
 function activeState(file) {
-  const dir = loopwrightPath(cwd);
+  const dir = hewpinPath(cwd);
   const state = dir && readState(dir, worktreeId(cwd));
   return state?.task && resolve(dir, state.task) === file ? state : null;
 }
@@ -1342,7 +1352,7 @@ function refuseOverwrite(cmd, file, id) {
   const type = REPLACEABLE[/^[A-Z]+/.exec(id)[0]];
   if (type && state?.stage === 'plan' && buildBegan(state) && !state.newEntries?.includes(id))
     fail(
-      `loopwright: ${cmd}: Build has begun, so ${id} stays readable as it was; add its new version with add ${type} --replaces ${id}`,
+      `hewpin: ${cmd}: Build has begun, so ${id} stays readable as it was; add its new version with add ${type} --replaces ${id}`,
     );
 }
 
@@ -1351,12 +1361,12 @@ function rememberNew(file, id) {
   const state = activeState(file);
   if (!state || state.stage === 'build' || !buildBegan(state)) return;
   state.newEntries = [...(state.newEntries ?? []), id];
-  writeState(loopwrightPath(cwd), worktreeId(cwd), state);
+  writeState(hewpinPath(cwd), worktreeId(cwd), state);
 }
 
 /** The main checkout's config.json, else the seed config. */
 const readConfig = () => {
-  const main = mainLoopwrightPath(cwd);
+  const main = mainHewpinPath(cwd);
   const file = main && join(main, 'config.json');
   return JSON.parse(readFileSync(file && existsSync(file) ? file : seedConfig(), 'utf8'));
 };
@@ -1366,7 +1376,7 @@ function configOrDefault(command) {
   try {
     return readConfig();
   } catch (err) {
-    warn(`loopwright: config.json unreadable (${err.message}); ${command} uses the default config`);
+    warn(`hewpin: config.json unreadable (${err.message}); ${command} uses the default config`);
     return defaultConfig();
   }
 }
@@ -1505,7 +1515,7 @@ const PUSH_RESTRICTING_RULES = [
 /** Why committing on the current branch is refused, or null when it is a working branch. */
 function blockedBranchReason(branch) {
   if (branch === 'HEAD') return 'a detached HEAD is not a working branch';
-  if (branch === 'main' || branch === 'master') return `loopwright does not commit on ${branch} by default`;
+  if (branch === 'main' || branch === 'master') return `Hewpin does not commit on ${branch} by default`;
   let remoteDefault = null;
   try {
     remoteDefault = gitOut(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).replace(/^origin\//, '');
@@ -1539,11 +1549,11 @@ function requireWorkingBranch() {
   const branch = gitOut(['rev-parse', '--abbrev-ref', 'HEAD']);
   const reason = blockedBranchReason(branch);
   if (!reason) return;
-  const dir = loopwrightDir(cwd);
+  const dir = hewpinDir(cwd);
   const state = dir && readState(dir, worktreeId(cwd));
   const title = state?.task ? readTask(dir, state.task).title : null;
   fail(
-    `loopwright: commit refused: ${reason}. Create a working branch with lw.mjs branch (suggested name: ${titleSlug(title ?? '')}), or skip the commit.`,
+    `hewpin: commit refused: ${reason}. Create a working branch with hewpin.mjs branch (suggested name: ${titleSlug(title ?? '')}), or skip the commit.`,
   );
 }
 
@@ -1632,7 +1642,7 @@ function clearWaits(state) {
 /** Moves a closed task file to tasks/completed/; a file of its name there is never overwritten. */
 function complete(dir, file) {
   const to = join(dir, COMPLETED_TASKS, basename(file));
-  if (existsSync(to)) warn(`loopwright: ${to} exists, so ${file} stays where it is`);
+  if (existsSync(to)) warn(`hewpin: ${to} exists, so ${file} stays where it is`);
   else moveTask(file, to);
 }
 
@@ -1640,7 +1650,7 @@ function complete(dir, file) {
 function completeClosed(file) {
   const tasks = basename(dirname(file)) === 'paused' ? dirname(dirname(file)) : dirname(file);
   const root = dirname(tasks);
-  if (basename(tasks) !== 'tasks' || basename(root) !== '.loopwright') return;
+  if (basename(tasks) !== 'tasks' || basename(root) !== '.hewpin') return;
   const state = readState(root, worktreeId(dirname(root)));
   if (!state || resolve(root, state.task) !== file) complete(root, file);
 }
@@ -1738,11 +1748,11 @@ function restoreLineEndings(top, written, lockedTests) {
 function restoreStash(top, id, lockedTests) {
   const at = stashIds().indexOf(id);
   if (at === -1) {
-    warn(`loopwright: the stash of the pause (${id}) is no longer in git stash list, so nothing is put back`);
+    warn(`hewpin: the stash of the pause (${id}) is no longer in git stash list, so nothing is put back`);
     return undefined;
   }
   const keep = (why, first = '', list = []) => {
-    const message = `loopwright: ${why}, so it is kept; ${first}apply it by hand with: git stash apply --index ${id}`;
+    const message = `hewpin: ${why}, so it is kept; ${first}apply it by hand with: git stash apply --index ${id}`;
     warn([message, ...list].join('\n'));
     return { kept: id };
   };
@@ -1750,7 +1760,7 @@ function restoreStash(top, id, lockedTests) {
   const files = (...args) => git(top, args).split('\0').filter(Boolean);
   const indexFile = git(top, ['rev-parse', '--path-format=absolute', '--git-path', 'index']);
   // Next to the index, so that the finished index can be moved over it.
-  const work = mkdtempSync(`${indexFile}-loopwright-`);
+  const work = mkdtempSync(`${indexFile}-hewpin-`);
   const onIndex = (name, args, env) => git(top, args, { ...env, GIT_INDEX_FILE: join(work, name) });
   try {
     let current, merged;
@@ -1758,8 +1768,8 @@ function restoreStash(top, id, lockedTests) {
       git(top, ['update-index', '-q', '--refresh']);
       current = git(top, ['write-tree']);
       // Nothing ever points to this commit; the name is for a repository where git knows none, which commit-tree needs.
-      const author = { GIT_AUTHOR_NAME: 'loopwright', GIT_AUTHOR_EMAIL: 'loopwright@localhost' };
-      const committer = { GIT_COMMITTER_NAME: 'loopwright', GIT_COMMITTER_EMAIL: 'loopwright@localhost' };
+      const author = { GIT_AUTHOR_NAME: 'hewpin', GIT_AUTHOR_EMAIL: 'hewpin@localhost' };
+      const committer = { GIT_COMMITTER_NAME: 'hewpin', GIT_COMMITTER_EMAIL: 'hewpin@localhost' };
       const ours = git(top, ['commit-tree', current, '-p', `${id}^1`, '-m', 'index'], { ...author, ...committer });
       merged = git(top, ['merge-tree', '--write-tree', ours, id]);
       // The staged part, the way `git stash apply --index` stages it.
@@ -1842,9 +1852,9 @@ const currentBranch = () => gitOut(['rev-parse', '--abbrev-ref', 'HEAD']);
 function pauseTask(dir, id, state, reason, stashChanges) {
   const file = resolve(dir, state.task);
   const paused = `${PAUSED_TASKS}/${basename(file)}`;
-  if (existsSync(join(dir, paused))) fail(`loopwright: pause: ${paused} already exists`);
+  if (existsSync(join(dir, paused))) fail(`hewpin: pause: ${paused} already exists`);
   // Before anything is written, so a stash that git refuses leaves the task as it was.
-  if (stashChanges) state.stash = pushStash(`loopwright: paused ${state.task}`);
+  if (stashChanges) state.stash = pushStash(`hewpin: paused ${state.task}`);
   state.pausedAt = { branch: currentBranch(), head: gitOut(['rev-parse', 'HEAD']) };
   editTask(file, (t) => setSetting(setSetting(t, 'status', 'paused'), 'paused', reason));
   writeSaved(dir, state.task, 'state', state);
@@ -1909,7 +1919,7 @@ function pulledLockedTests(state, from, to) {
     const net = new Set(names(['diff', '--name-only', '-z', from, to]));
     return stale.filter((l) => touched.has(foldCase(l.path)) && net.has(foldCase(l.path))).map((l) => l.path);
   } catch (err) {
-    process.stderr.write(`loopwright: cannot diff the previous base (${err.message.split('\n')[0]}); no pulledLocks\n`);
+    process.stderr.write(`hewpin: cannot diff the previous base (${err.message.split('\n')[0]}); no pulledLocks\n`);
     return undefined;
   }
 }
@@ -1992,7 +2002,7 @@ try {
   switch (cmd) {
     case 'dir':
       refuseUnused(cmd, rest);
-      process.stdout.write((loopwrightDir(cwd) ?? 'null') + '\n');
+      process.stdout.write((hewpinDir(cwd) ?? 'null') + '\n');
       break;
     case 'start': {
       const base = flag(rest, '--base') ?? 'HEAD';
@@ -2005,16 +2015,16 @@ try {
       let task = rest[0];
       // Without a path the title comes on stdin and the state tool names the file.
       // An existing task file never reads stdin, so an open stdin cannot hold the call.
-      const own = loopwrightPath(cwd);
+      const own = hewpinPath(cwd);
       const found = task && own ? findTask(own, task) : undefined;
       const exists = Boolean(found && existsSync(found));
       if (exists && dirname(found) === join(own, PAUSED_TASKS))
-        fail(`loopwright: start: ${task} is paused; continue it with lw.mjs continue ${task}`);
+        fail(`hewpin: start: ${task} is paused; continue it with hewpin.mjs continue ${task}`);
       const completed = exists && dirname(found) === join(own, COMPLETED_TASKS);
       if (completed) {
         const to = join(own, 'tasks', basename(found));
         const taken = [to, folderOf(to)].find((path) => existsSync(path));
-        if (taken) fail(`loopwright: start: ${relative(own, taken)} already exists`);
+        if (taken) fail(`hewpin: start: ${relative(own, taken)} already exists`);
       }
       const header = exists ? readFileSync(found, 'utf8').split(/^## /m)[0] : '';
       const proposed = settingValue(header, 'status') === 'proposed';
@@ -2025,23 +2035,23 @@ try {
           ...(profile !== undefined && !proposed ? ['--profile'] : []),
         ]);
       const given = exists ? [] : inputLines().map((l) => l.trim());
-      if (given.length > 1) fail(`loopwright: start takes one line of title on stdin, got ${given.length}`);
+      if (given.length > 1) fail(`hewpin: start takes one line of title on stdin, got ${given.length}`);
       const titled = task ? '' : (given[0] ?? '');
-      if (!task && !titled) fail('loopwright: start: give a task path, or a title on stdin');
-      if (kind !== 'feature' && kind !== 'fix') fail(`loopwright: start: kind must be feature or fix, not '${kind}'`);
+      if (!task && !titled) fail('hewpin: start: give a task path, or a title on stdin');
+      if (kind !== 'feature' && kind !== 'fix') fail(`hewpin: start: kind must be feature or fix, not '${kind}'`);
       refuseUnknownProfile(profile);
       // A task file belongs to the worktree its header names; starting it elsewhere would split its state.
       const named = namedWorktree(header)?.path;
       if (named && realpathLoose(named) !== realpathLoose(gitTopLevel(cwd)))
-        fail(`loopwright: ${task} belongs to the worktree ${named}; start it there`);
+        fail(`hewpin: ${task} belongs to the worktree ${named}; start it there`);
       const { dir, id } = ctx(true);
       const prior = readState(dir, id);
-      if (!force && prior) fail('loopwright: task already active (run lw.mjs done first, or start --force)');
+      if (!force && prior) fail('hewpin: task already active (run hewpin.mjs done first, or start --force)');
       // However its path is spelled, the file it names tells whether this start is for the same task.
       const isPriorTask = (path) => realpathLoose(resolve(dir, prior.task)) === realpathLoose(resolve(dir, path));
       if (prior && codexReviewRuns(prior) && !(task && isPriorTask(task)))
         fail(
-          `loopwright: start: a background review of ${prior.task} runs; start another task once that review has finished`,
+          `hewpin: start: a background review of ${prior.task} runs; start another task once that review has finished`,
         );
       const baseCommit = gitOut(['rev-parse', base]);
       const worktree = gitTopLevel(cwd);
@@ -2107,7 +2117,7 @@ try {
       }
       // A forced start of another task pauses the old one; a closed one is completed below instead.
       if (prior && !same) {
-        if (!existsSync(resolve(dir, prior.task))) warn(`loopwright: ${prior.task} is missing, so it is not paused`);
+        if (!existsSync(resolve(dir, prior.task))) warn(`hewpin: ${prior.task} is missing, so it is not paused`);
         else if (!CLOSED.includes(readTask(dir, prior.task).status)) {
           const newTitle = existsSync(file) ? readTask(dir, task).title : null;
           pauseTask(dir, id, prior, `replaced by ${newTitle || basename(task, '.md')}`);
@@ -2125,13 +2135,13 @@ try {
       if (unset) rest.splice(rest.indexOf('--unset'), 1);
       const [key, value, ...more] = rest;
       if (!SETTING_KEYS.includes(key))
-        fail(`loopwright: set: unknown setting '${key ?? ''}' (one of ${SETTING_KEYS.join(', ')})`);
+        fail(`hewpin: set: unknown setting '${key ?? ''}' (one of ${SETTING_KEYS.join(', ')})`);
       if (unset !== (value === undefined) || more.length)
-        fail('loopwright: usage: set <key> <value> | set <key> --unset [--file <path>]');
+        fail('hewpin: usage: set <key> <value> | set <key> --unset [--file <path>]');
       refuseFlagWord(cmd, value);
       const known = SETTING_VALUES[key];
       if (!unset && known && !known.includes(value))
-        fail(`loopwright: set: unknown ${key} '${value}' (allowed: ${known.join(', ')})`);
+        fail(`hewpin: set: unknown ${key} '${value}' (allowed: ${known.join(', ')})`);
       editTask(file, (t) => setSetting(t, key, unset ? null : value));
       if (key === 'status' && CLOSED.includes(value)) completeClosed(file);
       break;
@@ -2151,7 +2161,7 @@ try {
       for (const name of Object.keys(opts)) if (opts[name] === undefined) delete opts[name];
       const [type, ...more] = rest;
       if (!ENTRY_NAMES.includes(type) || more.length)
-        fail(`loopwright: add: unknown entry type '${rest.join(' ')}' (one of ${ENTRY_NAMES.join(', ')})`);
+        fail(`hewpin: add: unknown entry type '${rest.join(' ')}' (one of ${ENTRY_NAMES.join(', ')})`);
       let id;
       const input = inputLines();
       editTask(file, (t) => {
@@ -2163,7 +2173,7 @@ try {
       if (type === 'finding') markDismissed(file, input[0]);
       const state = activeState(file);
       const overruled = type === 'decision' && state?.awaitingUser === OVERRIDE_WAIT;
-      if (state && (overruled || isChoice(type, readTaskText(file)))) markAnswered(loopwrightPath(cwd), state);
+      if (state && (overruled || isChoice(type, readTaskText(file)))) markAnswered(hewpinPath(cwd), state);
       out({ id });
       break;
     }
@@ -2179,7 +2189,7 @@ try {
       };
       editTask(file, change, to === 'passed');
       const state = to === 'passed' && activeState(file);
-      if (state) dropAnswers(loopwrightPath(cwd), state); // The answer about the slice commit has no use after this.
+      if (state) dropAnswers(hewpinPath(cwd), state); // The answer about the slice commit has no use after this.
       break;
     }
     case 'edit': {
@@ -2197,11 +2207,11 @@ try {
       requireEntry(readTaskText(file), rest[0], opts);
       const lines = inputLines();
       if (subLines !== -1) opts.subLines = lines;
-      else if (lines.length > 1) fail(`loopwright: edit takes one line of new text on stdin, got ${lines.length}`);
+      else if (lines.length > 1) fail(`hewpin: edit takes one line of new text on stdin, got ${lines.length}`);
       else opts.text = lines[0];
       if (Object.values(opts).every((v) => v === undefined))
         fail(
-          'loopwright: edit needs the new text on stdin, or --interface, --test, --tag, --slice, --replaces, --once, --sub-lines, --round or --from',
+          'hewpin: edit needs the new text on stdin, or --interface, --test, --tag, --slice, --replaces, --once, --sub-lines, --round or --from',
         );
       let id;
       editTask(file, (t) => {
@@ -2220,17 +2230,17 @@ try {
       const [name, ...extra] = rest.filter((a) => a !== '--set' && a !== '--append');
       refuseUnused(cmd, extra);
       if (!SECTION_NAMES.includes(name))
-        fail(`loopwright: section: unknown section '${name ?? ''}' (one of ${SECTION_NAMES.join(', ')})`);
-      if (set === append) fail('loopwright: section needs one of --set or --append');
+        fail(`hewpin: section: unknown section '${name ?? ''}' (one of ${SECTION_NAMES.join(', ')})`);
+      if (set === append) fail('hewpin: section needs one of --set or --append');
       const body = readInput();
-      if (set && !body.trim()) fail('loopwright: section --set needs text on stdin');
+      if (set && !body.trim()) fail('hewpin: section --set needs text on stdin');
       editTask(file, (t) => writeSection(t, name, body, append));
       break;
     }
     case 'stage': {
       const name = rest[0];
       refuseUnused(cmd, rest.slice(1));
-      if (!STAGES.includes(name)) fail(`loopwright: invalid stage '${name ?? ''}' (one of ${STAGES.join(', ')})`);
+      if (!STAGES.includes(name)) fail(`hewpin: invalid stage '${name ?? ''}' (one of ${STAGES.join(', ')})`);
       const { dir, id, state } = requireState();
       const moves = name !== state.stage;
       moveStage(state, name);
@@ -2253,19 +2263,19 @@ try {
     }
     case 'reopen': {
       const target = rest[0];
-      if (target !== 'plan' && target !== 'test') fail('loopwright: usage: reopen <plan|test> "<reason>"');
+      if (target !== 'plan' && target !== 'test') fail('hewpin: usage: reopen <plan|test> "<reason>"');
       const named = flag(rest, '--slice');
       refuseUnused(cmd, rest.slice(2));
       const reason = (rest[1] ?? '').trim();
-      if (!reason) fail('loopwright: reopen requires a reason');
+      if (!reason) fail('hewpin: reopen requires a reason');
       const { dir, id, state } = requireState();
       if (!(state.history ?? []).some((e) => e.event === 'stage' && e.detail === 'build'))
-        fail('loopwright: reopen is only for a task that has begun Build');
+        fail('hewpin: reopen is only for a task that has begun Build');
       const file = join(dir, state.task);
       const text = existsSync(file) ? readTaskText(file) : '';
       const marks = sliceMarks(sliceEntries(text));
       const missing = named?.split(',').find((id) => !marks.has(id));
-      if (missing !== undefined) fail(`loopwright: reopen: ${missing || "''"} is not a slice of this task file`);
+      if (missing !== undefined) fail(`hewpin: reopen: ${missing || "''"} is not a slice of this task file`);
       // A go-back normally redoes the slice the task is leaving.
       const pick = currentSlice(text, taskHistory(state), state.stage);
       const back = named ?? (pick === WHOLE_BRANCH ? undefined : pick);
@@ -2297,16 +2307,16 @@ try {
       break;
     }
     case 'lock': {
-      if (rest.length === 0) fail('loopwright: usage: lock <paths...>');
+      if (rest.length === 0) fail('hewpin: usage: lock <paths...>');
       const { dir, id, state } = requireState();
       // Once per file: a second entry would drop the approval and flag the re-lock.
       const files = new Map(rest.map((p) => [repoRelative(cwd, p), p]));
       if (state.stage !== 'test' && !approvedEdit(state, [...files.keys()]))
-        fail('loopwright: tests can only be locked in stage test, or after approve-edit in build or review');
+        fail('hewpin: tests can only be locked in stage test, or after approve-edit in build or review');
       for (const [rel, p] of files) {
         const abs = isAbsolute(p) ? p : resolve(cwd, p);
-        if (!existsSync(abs)) fail(`loopwright: cannot lock missing file ${p}`);
-        if (rel.startsWith('..')) fail(`loopwright: path outside worktree: ${p}`);
+        if (!existsSync(abs)) fail(`hewpin: cannot lock missing file ${p}`);
+        if (rel.startsWith('..')) fail(`hewpin: path outside worktree: ${p}`);
         const entry = { path: rel, sha256: sha256File(abs) };
         const i = state.lockedTests.findIndex((l) => l.path === rel);
         const approval = state.lockedTests[i]?.approved;
@@ -2321,13 +2331,13 @@ try {
     }
     case 'unlock': {
       // For a locked file the tester deleted on purpose: the lock would report it missing for good.
-      if (rest.length === 0) fail('loopwright: usage: unlock <paths...>');
+      if (rest.length === 0) fail('hewpin: usage: unlock <paths...>');
       const { dir, id, state } = requireState();
       const paths = rest.map((p) => repoRelative(cwd, p));
       if (state.stage !== 'test' && !approvedEdit(state, paths))
-        fail('loopwright: unlock only works in stage test, or after approve-edit in build or review');
+        fail('hewpin: unlock only works in stage test, or after approve-edit in build or review');
       const notLocked = paths.filter((p) => !state.lockedTests.some((l) => l.path === p));
-      if (notLocked.length) fail(`loopwright: unlock: not locked: ${notLocked.join(', ')}`);
+      if (notLocked.length) fail(`hewpin: unlock: not locked: ${notLocked.join(', ')}`);
       for (const p of paths) {
         const approval = state.lockedTests.find((l) => l.path === p).approved;
         note(state, 'unlock', p, approval && { approved: approval });
@@ -2340,20 +2350,20 @@ try {
     }
     case 'approve-edit': {
       // The user's choice after the warning in prompts/user-overrides.md.
-      const usage = 'loopwright: usage: approve-edit <path> --reason "<text>"';
+      const usage = 'hewpin: usage: approve-edit <path> --reason "<text>"';
       const reason = flag(rest, '--reason')?.trim();
       refuseUnused(cmd, rest.slice(1));
       if (!rest[0]) fail(usage);
-      if (!reason) fail(`loopwright: approve-edit requires --reason <text>\n${usage}`);
+      if (!reason) fail(`hewpin: approve-edit requires --reason <text>\n${usage}`);
       const { dir, id, state } = requireState();
-      if (!APPROVAL_STAGES.includes(state.stage)) fail('loopwright: approve-edit only works in stage build or review');
+      if (!APPROVAL_STAGES.includes(state.stage)) fail('hewpin: approve-edit only works in stage build or review');
       // The order the skills keep around a question to the user; it cannot show that the answer was a yes.
       const [asked, answered] = (state.history ?? []).slice(-2);
       if (asked?.event !== 'await-user' || answered?.event !== 'resume')
-        fail("loopwright: approve-edit goes directly after await-user, the user's yes and resume");
+        fail("hewpin: approve-edit goes directly after await-user, the user's yes and resume");
       const rel = repoRelative(cwd, rest[0]);
       const lock = state.lockedTests.find((l) => l.path === rel);
-      if (!lock) fail(`loopwright: approve-edit: ${rest[0]} is not a locked test`);
+      if (!lock) fail(`hewpin: approve-edit: ${rest[0]} is not a locked test`);
       lock.approved = reason;
       note(state, 'approve-edit', rel);
       state.history.at(-1).reason = reason;
@@ -2380,14 +2390,14 @@ try {
     }
     case 'accept-locks': {
       // Takes re-locks and a forced restart that a decision covers, or that the user dismissed, out of check-locks.
-      const usage = 'loopwright: usage: accept-locks --reason "<text>" [--restart] [<path>...]';
+      const usage = 'hewpin: usage: accept-locks --reason "<text>" [--restart] [<path>...]';
       const reason = flag(rest, '--reason')?.trim();
-      if (!reason) fail(`loopwright: accept-locks requires --reason <text>\n${usage}`);
+      if (!reason) fail(`hewpin: accept-locks requires --reason <text>\n${usage}`);
       const restart = rest.includes('--restart');
       if (restart) rest.splice(rest.indexOf('--restart'), 1);
       const unknown = rest.filter((p) => p.startsWith('--'));
-      if (unknown.length) fail(`loopwright: accept-locks: unknown flag ${unknown.join(' ')}\n${usage}`);
-      if (!restart && rest.length === 0) fail(`loopwright: accept-locks needs a path or --restart\n${usage}`);
+      if (unknown.length) fail(`hewpin: accept-locks: unknown flag ${unknown.join(' ')}\n${usage}`);
+      if (!restart && rest.length === 0) fail(`hewpin: accept-locks needs a path or --restart\n${usage}`);
       const { dir, id, state } = requireState();
       const flags = lockFlags(state.history);
       const items = [...rest.map((p) => repoRelative(cwd, p)), ...(restart ? ['--restart'] : [])];
@@ -2406,7 +2416,7 @@ try {
       // Records the current HEAD as answered, so `brief` stops reporting headMoved until HEAD moves again.
       // `--pulled`: some of those commits are pulled, so the locked tests they changed are recorded as after a base move.
       const reason = flag(rest, '--reason')?.trim();
-      if (!reason) fail('loopwright: keep-base requires --reason <text>');
+      if (!reason) fail('hewpin: keep-base requires --reason <text>');
       const pulled = rest.includes('--pulled');
       if (pulled) rest.splice(rest.indexOf('--pulled'), 1);
       refuseUnused(cmd, rest);
@@ -2426,7 +2436,7 @@ try {
     case 'move-base': {
       // Leaves the commits since the base commit out of the review. A forced restart would drop the open questions.
       const reason = flag(rest, '--reason')?.trim();
-      if (!reason) fail('loopwright: move-base requires --reason <text>');
+      if (!reason) fail('hewpin: move-base requires --reason <text>');
       refuseUnused(cmd, rest);
       const { dir, id, state } = requireState();
       const baseMoved = { from: state.baseCommit, to: gitOut(['rev-parse', 'HEAD']) };
@@ -2491,16 +2501,15 @@ try {
         break;
       }
       const message = readInput().trim();
-      if (!message) fail('loopwright: commit requires the message on stdin');
-      if (!names(['--cached']))
-        fail('loopwright: commit has nothing in the index to commit; run commit --prepare first');
+      if (!message) fail('hewpin: commit requires the message on stdin');
+      if (!names(['--cached'])) fail('hewpin: commit has nothing in the index to commit; run commit --prepare first');
       const { dir, id, state } = requireState();
       const before = flatTrees(cwd, [null]).trees[0];
       // --no-verify skips the pre-commit and commit-msg hooks and leaves signing on:
       // https://git-scm.com/docs/git-commit#Documentation/git-commit.txt---no-verify
       const commitArgs = ['commit', ...(skipHooks ? ['--no-verify'] : []), '-F', '-'];
       const r = spawnSync('git', commitArgs, { cwd, encoding: 'utf8', input: message });
-      if (r.status !== 0) fail(`loopwright: git commit failed\n${r.stdout}${r.stderr}`.trimEnd());
+      if (r.status !== 0) fail(`hewpin: git commit failed\n${r.stdout}${r.stderr}`.trimEnd());
       // A hook that rewrote a file changed content after the review, so the files it touched are named.
       const after = flatTrees(cwd, [null]);
       const rewritten = names([before, after.trees[0]], { GIT_ALTERNATE_OBJECT_DIRECTORIES: after.alternates });
@@ -2519,7 +2528,7 @@ try {
       refuseUnused(cmd, rest.slice(1));
       const { dir, id, state } = requireState();
       const name = rest[0] ?? titleSlug(readTask(dir, state.task).title ?? '');
-      if (refExists(`refs/heads/${name}`)) fail(`loopwright: branch: ${name} already exists; give another name`);
+      if (refExists(`refs/heads/${name}`)) fail(`hewpin: branch: ${name} already exists; give another name`);
       gitOut(['switch', '-c', name]);
       state.branch = name;
       noteBeforeAnswer(state, 'branch', name);
@@ -2530,11 +2539,10 @@ try {
     }
     case 'verdict': {
       const result = rest.shift();
-      if (result !== 'pass' && result !== 'fail') fail('loopwright: usage: verdict <pass|fail> --round <n>');
+      if (result !== 'pass' && result !== 'fail') fail('hewpin: usage: verdict <pass|fail> --round <n>');
       const roundRaw = flag(rest, '--round');
       const round = Number(roundRaw);
-      if (roundRaw === undefined || !Number.isInteger(round) || round < 0)
-        fail('loopwright: verdict requires --round <n>');
+      if (roundRaw === undefined || !Number.isInteger(round) || round < 0) fail('hewpin: verdict requires --round <n>');
       refuseUnused(cmd, rest);
       const { dir, id, state } = requireState();
       state.verdict = { pass: result === 'pass', fingerprint: fingerprint(cwd, state.baseCommit), round };
@@ -2544,7 +2552,7 @@ try {
       } catch (err) {
         delete state.reviewed;
         process.stderr.write(
-          `loopwright: reviewed snapshot not recorded (${err instanceof Error ? err.message : String(err)})\n`,
+          `hewpin: reviewed snapshot not recorded (${err instanceof Error ? err.message : String(err)})\n`,
         );
       }
       clearWaits(state);
@@ -2567,11 +2575,11 @@ try {
       );
       const { dir, state } = requireState();
       const snapshot = usableSnapshot(dir, state);
-      if (!base && !snapshot) fail('loopwright: no reviewed snapshot; run a full review');
+      if (!base && !snapshot) fail('hewpin: no reviewed snapshot; run a full review');
       // Numstat, not stat: git cuts long paths to `...` when stdout is not a terminal, and the paths are reused.
       // Stdout streams straight through, so a large diff never fills a buffer. Paths are relative to the worktree root.
       // The working tree's objects go to a temporary folder, because a Codex reviewer's sandbox keeps `.git/objects` read-only.
-      const objects = mkdtempSync(join(tmpdir(), 'lw-objects-'));
+      const objects = mkdtempSync(join(tmpdir(), 'hewpin-objects-'));
       try {
         const { trees, alternates } = flatTrees(cwd, base ? [state.baseCommit, null] : [null], objects);
         execFileSync(
@@ -2609,7 +2617,7 @@ try {
       refuseUnused(cmd, rest.slice(1));
       const reason = (rest[0] ?? '').trim();
       refuseFlagWord(cmd, reason);
-      if (!reason) fail('loopwright: usage: await-user [--aside] "<reason>"');
+      if (!reason) fail('hewpin: usage: await-user [--aside] "<reason>"');
       const { dir, id, state } = requireState();
       const interrupts = aside || reason === GOAL_INTAKE_WAIT;
       if (interrupts && leavesWait(state)) break;
@@ -2662,22 +2670,22 @@ try {
       // The reason is one line of the task file header.
       const reason = (rest[0] ?? '').replace(/\s+/g, ' ').trim();
       refuseFlagWord(cmd, reason);
-      if (!reason) fail('loopwright: usage: pause "<reason>" [--stash | --keep-changes]');
+      if (!reason) fail('hewpin: usage: pause "<reason>" [--stash | --keep-changes]');
       const { dir, id, state } = requireState();
       if (codexReviewRuns(state))
-        fail('loopwright: pause: a background review of this task runs; pause it once that review has finished');
+        fail('hewpin: pause: a background review of this task runs; pause it once that review has finished');
       const changes = keep ? [] : uncommitted(gitTopLevel(cwd));
       if (stash && changes.some((c) => c.submodule))
         fail(
-          'loopwright: pause: --stash cannot stash the changes of a submodule, so nothing changed; commit them or use --keep-changes',
+          'hewpin: pause: --stash cannot stash the changes of a submodule, so nothing changed; commit them or use --keep-changes',
         );
-      // Stashing an install that was never committed would take lw.mjs away, and `continue` with it.
-      const manifest = join(mainLoopwrightPath(cwd), 'manifest.json');
+      // Stashing an install that was never committed would take hewpin.mjs away, and `continue` with it.
+      const manifest = repoManifestPath();
       const installed = stash && existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')).files : [];
       const own = changes.filter((c) => installed.some((f) => f.path === c.path));
       if (own.length)
         fail(
-          `loopwright: pause: --stash would stash loopwright's own files, so nothing changed; commit them or use --keep-changes:\n${own.map((c) => c.path).join('\n')}`,
+          `hewpin: pause: --stash would stash Hewpin's own files, so nothing changed; commit them or use --keep-changes:\n${own.map((c) => c.path).join('\n')}`,
         );
       // To put a tracked file back, git deletes what is in its way, also what the stash does not hold (ignored files,
       // nested git repos).
@@ -2690,7 +2698,7 @@ try {
       const lost = overlapping(unsaved, [...saved]);
       if (lost.length)
         fail(
-          `loopwright: pause: --stash would delete files that the stash cannot hold, so nothing changed; move them away or use --keep-changes:\n${lost.join('\n')}`,
+          `hewpin: pause: --stash would delete files that the stash cannot hold, so nothing changed; move them away or use --keep-changes:\n${lost.join('\n')}`,
         );
       if (!stash && changes.length) {
         // The question how to shelve them is about this task, so the session now works on it: only then does
@@ -2700,7 +2708,7 @@ try {
           writeState(dir, id, state);
         }
         fail(
-          `loopwright: pause: uncommitted changes, so nothing changed:\n${changes.map((c) => c.path).join('\n')}\nRun it again with --stash (continue puts them back) or --keep-changes (they stay in the folder).`,
+          `hewpin: pause: uncommitted changes, so nothing changed:\n${changes.map((c) => c.path).join('\n')}\nRun it again with --stash (continue puts them back) or --keep-changes (they stay in the folder).`,
         );
       }
       const paused = pauseTask(dir, id, state, reason, changes.length > 0);
@@ -2711,16 +2719,16 @@ try {
     case 'continue': {
       const [task] = rest;
       refuseUnused(cmd, rest.slice(1));
-      if (!task) fail('loopwright: usage: continue <task>');
+      if (!task) fail('hewpin: usage: continue <task>');
       const { dir, id } = ctx();
       const active = readState(dir, id);
-      if (active) fail(`loopwright: continue: ${active.task} is active in this folder; finish or pause it first`);
+      if (active) fail(`hewpin: continue: ${active.task} is active in this folder; finish or pause it first`);
       const file = findTask(dir, task);
       if (dirname(file) !== join(dir, PAUSED_TASKS) || !existsSync(file))
-        fail(`loopwright: continue: ${task} is not a paused task`);
+        fail(`hewpin: continue: ${task} is not a paused task`);
       const name = basename(file);
       const to = join(dir, 'tasks', name);
-      if (existsSync(to)) fail(`loopwright: continue: tasks/${name} already exists`);
+      if (existsSync(to)) fail(`hewpin: continue: tasks/${name} already exists`);
       let state;
       try {
         state = readSaved(dir, name, 'state');
@@ -2737,7 +2745,7 @@ try {
         state.pausedAt;
       if (!usable)
         fail(
-          `loopwright: continue: the saved state of ${task} is missing or damaged (${relative(dir, savedFile(dir, name, 'state'))})`,
+          `hewpin: continue: the saved state of ${task} is missing or damaged (${relative(dir, savedFile(dir, name, 'state'))})`,
         );
       const { pausedAt, stash } = state;
       delete state.pausedAt;
@@ -2785,7 +2793,7 @@ try {
       sweepClosed(dir);
       if (!newCommits)
         warn(
-          `loopwright: continue: the commit of the pause (${pausedAt.head}) is no longer in the repository, so the new commits cannot be listed`,
+          `hewpin: continue: the commit of the pause (${pausedAt.head}) is no longer in the repository, so the new commits cannot be listed`,
         );
       outState(state, {
         stash: stash && restoreStash(gitTopLevel(cwd), stash, state.lockedTests),
@@ -2797,7 +2805,7 @@ try {
       break;
     }
     case 'tasks': {
-      // Read-only: lists what is open in every worktree. Never creates a .loopwright/ or touches a task.
+      // Read-only: lists what is open in every worktree. Never creates a .hewpin/ or touches a task.
       refuseUnused(cmd, rest);
       const real = (p) => realpathLoose(resolve(p));
       const here = real(gitTopLevel(cwd));
@@ -2816,7 +2824,7 @@ try {
       });
       const gone = new Map();
       for (const wt of trees) {
-        const root = join(wt.path, '.loopwright');
+        const root = join(wt.path, '.hewpin');
         let names = [];
         try {
           if (!existsSync(wt.path)) throw new Error('folder missing');
@@ -2859,7 +2867,7 @@ try {
         }
       }
       // A state file whose worktree folder is gone, even when its task file is too.
-      const stateDir = join(main.path, '.loopwright', 'state');
+      const stateDir = join(main.path, '.hewpin', 'state');
       for (const name of existsSync(stateDir) ? readdirSync(stateDir).sort() : []) {
         let s;
         try {
@@ -2871,7 +2879,7 @@ try {
         const key = `${resolve(s.worktree)}\0${s.task}`;
         let t = { title: null, stage: null, goal: '' };
         try {
-          t = readTask(join(main.path, '.loopwright'), s.task);
+          t = readTask(join(main.path, '.hewpin'), s.task);
         } catch {
           // Task file gone too: report the state alone.
         }
@@ -2887,21 +2895,21 @@ try {
       // Pulls a task written before per-worktree layout (main checkout) into the worktree it names. Copies; never deletes.
       const task = rest[0];
       refuseUnused(cmd, rest.slice(1));
-      if (!task) fail('loopwright: usage: adopt <task-rel-path>');
+      if (!task) fail('hewpin: usage: adopt <task-rel-path>');
       if (isMainCheckout())
-        fail('loopwright: adopt runs in the linked worktree that should own the task, not in the main checkout');
-      const mainDir = mainLoopwrightPath(cwd);
+        fail('hewpin: adopt runs in the linked worktree that should own the task, not in the main checkout');
+      const mainDir = mainHewpinPath(cwd);
       const src = join(mainDir, task);
-      if (!existsSync(src)) fail(`loopwright: adopt: ${task} not found in the main checkout's .loopwright/`);
+      if (!existsSync(src)) fail(`hewpin: adopt: ${task} not found in the main checkout's .hewpin/`);
       const named = namedWorktree(readFileSync(src, 'utf8').split(/^## /m)[0]);
       if (named && realpathLoose(named.path) !== realpathLoose(gitTopLevel(cwd)))
-        fail(`loopwright: adopt: ${task} belongs to the worktree ${named.path}; run adopt there`);
+        fail(`hewpin: adopt: ${task} belongs to the worktree ${named.path}; run adopt there`);
       const id = worktreeId(cwd);
       const old = readState(mainDir, id);
       const state = old?.task === task ? old : null;
-      const own = loopwrightPath(cwd);
-      if (existsSync(join(own, task))) fail(`loopwright: adopt: ${task} already exists in this worktree`);
-      if (state && readState(own, id)) fail('loopwright: adopt: this worktree already has an active task');
+      const own = hewpinPath(cwd);
+      if (existsSync(join(own, task))) fail(`hewpin: adopt: ${task} already exists in this worktree`);
+      if (state && readState(own, id)) fail('hewpin: adopt: this worktree already has an active task');
       const { dir } = ctx(true);
       if (existsSync(folderOf(src))) cpSync(folderOf(src), folderOf(join(dir, task)), { recursive: true });
       copyFileSync(src, join(dir, task));
@@ -2915,7 +2923,7 @@ try {
     }
     case 'worktree': {
       // Creates a sibling worktree on a new branch with a stub to plan from. Does not enter it or start a session there.
-      const usage = 'loopwright: usage: worktree "<title>" [--base <ref>] [--stub <file>] [--kind feature|fix]';
+      const usage = 'hewpin: usage: worktree "<title>" [--base <ref>] [--stub <file>] [--kind feature|fix]';
       const baseFlag = flag(rest, '--base');
       const stubFlag = flag(rest, '--stub');
       const kindGiven = flag(rest, '--kind');
@@ -2927,16 +2935,16 @@ try {
       // Validate everything before git changes anything.
       let source = null;
       if (stubFlag) {
-        source = resolve(loopwrightPath(cwd), stubFlag);
-        if (!existsSync(source)) fail(`loopwright: worktree: stub ${stubFlag} not found`);
+        source = resolve(hewpinPath(cwd), stubFlag);
+        if (!existsSync(source)) fail(`hewpin: worktree: stub ${stubFlag} not found`);
         if (readTask(dirname(source), basename(source)).status !== 'proposed')
-          fail(`loopwright: worktree: ${stubFlag} is not a proposed stub`);
+          fail(`hewpin: worktree: ${stubFlag} is not a proposed stub`);
       }
       let goal = '';
       if (!source) goal = readInput();
       let base = baseFlag;
       if (base !== undefined) {
-        if (base.startsWith('-') || !refExists(base)) fail(`loopwright: worktree: unknown base '${base}'`);
+        if (base.startsWith('-') || !refExists(base)) fail(`hewpin: worktree: unknown base '${base}'`);
       } else {
         // The remote's default branch beats a local main that may be ahead or stale-checked-out.
         base = ['origin/HEAD', 'main', 'master'].find(refExists) ?? 'HEAD';
@@ -2951,7 +2959,7 @@ try {
         if (!existsSync(folder) && !refExists(`refs/heads/${name}`)) break;
       }
       gitOut(['worktree', 'add', '--no-track', '-b', name, folder, base]);
-      const dir = join(folder, '.loopwright');
+      const dir = join(folder, '.hewpin');
       scaffold(dir, false);
       let stub;
       if (source) {
@@ -2961,7 +2969,7 @@ try {
       } else {
         stub = writeUnique(dir, stubBase(title), stubText(title, kind, goal));
       }
-      const hook = join('.agents', 'loopwright', 'hooks', 'lw.mjs');
+      const hook = join('.agents', 'hewpin', 'hooks', 'hewpin.mjs');
       out({
         worktree: folder,
         branch: name,
@@ -2974,10 +2982,9 @@ try {
     case 'carry': {
       // Moves this worktree's proposed stubs to the main checkout so they outlive the worktree. Copies; never deletes.
       refuseUnused(cmd, rest);
-      if (isMainCheckout())
-        fail('loopwright: carry runs in a linked worktree; the main checkout already holds its stubs');
-      const own = loopwrightPath(cwd);
-      const mainDir = mainLoopwrightPath(cwd);
+      if (isMainCheckout()) fail('hewpin: carry runs in a linked worktree; the main checkout already holds its stubs');
+      const own = hewpinPath(cwd);
+      const mainDir = mainHewpinPath(cwd);
       scaffold(mainDir, true);
       const carried = [];
       const names = existsSync(join(own, 'tasks')) ? readdirSync(join(own, 'tasks')).sort() : [];
@@ -3010,7 +3017,7 @@ try {
         refuseUnused(cmd, ['--tool']);
       const effort =
         rest[0] === undefined ? undefined : effortFor(rest[0], (msg) => warn(`${msg}; brief has no effort`));
-      const dir = loopwrightDir(cwd);
+      const dir = hewpinDir(cwd);
       const state = dir && readState(dir, worktreeId(cwd));
       const history = state?.history ?? [];
       const cfg = configOrDefault('brief');
@@ -3085,10 +3092,10 @@ try {
       const [role, ...more] = rest;
       refuseUnused(cmd, more);
       if (role !== 'main' && !Object.hasOwn(BRIEF_STAGES, role ?? ''))
-        fail(`loopwright: context: the role is main, ${Object.keys(BRIEF_STAGES).join(', ')}, not '${role ?? ''}'`);
+        fail(`hewpin: context: the role is main, ${Object.keys(BRIEF_STAGES).join(', ')}, not '${role ?? ''}'`);
       if (passGiven !== undefined && role !== 'reviewer') refuseUnused(cmd, ['--pass']);
       if (passGiven !== undefined && !REVIEW_PASSES.includes(passGiven))
-        fail(`loopwright: context: unknown pass '${passGiven}' (one of ${REVIEW_PASSES.join(', ')})`);
+        fail(`hewpin: context: unknown pass '${passGiven}' (one of ${REVIEW_PASSES.join(', ')})`);
       if (whole && part !== undefined) refuseUnused(cmd, ['--part']);
       const pass = role === 'reviewer' ? (passGiven ?? 'blind') : undefined;
       const { dir, id, state } = requireState();
@@ -3115,18 +3122,18 @@ try {
       const args = ['context', role, ...(pass ? ['--pass', pass] : [])];
       const parts = whole ? [`${context}\n`] : contextParts(`${context}\n`, `node "${typedPath()}" ${args.join(' ')}`);
       const printed = parts.find((_, i) => String(i + 1) === (part ?? '1'));
-      if (!printed) fail(`loopwright: context: no part '${part}', the starting context has ${parts.length}`);
+      if (!printed) fail(`hewpin: context: no part '${part}', the starting context has ${parts.length}`);
       process.stdout.write(printed);
       break;
     }
     case 'show': {
       const file = writerTarget('show', rest);
-      if (!rest.length) fail('loopwright: usage: show <id>… [--file <path>]');
+      if (!rest.length) fail('hewpin: usage: show <id>… [--file <path>]');
       const text = withoutLockIcons(readTaskText(file));
       const found = rest.flatMap((id) => {
         const kind = /^(D|A|AC|S|W|R|U)\d+$/.exec(id)?.[1];
         const entries = kind ? entriesOf(text, ID_SECTIONS[kind], id) : [];
-        if (!entries.length) fail(`loopwright: show: no item '${id}'`);
+        if (!entries.length) fail(`hewpin: show: no item '${id}'`);
         return entries.flatMap((e) => e.lines);
       });
       process.stdout.write(found.join('\n') + '\n');
@@ -3135,7 +3142,7 @@ try {
     case 'log': {
       const [part, ...more] = rest;
       if (part !== undefined && !LOG_PART_NAMES.includes(part))
-        fail(`loopwright: log: unknown part '${part}' (one of ${LOG_PART_NAMES.join(', ')})`);
+        fail(`hewpin: log: unknown part '${part}' (one of ${LOG_PART_NAMES.join(', ')})`);
       refuseUnused(cmd, more);
       const { dir, state } = requireState();
       const lines = logLines(readTaskText(join(dir, state.task)), part);
@@ -3146,7 +3153,7 @@ try {
       // The whole Codex review in one call, so the skill never assembles the codex exec line itself.
       refuseUnused(cmd, rest);
       const prompt = readInput();
-      if (!prompt.trim()) fail('loopwright: codex-review takes the reviewer prompt on stdin');
+      if (!prompt.trim()) fail('hewpin: codex-review takes the reviewer prompt on stdin');
       const active = requireState();
       const result = await codexReview(prompt, active);
       if (result.verdict && contextFailure(result.verdict) === undefined) saveText(active, 'findings', result.verdict);
@@ -3160,11 +3167,11 @@ try {
       refuseUnused(cmd, more);
       const roles = Object.keys(PROFILES.balanced);
       if (!roles.includes(role))
-        fail(`loopwright: usage: claude-run <${roles.join('|')}> [--name <model>] [--profile <name>]`);
+        fail(`hewpin: usage: claude-run <${roles.join('|')}> [--name <model>] [--profile <name>]`);
       refuseFlagWord(cmd, name);
       refuseUnknownProfile(profile);
       const prompt = readInput();
-      if (!prompt.trim()) fail('loopwright: claude-run takes the helper prompt on stdin');
+      if (!prompt.trim()) fail('hewpin: claude-run takes the helper prompt on stdin');
       // A scout can start before the task file exists; the other helpers work on a task.
       const active = role === 'scout' ? undefined : requireState();
       out(await claudeRun(role, prompt, { name, profile }, active));
@@ -3175,7 +3182,7 @@ try {
       const [word, ...more] = rest;
       refuseUnused(cmd, more);
       const words = cmd === 'save' ? SAVE_WORDS : SAVED_KINDS;
-      if (!words.includes(word)) fail(`loopwright: usage: ${cmd} <${words.join('|')}>`);
+      if (!words.includes(word)) fail(`hewpin: usage: ${cmd} <${words.join('|')}>`);
       const kind = SAVED_KINDS[words.indexOf(word)];
       const active = requireState();
       if (cmd === 'saved') {
@@ -3193,10 +3200,10 @@ try {
         break;
       }
       const text = readInput().replace(/\n+$/, '');
-      if (!text.trim()) fail(`loopwright: save ${word} takes its text on stdin`);
+      if (!text.trim()) fail(`hewpin: save ${word} takes its text on stdin`);
       const length = [...text].length;
       if (kind === 'note' && length > NOTE_LIMIT)
-        fail(`loopwright: save note: ${length} characters, over the limit of ${NOTE_LIMIT}`);
+        fail(`hewpin: save note: ${length} characters, over the limit of ${NOTE_LIMIT}`);
       if (kind === 'answers') saveAnswer(active, text);
       else saveText(active, kind, kind === 'findings' ? parseVerdict(text) : text);
       process.stdout.write(`saved ${word}\n`);
@@ -3219,9 +3226,9 @@ try {
       const roles = Object.keys(PROFILES.balanced);
       if (!tool || !roles.includes(role))
         fail(
-          `loopwright: usage: model <${roles.join('|')}> --tool <${TOOLS.join('|')}> [--name <model> | --configured] [--profile <name>]`,
+          `hewpin: usage: model <${roles.join('|')}> --tool <${TOOLS.join('|')}> [--name <model> | --configured] [--profile <name>]`,
         );
-      if (name !== undefined && configured) fail('loopwright: model takes --name or --configured, not both');
+      if (name !== undefined && configured) fail('hewpin: model takes --name or --configured, not both');
       refuseFlagWord(cmd, name);
       refuseUnknownProfile(profile);
       out(helperModel(role, tool, configOrDefault('model'), { name, configured, profile }));
@@ -3229,7 +3236,7 @@ try {
     }
     case 'park': {
       // Captures work found mid-task as a proposed stub. Reads state only to find the active task; never writes it.
-      const usage = 'loopwright: usage: park "<title>" [--blocks] [--kind feature|fix]';
+      const usage = 'hewpin: usage: park "<title>" [--blocks] [--kind feature|fix]';
       const blocks = rest.includes('--blocks');
       if (blocks) rest.splice(rest.indexOf('--blocks'), 1);
       const kind = flag(rest, '--kind') ?? 'feature';
@@ -3238,16 +3245,16 @@ try {
       const title = (rest[0] ?? '').trim();
       refuseFlagWord(cmd, title);
       if (!title) fail(usage);
-      const existing = loopwrightDir(cwd);
+      const existing = hewpinDir(cwd);
       const state = existing && readState(existing, worktreeId(cwd));
-      if (blocks && !state?.task) fail('loopwright: park --blocks needs an active task');
+      if (blocks && !state?.task) fail('hewpin: park --blocks needs an active task');
       const outside = state?.task && !worksOn(state, shellSessions());
-      if (outside) warn('loopwright: this session does not work on the task, so the stub is not linked to it');
+      if (outside) warn('hewpin: this session does not work on the task, so the stub is not linked to it');
       const active = outside ? null : (state?.task ?? null);
       const { dir } = ctx(true);
       const foundWhile = active && existsSync(join(dir, active)) ? active : null;
       if (active && !foundWhile)
-        process.stderr.write(`loopwright: warning: active task file ${active} is missing; follow-up not linked\n`);
+        process.stderr.write(`hewpin: warning: active task file ${active} is missing; follow-up not linked\n`);
       const links = {
         ...(foundWhile && { 'found while': foundWhile }),
         ...(blocks && foundWhile && { blocks: foundWhile }),
@@ -3263,8 +3270,8 @@ try {
       break;
     }
     case 'explore': {
-      // Run-folder bookkeeping for /loopwright-explore. Never reads or writes worktree state.
-      const usage = 'loopwright: usage: explore "<scope>" [--new]';
+      // Run-folder bookkeeping for /hewpin-explore. Never reads or writes worktree state.
+      const usage = 'hewpin: usage: explore "<scope>" [--new]';
       const fresh = rest.includes('--new');
       if (fresh) rest.splice(rest.indexOf('--new'), 1);
       if (rest.length > 1) fail(usage);
@@ -3272,7 +3279,7 @@ try {
       const abs = resolve(top, rest[0] ?? '.');
       const rel = relative(top, abs).split(sep).join('/');
       if (rel.startsWith('..') || isAbsolute(rel) || !existsSync(abs))
-        fail(`loopwright: explore: scope path does not exist in this repository: ${rest[0] ?? '.'}`);
+        fail(`hewpin: explore: scope path does not exist in this repository: ${rest[0] ?? '.'}`);
       const scope = rel || '.';
       const headSha = () => {
         try {
@@ -3379,7 +3386,7 @@ try {
     }
     default: {
       const usage =
-        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|move-base|fingerprint|codex-review|claude-run|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|pause|continue|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
+        'hewpin: usage: hewpin.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|move-base|fingerprint|codex-review|claude-run|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|pause|continue|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
       if (cmd === '--help' || cmd === '-h') {
         refuseUnused(cmd, rest);
         process.stdout.write(usage + '\n');
@@ -3389,5 +3396,5 @@ try {
     }
   }
 } catch (err) {
-  fail(`loopwright: ${err instanceof Error ? err.message : String(err)}`);
+  fail(`hewpin: ${err instanceof Error ? err.message : String(err)}`);
 }

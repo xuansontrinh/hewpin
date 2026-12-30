@@ -53,7 +53,7 @@ describe('context restore on a task file in the new layout', () => {
     const { repo } = startedTask(layoutTask({ body }));
     const text = restore(repo);
     expect(text).not.toContain('rejected:');
-    expect(text).not.toContain('loopwright progress');
+    expect(text).not.toContain('hewpin progress');
     expect(text).not.toContain('Now:');
   });
 

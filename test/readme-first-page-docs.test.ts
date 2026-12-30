@@ -8,11 +8,11 @@ const readme = readRepoFile('README.md');
 describe('README opening', () => {
   const [title, badges = '', ...rest] = readme.split('\n').filter((line) => line.trim() !== '');
 
-  it('has the npm version, CI and license badges on one line under the title', () => {
-    expect(title).toBe('# loopwright');
-    expect(badges).toMatch(/^(?:\[!\[[^\]]+\]\([^)]+\)\]\([^)]+\)\s*){3}$/);
-    const [npm, ci, license] = [...badges.matchAll(/!\[([^\]]+)\]\(([^)]+)\)/g)];
-    expect(npm![2]).toContain('img.shields.io/npm/v/loopwright');
+  it('has CI and license badges without pointing at an unpublished package', () => {
+    expect(title).toBe('# Hewpin');
+    expect(badges).toMatch(/^(?:\[!\[[^\]]+\]\([^)]+\)\]\([^)]+\)\s*){2}$/);
+    const [ci, license] = [...badges.matchAll(/!\[([^\]]+)\]\(([^)]+)\)/g)];
+    expect(readme).not.toMatch(/npmjs\.com\/package\/hewpin|npx hewpin/);
     expect(ci![2]).toContain('actions/workflows/ci.yml/badge.svg');
     expect(license![1]).toMatch(/license/i);
   });
@@ -58,7 +58,7 @@ describe('README quick start', () => {
     expect(lines(quickStart.split('```')[0]!, '22.14', /\bgit repo/i)).not.toEqual([]);
   });
 
-  it.each(['npx loopwright init', '/loopwright-flow'])('shows %s in a code block', (command) => {
+  it.each(['hewpin init', '/hewpin-flow'])('shows %s in a code block', (command) => {
     expect(
       fencedBlocks(quickStart)
         .map((block) => block.body)
@@ -67,13 +67,13 @@ describe('README quick start', () => {
   });
 
   it('says what the install writes and which files it never edits', () => {
-    expect(quickStart).toContain('.loopwright/');
+    expect(quickStart).toContain('.hewpin/');
     expect(lines(quickStart, /\bnever edits?\b/i, 'AGENTS.md', 'CLAUDE.md', '.gitignore')).not.toEqual([]);
     expect(quickStart).toContain('](docs/installation.md');
   });
 
   it('says how to undo the install and that your edited files and tasks stay', () => {
-    expect(quickStart).toContain('npx loopwright uninstall');
+    expect(quickStart).toContain('hewpin uninstall');
     expect(lines(quickStart, /\bkeeps?\b/i, /\bedited\b/i, /\btasks\b/i)).not.toEqual([]);
   });
 
@@ -107,7 +107,7 @@ describe('README how it works', () => {
   it('lists every command once in the commands table', () => {
     const [, ...rows] = tableRows(howItWorks.split('\n### Commands\n')[1] ?? '');
     const names = ['flow', 'fix', 'park', 'explore', 'tidy', 'triage', 'plan', 'test', 'build', 'review', 'done'];
-    expect(rows.map(([command]) => command).sort()).toEqual(names.map((name) => `\`/loopwright-${name}\``).sort());
+    expect(rows.map(([command]) => command).sort()).toEqual(names.map((name) => `\`/hewpin-${name}\``).sort());
   });
 });
 
@@ -135,7 +135,7 @@ describe('README comparison', () => {
     },
   );
 
-  it.each(['README.md', 'docs/support.md'])('%s never says loopwright is for one tool', (file) => {
+  it.each(['README.md', 'docs/support.md'])('%s never says Hewpin is for one tool', (file) => {
     expect(readRepoFile(file)).not.toMatch(/other than Claude Code|Claude Code only|only (?:for|on) Claude Code/i);
   });
 });
@@ -166,6 +166,6 @@ describe('README FAQ', () => {
   });
 
   it('gives the uninstall command as the way to remove it', () => {
-    expect(answers()[5]).toContain('npx loopwright uninstall');
+    expect(answers()[5]).toContain('hewpin uninstall');
   });
 });

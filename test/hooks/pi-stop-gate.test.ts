@@ -7,7 +7,7 @@ import { lw } from './lw-save-helpers.js';
 import { buildTask, status } from './stop-gate-helpers.js';
 
 const GATE =
-  'loopwright: no passing review for the current code. Run /loopwright-review (or finish the fix loop) before stopping.';
+  'hewpin: no passing review for the current code. Run /hewpin-review (or finish the fix loop) before stopping.';
 
 function reviewedTask(): string {
   const repo = buildTask('review');
@@ -77,7 +77,7 @@ describe('a pi run ends normally', () => {
     ],
     ['before Build', () => buildTask('test')],
     ['without a task', makeRepo],
-    ['in a repository without loopwright', makeBareRepo],
+    ['in a repository without hewpin', makeBareRepo],
   ];
 
   it.each(ENDINGS)('%s', async (_when, repo) => {

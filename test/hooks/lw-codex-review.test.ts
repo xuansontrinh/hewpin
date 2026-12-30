@@ -46,7 +46,7 @@ function setup(opts: Parameters<typeof startedRepo>[0] = {}) {
   return { repo, run, review, execCall, execCalls };
 }
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review result', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review result', () => {
   it('prints only the verdict when codex writes a valid verdict', () => {
     const { review } = setup();
     const { code, result } = review();
@@ -79,7 +79,7 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review result', () =
       run({
         FAKE_EXEC_HANG: '1',
         FAKE_EXEC_PID_FILE: pidFile,
-        LOOPWRIGHT_CODEX_TIMEOUT_MS: '2000',
+        HEWPIN_CODEX_TIMEOUT_MS: '2000',
       }),
     );
     expect(result).toEqual({ error: expect.stringMatching(/timeout|timed out/i) });
@@ -87,7 +87,7 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review result', () =
   });
 });
 
-describe.skipIf(process.platform === 'win32')('lw.mjs codex-review codex exec call', () => {
+describe.skipIf(process.platform === 'win32')('hewpin.mjs codex-review codex exec call', () => {
   it('passes the prompt as the last argument and closes stdin', () => {
     const { review, execCall } = setup();
     review();
@@ -113,31 +113,31 @@ describe.skipIf(process.platform === 'win32')('lw.mjs codex-review codex exec ca
     expect(flagValues(execCall().argv, '-C').filter((folder) => folder !== repo)).toEqual([]);
   });
 
-  it('writes the verdict to the same file under .loopwright every run', () => {
+  it('writes the verdict to the same file under .hewpin every run', () => {
     const { repo, review, execCalls } = setup();
     review();
     review();
     const [first, second] = execCalls().map((c) => flagValues(c.argv, '-o')[0]!);
     expect(second).toBe(first);
-    expect(relative(join(repo, '.loopwright'), first!).startsWith('..')).toBe(false);
+    expect(relative(join(repo, '.hewpin'), first!).startsWith('..')).toBe(false);
   });
 
   it('has no reviewer-snapshot command', () => {
     const { repo } = setup();
     const r = runLw(repo, ['reviewer-snapshot', 'save']);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain('usage: lw.mjs');
+    expect(r.stderr).toContain('usage: hewpin.mjs');
     const commands = r.stderr.match(/<([^>]*)>/)![1]!.split('|');
     expect(commands).toContain('codex-review');
     expect(commands).not.toContain('reviewer-snapshot');
   });
 
-  it('keeps loopwright hooks off for codex but hides the setting from the commands codex runs', () => {
+  it('keeps Hewpin hooks off for codex but hides the setting from the commands codex runs', () => {
     const { review, execCall } = setup();
     review();
     const call = execCall();
     expect(call.hooks).toBe('off');
-    expect(flagValues(call.argv, '-c')).toContain('shell_environment_policy.exclude=["LOOPWRIGHT_HOOKS"]');
+    expect(flagValues(call.argv, '-c')).toContain('shell_environment_policy.exclude=["HEWPIN_HOOKS"]');
   });
 
   it.each([

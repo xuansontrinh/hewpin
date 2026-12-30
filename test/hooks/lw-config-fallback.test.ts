@@ -13,6 +13,6 @@ describe('config without a main checkout config.json', () => {
     const r = runLw(wt, ['config']);
     expect(r.code, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout)).toEqual(DEFAULT_CONFIG);
-    expect(git(repo, ['status', '--porcelain', '--ignored'])).not.toContain('.loopwright');
+    expect(git(repo, ['status', '--porcelain', '--ignored'])).not.toContain('.hewpin');
   });
 });

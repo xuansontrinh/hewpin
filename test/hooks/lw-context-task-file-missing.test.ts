@@ -20,7 +20,7 @@ const WHERE_TO_SAVE = {
 /** The first line names the active task whether or not its file exists, so it does not count. */
 function expectStopForMissingFile(text: string) {
   const told = text.slice(text.indexOf('\n'));
-  expect(told).not.toMatch(/\/loopwright-\w+/);
+  expect(told).not.toMatch(/\/hewpin-\w+/);
   expect(told).toMatch(/\bstop\b/i);
   expect(told).toMatch(/\bmissing\b/i);
   expect(told).toContain(TASK);

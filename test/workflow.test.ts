@@ -38,7 +38,7 @@ function setup(): Setup {
   git(work, 'config', 'user.name', 't');
   git(work, 'config', 'commit.gpgsign', 'false');
   git(work, 'config', 'tag.gpgsign', 'false');
-  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'loopwright', version: '0.1.5' }));
+  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'hewpin', version: '0.1.5' }));
   git(work, 'add', '.');
   git(work, 'commit', '-q', '-m', 'one');
   const other = git(work, 'rev-parse', 'HEAD');

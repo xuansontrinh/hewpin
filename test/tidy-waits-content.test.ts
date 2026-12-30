@@ -20,7 +20,7 @@ describe("the answer to Done's offer of the cleanup", () => {
     const step = itemsOf(sectionOf(done, 'Setup').replace(/^ +- /gm, '- ')).find((item) => item.includes(WAIT));
     expect(step).toMatch(/`resume` when the next step says so/);
     expect(step).toMatch(/do not ask about the cleanup again/);
-    expect(step).toMatch(/On a yes without a saved "cleanup finished" follow `loopwright-tidy` first/);
+    expect(step).toMatch(/On a yes without a saved "cleanup finished" follow `hewpin-tidy` first/);
   });
 });
 
@@ -31,5 +31,5 @@ it('the cleanup changes files only after a running Codex review has ended and it
   const waiting = step.indexOf('`codex review running`');
   expect(waiting).toBeGreaterThan(-1);
   expect(waiting).toBeLessThan(step.indexOf('only the approved changes'));
-  expect(step).toMatch(/change no file yet[^.]*make the changes once `\/loopwright-review` has recorded its verdict/);
+  expect(step).toMatch(/change no file yet[^.]*make the changes once `\/hewpin-review` has recorded its verdict/);
 });

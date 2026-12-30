@@ -11,7 +11,7 @@ const TASK = 'tasks/2026-11-14-x.md';
 function newTask(): string {
   const repo = makeRepo();
   writeFileSync(
-    join(repo, '.loopwright/tasks/2026-11-14-x.md'),
+    join(repo, '.hewpin/tasks/2026-11-14-x.md'),
     '# Title\n\nstatus: active\nstage: plan\n\n## Goal\n\nShip the widget.\n',
   );
   expect(runLw(repo, ['start', TASK]).code).toBe(0);

@@ -7,13 +7,13 @@ import { makeRepo, runLw } from './helpers.js';
 function fakeHome(profile?: string): Record<string, string> {
   const home = mkdtempSync(join(tmpdir(), 'lw-home-'));
   if (profile) {
-    mkdirSync(join(home, '.config/loopwright'), { recursive: true });
-    writeFileSync(join(home, '.config/loopwright/manifest.json'), JSON.stringify({ files: {}, options: { profile } }));
+    mkdirSync(join(home, '.config/hewpin'), { recursive: true });
+    writeFileSync(join(home, '.config/hewpin/manifest.json'), JSON.stringify({ files: {}, options: { profile } }));
   }
   return { HOME: home, USERPROFILE: home };
 }
 
-describe('lw.mjs effort with a global manifest', () => {
+describe('hewpin.mjs effort with a global manifest', () => {
   it('uses the global recorded profile before any task is started', () => {
     const repo = makeRepo();
     const env = fakeHome('deep');

@@ -9,21 +9,21 @@ describe('instructions read the locked files from the command that prints them',
       .flatMap((folder) => listContent(folder).map((file) => readContent(`${folder}/${file}`)))
       .flatMap((text) => lines(text, 'lockedTests'));
     expect(readers.length).toBeGreaterThan(0);
-    for (const line of readers) expect(line).toMatch(/lw\.mjs" status\b/);
+    for (const line of readers) expect(line).toMatch(/hewpin\.mjs" status\b/);
   });
 
   it('the Test skill compares the reported files with the locked files in status', () => {
     const [check, ...more] = lines(readSkill('test'), 'every test file and fixture the report lists');
     expect(more).toEqual([]);
-    expect(check).toContain('lw.mjs" status');
+    expect(check).toContain('hewpin.mjs" status');
     expect(check).toContain('`lockedTests`');
-    expect(check).not.toContain('lw.mjs" brief');
+    expect(check).not.toContain('hewpin.mjs" brief');
   });
 
   it.each([
-    ['its setup call', 'lw.mjs" brief implementer', '`slice`'],
-    ['a standard or large task', 'a slice in `slice` is still `[todo]`', '/loopwright-test'],
-    ['a fix', 'insists on going on without a repro test', '/loopwright-test'],
+    ['its setup call', 'hewpin.mjs" brief implementer', '`slice`'],
+    ['a standard or large task', 'a slice in `slice` is still `[todo]`', '/hewpin-test'],
+    ['a fix', 'insists on going on without a repro test', '/hewpin-test'],
   ])('the Build skill reads the number of locked files for %s', (_name, ...step) => {
     const found = lines(sectionOf(readSkill('build'), 'Setup'), ...step);
     expect(found).toHaveLength(1);
@@ -53,6 +53,6 @@ describe('the state output reference describes what each command prints', () => 
     ['status', ['`lockedTests`', '`path`', '`approved`']],
     ['status --history', ['fingerprint']],
   ])('%s', (command, fields) => {
-    expect(lines(section, new RegExp(`\`(lw\\.mjs )?${command}\``), ...fields)).not.toEqual([]);
+    expect(lines(section, new RegExp(`\`(hewpin\\.mjs )?${command}\``), ...fields)).not.toEqual([]);
   });
 });

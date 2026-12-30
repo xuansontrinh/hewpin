@@ -12,10 +12,7 @@ const commitLines = (text: string) =>
 
 describe.each([
   ['the flow skill Gates list', section(flow, '## Gates: stop and wait for the user')],
-  [
-    'the workflow doc stop list',
-    section(readRepoFile('docs/workflow.md'), '## Where loopwright stops and waits for you'),
-  ],
+  ['the workflow doc stop list', section(readRepoFile('docs/workflow.md'), '## Where Hewpin stops and waits for you')],
   [
     'the dogfood checklist',
     readRepoFile('docs/dogfood-checklist.md')
@@ -45,7 +42,7 @@ describe('the benchmark answer sheet', () => {
   });
 });
 
-describe('no document says loopwright never commits', () => {
+describe('no document says Hewpin never commits', () => {
   const never = /never commits|(does|do|will) not commit|doesn't commit|nothing is committed|you commit\b/i;
 
   it.each([

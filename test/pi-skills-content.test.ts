@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { readContent, readSkill } from './helpers.js';
 import { itemsOf } from './skill-text.js';
 
-const PI_RULES = '{{LW_HOME}}/prompts/pi-sessions.md';
+const PI_RULES = '{{HEWPIN_HOME}}/prompts/pi-sessions.md';
 const PI = /\bpi\b/;
-const SKILLS = readdirSync(resolve(__dirname, '../content/skills')).map((name) => name.replace('loopwright-', ''));
+const SKILLS = readdirSync(resolve(__dirname, '../content/skills')).map((name) => name.replace('hewpin-', ''));
 const TOOL_BULLET = /^\s*- (?:on )?(?:Claude Code|Codex|pi)\b/;
 
 /** The lines of a skill; neighboring bullets that each start with a tool are one step. */
@@ -26,7 +26,7 @@ const TOOL_STEPS: [what: string, step: RegExp][] = [
   ['asks the user a question', /AskUserQuestion/],
   ['offers or starts a fresh session', /`\/clear`/],
   ['prints a start command', /Start command, by tool/],
-  ['mentions a skill to run', /\$loopwright-/],
+  ['mentions a skill to run', /\$hewpin-/],
 ];
 
 describe('skill steps that depend on the tool', () => {
@@ -62,22 +62,22 @@ describe('the pi rules', () => {
     [
       'start the named helper with whatever tool the session has and wait for its result',
       [
-        /loopwright-<role>/,
+        /hewpin-<role>/,
         /\b(whatever|whichever|any|own) tool\b|\btool (that )?(the|this|your) session has\b/i,
         /\bwait\b/i,
       ],
     ],
     ['start several helpers at once', [/\bat once\b|\bin parallel\b/i, /\bhelpers\b/i]],
-    ['take the model from the state tool', [/hooks\/lw\.mjs" model <role> --tool pi/]],
+    ['take the model from the state tool', [/hooks\/hewpin\.mjs" model <role> --tool pi/]],
     [
       "leave the model out when the state tool names none, for the main session's model",
       [/\bno model\b|\bnames none\b/i, /\bmain session's model\b/i],
     ],
     ['pass model and effort only when the tool takes them', [/\bmodel\b/, /\beffort\b/, /\btool (takes|accepts)\b/i]],
     ['ask questions as numbered plain text and end the turn', [/\bnumbered\b/i, /\bend (the|your) turn\b/i]],
-    ['open a fresh session with /new and run the flow', [/`\/new`/, /\/skill:loopwright-flow\b/]],
-    ['print a start command for another worktree', [/cd <path> && pi ["']\/skill:loopwright-flow["']/]],
-    ['write a skill to run as /skill:', [/\/skill:loopwright-<\w+>/]],
+    ['open a fresh session with /new and run the flow', [/`\/new`/, /\/skill:hewpin-flow\b/]],
+    ['print a start command for another worktree', [/cd <path> && pi ["']\/skill:hewpin-flow["']/]],
+    ['write a skill to run as /skill:', [/\/skill:hewpin-<\w+>/]],
   ])('%s', (_rule, patterns) => {
     const items = itemsOf(readContent('prompts/pi-sessions.md'));
     expect(items.filter((item) => patterns.every((pattern) => pattern.test(item)))).not.toEqual([]);

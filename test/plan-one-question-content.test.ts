@@ -18,9 +18,9 @@ describe('the plan skill question about the proposal', () => {
   it.each([
     ['the short summary', /short summary/i],
     ['the agent-decided decisions', /`agent-decided`/],
-    ['how full the conversation is', /lw\.mjs" conversation/],
+    ['how full the conversation is', /hewpin\.mjs" conversation/],
   ])('comes with %s before anything of the plan is written', (_what, needle) => {
-    const written = proposal.indexOf('lw.mjs" add work-item');
+    const written = proposal.indexOf('hewpin.mjs" add work-item');
     expect(written).toBeGreaterThan(-1);
     expect(proposal.search(needle)).toBeGreaterThan(-1);
     expect(proposal.search(needle)).toBeLessThan(written);
@@ -37,7 +37,7 @@ describe('the plan skill question about the proposal', () => {
   it('comes after the handoff note of a large task that was not reopened', () => {
     const note = proposal.search(/save the handoff note before/i);
     expect(note).toBeGreaterThan(-1);
-    expect(note).toBeLessThan(proposal.indexOf('lw.mjs" add work-item'));
+    expect(note).toBeLessThan(proposal.indexOf('hewpin.mjs" add work-item'));
   });
 });
 

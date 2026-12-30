@@ -4,15 +4,15 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createTempGitRepo, readJson, runCli } from './helpers.js';
 
-const STALE = '.agents/loopwright/retired/old-prompt.md';
-const UNTRACKED = '.agents/loopwright/retired/mine.md';
+const STALE = '.agents/hewpin/retired/old-prompt.md';
+const UNTRACKED = '.agents/hewpin/retired/mine.md';
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /** A repo with a current install whose manifest also lists a file this version does not ship. */
 function installedWithStale(content: string, onDisk = content) {
   const repo = createTempGitRepo();
   expect(runCli(repo, ['init', '--no-hook']).exitCode).toBe(0);
-  const manifestPath = join(repo, '.loopwright/manifest.json');
+  const manifestPath = join(repo, '.hewpin/manifest.json');
   const manifest = readJson(manifestPath);
   manifest.files.push({ path: STALE, sha256: sha(content) });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
@@ -29,7 +29,7 @@ describe.each(['update', 'init'])('%s with a file this version no longer ships',
     const r = runCli(repo, [command, '--no-hook']);
     expect(r.exitCode, r.stderr).toBe(0);
     expect(existsSync(join(repo, STALE))).toBe(false);
-    expect(existsSync(join(repo, '.agents/loopwright/retired'))).toBe(false);
+    expect(existsSync(join(repo, '.agents/hewpin/retired'))).toBe(false);
     expect(listed(manifestPath)).not.toContain(STALE);
   });
 });

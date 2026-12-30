@@ -24,7 +24,7 @@ describe('installer refuses input it would ignore', () => {
     const r = runCli(repo, ['uninstall', ...flagArgs]);
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain(name);
-    expect(existsSync(join(repo, '.loopwright'))).toBe(true);
+    expect(existsSync(join(repo, '.hewpin'))).toBe(true);
     expect(readdirSync(join(repo, '.claude'), { recursive: true })).toEqual(before);
   });
 });

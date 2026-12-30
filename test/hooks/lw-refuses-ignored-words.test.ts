@@ -14,7 +14,7 @@ function stubRepo(): { repo: string; stub: string } {
 describe('start refuses input it would ignore', () => {
   it('a word after the task path is named', () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, '.loopwright', TASK), '# T\n\n## Goal\n\nx\n');
+    writeFileSync(join(repo, '.hewpin', TASK), '# T\n\n## Goal\n\nx\n');
     refusesWith(repo, ['start', TASK, EXTRA], new RegExp(EXTRA));
   });
 
@@ -56,7 +56,7 @@ describe('park refuses input it would ignore', () => {
     const repo = makeRepo();
     const r = runLw(repo, ['park', '-v flag breaks']);
     expect(r.code, r.stderr).toBe(0);
-    expect(readFileSync(join(repo, '.loopwright', JSON.parse(r.stdout).stub as string), 'utf8')).toMatch(
+    expect(readFileSync(join(repo, '.hewpin', JSON.parse(r.stdout).stub as string), 'utf8')).toMatch(
       /^# -v flag breaks$/m,
     );
   });
@@ -107,6 +107,6 @@ describe('refusals do not wait on stdin', () => {
     expect(r.finished, `${args.join(' ')} waited for stdin to close`).toBe(true);
     expect(r.code).toBe(1);
     expect(r.stderr).toMatch(message);
-    expect(existsSync(join(repo, '.loopwright/tasks/new.md'))).toBe(false);
+    expect(existsSync(join(repo, '.hewpin/tasks/new.md'))).toBe(false);
   });
 });

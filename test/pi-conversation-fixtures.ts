@@ -7,7 +7,7 @@ export const WINDOW = 272_000;
 
 /** What a process pi starts now inherits. */
 export function inherited() {
-  const value = process.env['LOOPWRIGHT_PI_CONVERSATION'];
+  const value = process.env['HEWPIN_PI_CONVERSATION'];
   return value === undefined ? undefined : JSON.parse(value);
 }
 
@@ -20,12 +20,12 @@ interface Start {
   repo?: string;
   home?: string;
   entry?: string;
-  /** What pi inherits of the variables it and loopwright read; the rest is unset. */
+  /** What pi inherits of the variables it and Hewpin read; the rest is unset. */
   env?: NodeJS.ProcessEnv;
 }
 
 export async function conversationPi({ repo = makeRepo(), home = tempDir(), entry, env = {} }: Start = {}) {
-  for (const name of ['LOOPWRIGHT_PI_CONVERSATION', 'PI_CODING_AGENT_DIR', 'LOOPWRIGHT_HOOKS', 'LOOPWRIGHT_PI'])
+  for (const name of ['HEWPIN_PI_CONVERSATION', 'PI_CODING_AGENT_DIR', 'HEWPIN_HOOKS', 'HEWPIN_PI'])
     vi.stubEnv(name, env[name]);
   const pi = await startPi(repo, { entry, home });
   pi.model = { provider: 'openai', id: 'gpt-6-luna', contextWindow: WINDOW };
