@@ -116,10 +116,9 @@ Report the real change in each, whichever way it goes. The benchmark does not ex
 
 ## Measure a starting context
 
-Every session and helper begins by reading its [starting context](enforcement.md#starting-context-and-saved-texts), so its size is a cost of each. To see it for a real task, run this in the worktree of the task. It prints the length of every part for each role, and each part stays under 30,000 characters:
+Every session and helper begins by reading its [starting context](enforcement.md#starting-context-and-saved-texts), so its size is a cost of each. For an active task, [set up the state tool](installation.md#run-the-state-tool) and run this in the same shell at the task's worktree root. It prints the length of every part for each role, and each part stays under 30,000 characters:
 
 ```bash
-HEWPIN="$HOME/.config/hewpin/hooks/hewpin.mjs"
 for ROLE in main tester implementer reviewer; do
   node "$HEWPIN" context "$ROLE" > /dev/null || exit 1
   N=1
@@ -130,7 +129,7 @@ for ROLE in main tester implementer reviewer; do
 done
 ```
 
-For the reviewer this is the blind pass. To see what the label for one-time steps saves, run it before and after labeling them with `hewpin.mjs edit D<n> --once </dev/null`. The number for `main` drops only when the next stage begins.
+For the reviewer this is the blind pass. To measure the effect of labeling a one-time step, set `DECISION` to its decision id from the task file. Compare the sizes before and after `node "$HEWPIN" edit "$DECISION" --once </dev/null`. The number for `main` drops only when the next stage begins.
 
 ## Results
 

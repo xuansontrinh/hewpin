@@ -68,7 +68,7 @@ describe('workflow doc', () => {
 });
 
 describe('installation doc', () => {
-  const written = readRepoFile('docs/installation.md')
+  const written = section(readRepoFile('docs/installation.md'), /^## What gets written$/)
     .split('\n')
     .find((l) => l.includes('.agents/hewpin/') && l.includes('hooks/'));
 

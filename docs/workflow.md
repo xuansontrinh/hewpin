@@ -1,12 +1,14 @@
 # Workflow in detail
 
-The full flow behind `/hewpin-flow`. The [README](../README.md#how-it-works) describes the five stages in short. Each stage's `SKILL.md` in `content/skills/` is the authority; this page describes it. In pi, write `/skill:hewpin-flow` for `/hewpin-flow`, and the other skills the same way.
+Try `/hewpin-flow Add multiline chat` for a new feature, or `/hewpin-fix Enter sends a draft instead of inserting a newline` for a bug. Already started? Run `/hewpin-flow` without a goal in the same worktree to [pick up where you left off](#taking-a-fresh-session-at-a-safe-point).
+
+These examples use Claude Code. In pi use `/skill:hewpin-flow`; in Codex (work in progress) use `$hewpin-flow`. See the [five stages in brief](../README.md#how-it-works) or the [questions you'll be asked](#where-hewpin-stops-and-waits-for-you).
 
 Legend: rounded boxes are steps, diamonds are decisions, hexagons are points where Hewpin stops and waits for you. "Main thread" means your session; subagents run in their own isolated context.
 
 ## Overview
 
-The stages run in order, but the path depends on the task's size (its *tier*), and a failed review goes back to Build.
+The task's size (its *tier*) sets the path. A small feature skips the separate Test stage and goes straight to Build. Even a small fix starts with a repro test by default. Choose standard for the chat feature if you want a separate tester to lock the keyboard behavior before the implementer starts. A failed review can send the work back to Build.
 
 ```mermaid
 flowchart TD
@@ -77,7 +79,7 @@ Ask to pause when you want this folder for something else now and the task later
 
 One task runs per git worktree, each in its own session, so a new goal does not wait on an unrelated task. Each worktree holds its own tasks in `.hewpin/` (see [Installation](installation.md#worktrees)).
 
-When you give `/hewpin-flow`, `/hewpin-plan` or `/hewpin-fix` a new goal, the skill runs `hewpin.mjs tasks`, a read-only listing of the open tasks, paused tasks and parked stubs in every worktree:
+When you give `/hewpin-flow`, `/hewpin-plan` or `/hewpin-fix` a new goal, the skill runs the [state tool](installation.md#run-the-state-tool) command `hewpin.mjs tasks`, a read-only listing of the open tasks, paused tasks and parked stubs in every worktree:
 
 - A task that looks related to the goal: you are asked whether to continue it, a paused one only while this worktree has no task (otherwise you are told that it can be continued once the worktree is free). If it is in another worktree, nothing starts here; you get the command to continue it there. Which tasks are related is the agent's judgment, and it asks when unsure.
 - Only unrelated tasks, and this worktree has no task: the goal starts here.
@@ -115,7 +117,7 @@ It only reads GitHub: it never comments on, labels, edits or closes an issue, an
 5. A fresh scout gets only the claim list and tries to disprove each claim. Refuted claims are fixed; `narrower` claims (true, but narrower than written) are narrowed or get the caveat folded in; unconfirmed ones are removed or moved to "Questions only the team can answer", and unconfirmed diagram edges are removed or drawn dashed.
 6. You see both lists but are asked only about "Questions only the team can answer" and may answer any; your answers are marked as not verified in code.
 
-The walkthrough goes under `.hewpin/explore/<date>-<scope>/walkthrough.md`, which is gitignored. It opens with what the system is, defines its words, then shows a context diagram and a component diagram before any detail. Runs resume from the files in that folder after an interruption; `hewpin.mjs explore "<folder>" --new` abandons an unfinished run and starts another. Copy the walkthrough into the repo yourself when you judge it good enough. That offer is withheld while a task is in `test`, `build` or `review`, so the copy does not join that task's diff.
+The walkthrough goes under `.hewpin/explore/<date>-<scope>/walkthrough.md`, which is gitignored. It opens with what the system is, defines its words, then shows a context diagram and a component diagram before any detail. Runs resume from the files in that folder after an interruption. To abandon an unfinished run and start another, [set up the state tool](installation.md#run-the-state-tool) and run `node "$HEWPIN" explore . --new` for the whole repo, or replace `.` with the folder you were exploring. Then run `/hewpin-explore` again with the same scope. Copy the walkthrough into the repo yourself when you judge it good enough. That offer is withheld while a task is in `test`, `build` or `review`, so the copy does not join that task's diff.
 
 ## Keeping instruction files short
 
@@ -227,7 +229,9 @@ When an approved pull changes a locked test, Hewpin sends the task back to Test 
 
 ## Taking a fresh session at a safe point
 
-Every turn re-reads the whole conversation, so a long task gets more expensive with each turn. A fresh session stops that growth, but it has to write its cache again. It saves tokens when much of the task remains (a large task, a long plan conversation) and can cost more than it saves on a short task, so take it only when a lot of work is left. A safe point is the end of a stage: the next one needs nothing from the conversation, because the task file and the files Hewpin saves hold it. What happens there depends on the task's size, and switching is always your choice:
+**Pick up exactly where you left off.** In a fresh session in the same worktree, run `/hewpin-flow` without a goal. After compaction, context restore brings back the starting context automatically when the hooks are running. For the chat task, the goal might be multiline chat, the decision “Enter inserts a newline,” the progress “Build finished” and the next step Review. If a question is still open, the agent asks it again unless your answer was saved.
+
+A safe point is the end of a stage, when the result is on disk. A fresh session can avoid re-reading a long conversation, but it can't guarantee perfect recall or lower costs. A choice made only in chat can disappear, and rebuilding a cache can cost more than continuing a short task. Check the [task file](#reading-the-task-file) before switching. The choice is yours:
 
 - **Large tasks**: after every stage (each slice's Test, Build and Review, a failed review before its fix round, and the whole-branch review) Hewpin asks, continue here or in a fresh session, only when the conversation is long: its current size plus the growth expected until the slice ends reaches 70% of the point where the tool compacts the conversation. The question gives three sizes in tokens: the conversation now, the size expected by the end of the slice, and the point where the tool compacts. Below 70%, one line says it is safe to switch now and the work goes on. It also asks, and says that it could not read the size, when the size is unknown, which it always is in Codex. Once the last review has passed it never stops for this question: not for the minor fixes you picked, their tests and reviews, nor before Done. After a go-back to Plan the size counts again.
 - **Small and standard tasks**: after every stage one line says it is safe to switch now, recommending it, with the same three sizes, when the conversation is long by the same rule, and the work goes on without a stop.
@@ -235,11 +239,11 @@ Every turn re-reads the whole conversation, so a long task gets more expensive w
 
 The expected growth is 20,000 tokens for each stage left in the slice (the next one, when a slice has just finished), and the average of the task's own stages once three of them were measured. [How full the conversation is](enforcement.md#how-full-the-conversation-is) says where the size and the compaction point come from.
 
-On a large task, whether it asks or not, Hewpin writes up to five lines of what it learned under `## Notes for Done` in the task file, which Done reads later, adds any decision the task file is missing, saves a short handoff note and moves the task to the next stage. At the question about the proposal only the handoff note of a large task is saved first; the notes and missing decisions are written once you confirm, whether you continue here or in a fresh session. If you choose a fresh session, type `/clear`, then `/hewpin-flow` on Claude Code (`/compact` also works and keeps a summary), or start a new session and run the flow on Codex. In pi, type `/new`, then `/skill:hewpin-flow`. If you keep typing in the same session instead, the flow carries on and nothing is lost.
+On a large task, whether it asks or not, Hewpin writes up to five lines of what it learned under `## Notes for Done` in the task file, which Done reads later, adds any decision the task file is missing, saves a short handoff note and moves the task to the next stage. At the question about the proposal only the handoff note of a large task is saved first; the notes and missing decisions are written once you confirm, whether you continue here or in a fresh session. If you choose a fresh session, type `/clear`, then `/hewpin-flow` on Claude Code (`/compact` also works and keeps a summary), or start a new session and run the flow on Codex. In pi, type `/new`, then `/skill:hewpin-flow`. If you keep typing in the same session instead, the flow carries on.
 
 A new session does not read the whole task file. It reads a starting context: the next step, any question you have not answered, the goal, the current slice's criteria and open work items, the decisions that still apply, the latest review findings and the handoff note. A long one is printed in parts that the agent reads one after the other, and a decision labeled as a one-time step is listed by its id only once it is over. Each subagent gets the part its role may see; a blind reviewer gets no findings and no implementer report. See [Starting context and saved texts](enforcement.md#starting-context-and-saved-texts).
 
-After Plan, the main thread only dispatches subagents and passes on their results, so a cheaper model there costs about half as much. On Claude Code, Hewpin also offers this at these points: instead of `/clear`, leave the session and run this in the same folder, then the flow resumes from the task file.
+After Plan, helpers do most of the work. You can try a cheaper model for the main thread. On Claude Code, Hewpin also offers this at these points: instead of `/clear`, leave the session and run this in the same folder, then the flow resumes from the task file.
 
 ```bash
 claude --model sonnet "/hewpin-flow"
@@ -291,6 +295,10 @@ Every message the agent shows you follows one shared rules file, `prompts/user-m
 
 ## Reading the task file
 
+Keep the task file, its task folder and the rest of `.hewpin/` while work is active or paused. They're local and ignored by Git. Hewpin needs them to resume; a new conversation can't reconstruct the record from your code. After Done closes the task, you can discard that completed task file and its matching folder under `.hewpin/tasks/completed/`. You don't have to maintain a spec.
+
+For the chat example, look for the decision that Enter inserts a newline, 🔒 beside the test path during Build and the progress trail leading to Review. The lock is for the task, not a permanent ban on editing the test.
+
 The task file (`.hewpin/tasks/<date>-<HH-MM>-<title>.md`) opens with a progress list under its title: a Now line (the stage, the slice of a large task (after a go-back, the slice or slices being redone), "minor fixes" while the minor findings you picked are fixed, in Build how many work items are done, its fix rounds counted from the Review log, whether it waits for you, how the previous slice ended), then a trail of every step so far, one line per slice, such as `🧩 **slice 1:** Test ✅ → Build ✅ → Review ❌ → Build ✅ → Review ✅`. At every task size, the steps that fix the minor findings you picked sit on a line of their own, `🧩 **minor fixes:** …`. A status icon follows each step: ✅ done, ❌ review failed, ▶️ running now, ⏸️ waiting for you; ↩️ before a step marks going back. The state tool (`hewpin.mjs`) writes the progress list from the history it records, so it is always current and never edited by hand; a hand edit inside it is overwritten at the next write. The settings below it sit in a code block, one per line, and each section heading starts with an icon.
 
 | Icon | Meaning |
@@ -321,8 +329,8 @@ The work items are the ordered list of concrete work the implementer will do, on
 
 The hooks act only in a session that started, continued or moved on the task, and in its helpers; every other session is left as if Hewpin were not installed (see [Which sessions the hooks act in](enforcement.md#which-sessions-the-hooks-act-in)).
 
-- **Locked-test guard**: during Build, edit tools cannot touch locked test files, except one whose edit you approved.
-- **Stop gate**: in Build and Review, the agent cannot finish its turn without a passing verdict that matches the current working tree, except while it waits for one of your decisions.
+- **Locked-test guard**: during Build, blocks supported edits to locked test files, except one whose edit you approved. Shell writes bypass the guard; Review checks the hashes.
+- **Stop gate**: in Build and Review, blocks the main thread from ending a turn without a passing verdict that matches the current working tree. It stands down for your decisions and lets the stop through after three blocks per stage.
 - **Context restore**: after context compaction, the session's starting context is printed again, the next step and any open question first; when it does not fit the hook's output limit, it names the command that prints the rest. pi has no such limit, so there all of it comes back.
 - **Compaction instructions** (Claude Code only): before a compaction, tells the summary to keep the task file path, the stage, any open question, unresolved review findings and decisions not yet in the task file.
 - **Question check** (Claude Code only): while a task is active, a question to you that names a task id with no plain description before it is sent back to the agent for a rewrite; after 2 denials in a row it goes through.

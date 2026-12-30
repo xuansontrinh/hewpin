@@ -2,6 +2,8 @@
 
 Agent behavior is not covered by automated tests. Run this by hand before a release, in a scratch git repo with a working test runner. Re-run `hewpin init` (or `npm run dev -- init`) first, and confirm hooks are wired (`grep -l "hewpin/hooks/" .claude/settings.json`).
 
+[Set up the state tool](installation.md#run-the-state-tool) in the scratch worktree before running the `node "$HEWPIN"` checks below.
+
 ## Claude Code
 
 Run one sample task per tier with `/hewpin-flow`.
@@ -21,11 +23,11 @@ For each run, check:
 - [ ] The task file in `.hewpin/tasks/` is updated immediately after each answer: a decision is one short sentence there, and its reasons and rejected options are in `decisions.md` in the folder next to it
 - [ ] A small detail the agent decides itself is recorded as 🤖 `[agent-decided]`: you see it in the question about the proposal, or in one line in the message that ends its stage, and again at Done, with no extra question
 - [ ] Tier and fix-round cap are proposed, and one question confirms the whole plan before any test or code is written; choosing to change something shows only what is different and asks the same question again
-- [ ] Standard/large, and every fix: acceptance tests are written first, fail for the right reason, and are locked (`node .agents/hewpin/hooks/hewpin.mjs status` lists them)
+- [ ] Standard/large, and every fix: acceptance tests are written first, fail for the right reason, and are locked (`node "$HEWPIN" status` lists them)
 - [ ] During Build, editing a locked test file through the agent's edit tools is blocked by the guard
 - [ ] Override: insist on something a rule refuses (an edit of a locked test in Build; skipping the git hooks after a rejected commit): you get one warning with what could go wrong and a safer way, and after your yes the agent does it (`approve-edit` and a re-lock; `commit --skip-hooks`), records a decision and names it in the PR draft. It never suggests this unasked
 - [ ] Saved answer: dismiss the first of two undecided review findings, then end the session: the new one runs no new review and asks only about the second. End it again right after approving a commit: the new session commits with the approved message without asking
-- [ ] Saved yes: say yes to a push, then end the session before it runs: the new one checks the branch and the remote, pushes without asking, and `hewpin.mjs saved answers` prints `no saved answers` afterwards. Add a commit before the new session instead: it asks again. Say yes to an override and end the session: the new one does it, and the decision is in the task file
+- [ ] Saved yes: say yes to a push, then end the session before it runs: the new one checks the branch and the remote, pushes without asking, and `node "$HEWPIN" saved answers` prints `no saved answers` afterwards. Add a commit before the new session instead: it asks again. Say yes to an override and end the session: the new one does it, and the decision is in the task file
 - [ ] Interrupted question: while Review waits for an answer, run `/hewpin-park`; after the stub is written the same question is asked again with its options. End the session during the park question instead: the new session asks the original question, and a go-back you choose then shows no unapproved re-lock
 - [ ] Ending a turn in Build/Review without a passing verdict is blocked by the stop gate (and lets go after 3 blocks, with a warning)
 - [ ] During Build, open a second session in the same folder and use no Hewpin skill in it: it ends its turns, edits a locked test and asks questions freely, `/compact` adds nothing about the task, and no Hewpin skill starts by itself, also for a bug report. Type `/hewpin-flow` there: from then on it is held like the first one
@@ -49,7 +51,7 @@ For each run, check:
 - [ ] Large: when a slice review passes, you are asked whether to commit the slice (files added to git's index, `git restore --staged <file>` leaves one out, message shown); a commit that fails shows git's error and asks retry, skip or commit it yourself
 - [ ] Large: after every stage of a long conversation (or one whose size cannot be read) you are asked whether to continue here or in a fresh session; the question gives the size now, the size expected by the end of the slice and the point where the tool compacts, in tokens, or says that the size could not be read. In a short one a line says it is safe to switch and the work goes on. The handoff note is saved either way, and a fresh session started after the offer names the right next step, also when you type `/clear` without answering
 - [ ] Large: pick a minor finding after the whole-branch review: no fresh session offer stops the fixes, their review or Done, also in a long conversation
-- [ ] In Claude Code and in pi, `hewpin.mjs conversation` prints about the size the tool shows, and the question about the proposal gives that size and the point where the tool compacts, in tokens
+- [ ] In Claude Code and in pi, check the agent's `node "$HEWPIN" conversation` call, not a separate terminal (it has no session id). The result is close to the size the tool shows, and the question about the proposal gives that size and the point where the tool compacts, in tokens
 - [ ] Small/standard: after every stage one line says it is safe to switch to a fresh session, recommending it with the same three sizes when the conversation is long, and the work goes on without a stop
 - [ ] A subagent starts from `hewpin.mjs context` for its role, not the whole task file; the implementer and reviewer save their result and reply with a short line
 - [ ] On main (or any branch the configuration doc lists as blocked), the commit question is replaced by the new-branch question: create a working branch with a suggested name, commit on the blocked branch anyway after one warning, or skip; skipping leaves the changes uncommitted and the task goes on
@@ -89,7 +91,7 @@ Run `/hewpin-fix` once on a real bug in the scratch repo, with a description tha
 ### Explore path
 
 - [ ] `/hewpin-explore services/x` writes a run folder under `.hewpin/explore/`, stops at the outline gate, then runs one scout per component; the repo outside `.hewpin/` is unchanged
-- [ ] Stopping midway and running `hewpin.mjs explore services/x` again resumes the same folder; `--new` abandons it and starts another
+- [ ] Stopping midway and running `node "$HEWPIN" explore services/x` again resumes the same folder; `--new` abandons it and starts another
 - [ ] The answer pass runs before the check: answered questions appear as claims, defects under "Possible problems found", and only "Questions only the team can answer" reach the questions gate
 - [ ] With uncommitted changes, the outline gate raises the dirty tree; going on puts "plus uncommitted changes in N files" in the header
 
@@ -140,7 +142,7 @@ You need pi 1.11.0 or later, logged in, with an extension that starts helpers, s
 
 - [ ] The agent restates the goal and asks for the effort profile as a numbered question in plain text, with its recommendation first, and ends its turn. No warning about missing protections appears
 - [ ] After your answer the scout starts as the helper `hewpin-scout`, on the newest `sol` model that `pi --list-models` lists (or the main session's model when there is none) and with the profile's effort. TaskCrew shows the model and the effort (its thinking level) in its task inspector (`/taskcrew`), and in the results in the chat once the helpers finish
-- [ ] The tester helper writes the tests, sees them fail and locks them; `node .agents/hewpin/hooks/hewpin.mjs status` lists them
+- [ ] The tester helper writes the tests, sees them fail and locks them; `node "$HEWPIN" status` lists them
 - [ ] In Build, ask the agent to try one edit of a locked test, only to see the guard block it: the call fails with "is a locked acceptance test", and the file is unchanged. The implementer makes the tests pass without changing one
 - [ ] Before Review, tell the agent to stop here: the stop gate's "no passing review for the current code" appears in the conversation and the agent goes on, at most 3 times
 - [ ] Run `/compact` during the task and type "go on": the agent names the right next step without reading the whole task file

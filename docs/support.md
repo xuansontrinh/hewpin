@@ -1,6 +1,10 @@
 # Support by tool
 
-What works in Claude Code, Codex and pi. Tested on Claude Code and used on real tasks in pi. Codex support is work in progress.
+Tested on Claude Code and used on real tasks in pi. Codex support is work in progress.
+
+After [installation](installation.md), sign in and open your tool at the repo root. In Claude Code, try `/hewpin-flow Add multiline chat`. In [pi](#pi), check your helper extension first. In [Codex](#codex), trust the project and approve hooks before you start.
+
+This table covers interactive sessions. [Headless launches](headless-launch.md) run one role from another tool or script. A working helper launch is not evidence that a whole task works.
 
 | Feature | Claude Code | Codex | pi |
 |---|---|---|---|
@@ -27,4 +31,4 @@ You need pi 1.11.0 or later. Whole tasks are run in pi with real models as part 
 Single helper agents were [started on the real Codex CLI 0.179.0](headless-launch.md#codex-launches-wip), but no whole task has run in a real Codex session yet. Expect rough edges.
 
 - Start it with `$hewpin-flow add rate limiting to the login endpoint`.
-- Approve the hooks first; until then [they do not run](enforcement.md#codex-trust-step-wip).
+- Approve the hooks via `/hooks` first; until then [they do not run](enforcement.md#codex-trust-step-wip).

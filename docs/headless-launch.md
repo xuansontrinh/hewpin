@@ -1,16 +1,18 @@
 # Start a Hewpin role from another tool
 
+To start a single helper from a script, [set up the worktree and permissions](#launch-a-role), then [try a read-only preflight](#try-a-read-only-preflight-first). For a whole task in an interactive session, use the [ordinary workflow](support.md) instead.
+
 Another tool or script can start one Hewpin role (`hewpin-scout`, `hewpin-tester`, `hewpin-implementer` or `hewpin-reviewer`) as a headless Claude Code session with `claude -p --agent`. A headless session cannot ask you to approve a command, so it denies every call that no rule allows. A role that is started without its rules cannot run the formatter, lock its tests or record a work item. The launches below were run for real on Claude Code 2.1.353; [Codex launches (WIP)](#codex-launches-wip) and [pi launches (WIP)](#pi-launches-wip) are at the end.
 
-This page shows the rules each role needs, how to check them before a real launch, and how to see what was denied. The roles themselves are described in [Workflow in detail](workflow.md); what stops a role from editing locked tests is described in [Enforcement and its limits](enforcement.md).
+Choose the [rules for your role](#rules-per-role) and [check denied calls](#read-the-denied-calls) even if the helper replies normally. See [Workflow in detail](workflow.md) for what each role does and [Enforcement and its limits](enforcement.md) for what stops it from editing locked tests.
 
 Hewpin makes the Claude Code launch itself where a session runs a helper through the `claude` program: a pi session for a Claude model that pi does not run itself, a Codex session for a reviewer on a Claude model, and the extra review of `crossAgentReview: claude`. `hewpin.mjs claude-run <role>` takes the prompt on stdin, starts the role in the worktree root with the model of `--name`, the task or the config and the effort of `--profile` or the task's profile, and prints one JSON result: `text` (the reviewer: `verdict`) or `error`, and `denied`, the refused calls. It allows the [rules of the role](#rules-per-role), with your task's check commands in place of the example repo's, so a formatter that is none of them is refused unless your Claude Code settings allow it. It adds the implementer's deny rules, saves the verdict and a refused implementer report, gives an error for a reviewer that changed files, and stops after 60 minutes (`HEWPIN_CLAUDE_TIMEOUT_MS` sets the limit in milliseconds). It is not tested on Windows. The rest of this page is for starting a role by hand or from another script.
 
 ## Launch a role
 
-Requirements: Claude Code, Hewpin installed (the role files in `.claude/agents/`), an active task, and a shell that runs `bash`.
+Requirements: Claude Code installed and signed in, [Hewpin installed](installation.md) (the role files in `.claude/agents/` or `~/.claude/agents/`), an active task and Bash.
 
-1. Go to the worktree root and name the state tool once. The locked tests and the task file are found from the root, so start every launch there. A global install keeps the state tool in your home folder; a repo-mode install keeps it in the repo, so use only the `HEWPIN` line for your install. The JSON output of each launch goes to a folder outside the working tree, so it never becomes part of the change that is reviewed and committed:
+1. Go to the worktree root and name the state tool once. In the descriptions, `hewpin.mjs` stands for `node "$HEWPIN"`. The locked tests and the task file are found from the root, so start every launch there. A global install keeps the state tool in your home folder; a repo-mode install keeps it in the repo, so use only the `HEWPIN` line for your install. The JSON output of each launch goes to a folder outside the working tree, so it never becomes part of the change that is reviewed and committed:
 
    ```bash
    UP=$(git rev-parse --show-cdup) && cd -P "./$UP" && ROOT=$PWD || exit 1

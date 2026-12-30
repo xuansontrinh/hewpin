@@ -1,21 +1,18 @@
-name: Publish to npm
+name: Stage Hewpin on npm
 
-# main is protected (PRs only), so a release is a merged PR that bumps package.json "version".
-# After CI passes on a push to main, this workflow releases that commit's version if it hasn't
-# been released yet: `npm stage publish` (trusted publishing / OIDC), then the vX.Y.Z tag and
-# GitHub release. Staged versions are not installable until a maintainer approves them with 2FA
-# on npmjs.com (CI cannot approve); a direct `npm publish` from CI is deliberately not allowed.
+# https://docs.npmjs.com/cli/v11/commands/npm-stage/ — approval, tags and GitHub releases are separate operations.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
-  workflow_dispatch: # retry a failed release of main's head from the Actions tab
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Approved Hewpin version on main (without v)
+        required: true
+        type: string
 
 permissions:
   id-token: write # npm trusted publishing
-  contents: write # create the tag and GitHub release
-  actions: read # look up CI results for workflow_dispatch
+  contents: read
+  actions: read
 
 concurrency:
   group: publish
@@ -23,32 +20,24 @@ concurrency:
 
 jobs:
   publish:
-    name: Release package.json version
-    # Only a successful CI run for a push to main (not a PR whose branch happens to be named main).
-    if: >-
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    name: Stage package.json version
+    if: github.repository == 'xuansontrinh/hewpin' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      # The exact commit CI tested (workflow_run) or main's head (manual retry).
-      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      - name: Require passing CI for this commit (manual retry)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Require passing CI for this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ok=$(gh run list --workflow ci.yml --commit "$SHA" --event push --status success --json databaseId --jq 'length')
+          ok=$(gh run list --workflow ci.yml --branch main --commit "$SHA" --event push --status success --json databaseId --jq 'length')
           if [ "$ok" = "0" ]; then
-            echo "::error::No successful CI run for a push of $SHA; not releasing."
+            echo "::error::No successful CI run for a push of $SHA; not staging."
             exit 1
           fi
 
@@ -57,62 +46,39 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
-      # The GitHub release marks a version as handled: it is created right after a successful
-      # stage (or for a version already live on npm). CI cannot query staged versions, so this
-      # is what keeps a re-run from staging the same version twice.
       - name: Detect unreleased version
         id: check
         env:
-          GH_TOKEN: ${{ github.token }}
+          APPROVED_VERSION: ${{ inputs.version }}
         run: |
           version=$(node -p "require('./package.json').version")
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          on_npm=false; npm view "loopwright@$version" version >/dev/null 2>&1 && on_npm=true
-          released=false; gh release view "v$version" >/dev/null 2>&1 && released=true
-          echo "on_npm=$on_npm" >> "$GITHUB_OUTPUT"
-          if [ "$version" = "0.0.0" ]; then
-            echo "Version 0.0.0 is the unreleased placeholder; nothing to do."
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          elif [ "$released" = true ]; then
-            echo "v$version already has a GitHub release (live on npm: $on_npm); nothing to do."
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          else
-            # A leftover remote tag on another commit would make the release point at the wrong code.
-            tags=$(git ls-remote origin "refs/tags/v$version" "refs/tags/v$version^{}") || {
-              echo "::error::git ls-remote failed; cannot verify tag v$version."
-              exit 1
-            }
-            tag_sha=$(echo "$tags" | awk '/\^\{\}$/ {p=$1} !/\^\{\}$/ && NF {l=$1} END {print p ? p : l}')
-            if [ -n "$tag_sha" ] && [ "$tag_sha" != "$SHA" ]; then
-              echo "::error::Remote tag v$version points at $tag_sha, not $SHA; delete or fix the tag."
-              exit 1
-            fi
-            echo "Releasing v$version (live on npm: $on_npm)."
-            echo "release=true" >> "$GITHUB_OUTPUT"
+          if ! node -e "const p = require('./package.json'); if (p.name !== 'hewpin' || p.private) process.exit(1)" ||
+             [ "$version" != "$APPROVED_VERSION" ] || [ "$version" = "0.0.0" ]; then
+            echo "::error::Expected a non-private hewpin package at the approved version."
+            exit 1
           fi
 
-      # CI already ran typecheck + tests for this commit; only the build is needed here.
-      # `npm stage` needs npm >= 11.15.0; pin it rather than depend on what Node 24 bundles.
-      # A version already live on npm (e.g. published by hand) is not staged again.
+          # First registration needs a maintainer. A failed registry lookup is not evidence of an unused version.
+          versions=$(npm view hewpin@latest versions --json)
+          published=$(node -pe 'JSON.parse(process.argv[1]).includes(process.argv[2])' "$versions" "$version")
+          if [ "$published" = true ]; then
+            echo "hewpin@$version is already public; nothing to stage."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          tags=$(git ls-remote origin "refs/tags/v$version" "refs/tags/v$version^{}")
+          tag_sha=$(echo "$tags" | awk '/\^\{\}$/ {p=$1} !/\^\{\}$/ && NF {l=$1} END {print p ? p : l}')
+          if [ -n "$tag_sha" ] && [ "$tag_sha" != "$SHA" ]; then
+            echo "::error::Remote tag v$version points at $tag_sha, not $SHA. Preserve it and choose a different version."
+            exit 1
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
       - name: Build and stage on npm
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.on_npm == 'false'
+        if: steps.check.outputs.release == 'true'
         run: |
           npm ci --ignore-scripts
           npm run build
           npm install -g npm@11.15.0
           npm stage publish --access public
-
-      # Runs only after a successful stage, so a failed stage leaves no tag and can be retried.
-      - name: Tag and create GitHub release
-        if: steps.check.outputs.release == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.check.outputs.version }}
-          ON_NPM: ${{ steps.check.outputs.on_npm }}
-        run: |
-          if [ "$ON_NPM" = true ]; then
-            notes="Install: \`npx loopwright@$VERSION init\`"
-          else
-            notes="Staged on npm: installable once a maintainer approves it (npmjs.com → loopwright → Staged Packages). Then: \`npx loopwright@$VERSION init\`"
-          fi
-          gh release create "v$VERSION" --target "$SHA" --title "v$VERSION" --notes "$notes" --generate-notes

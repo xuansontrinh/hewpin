@@ -32,7 +32,7 @@ Outside `npm test`, a Windows job spends about 28 s on setup. Removing the temp 
 - **Git without its launcher.** On Windows, the `git` on PATH is a small program that starts the real `git.exe`. A step in `ci.yml` puts the folder of the real one first on PATH. It finds the folder through `git --exec-path`; when `git.exe` is not there, the job prints a notice and uses the launcher.
 - **Shards.** For each Node version, four Windows jobs run a quarter of the test files each and two Linux jobs a half each, chosen by `vitest --shard`.
 - **Copied sample tasks.** A test that needs a task built with several `lw.mjs` commands gets a copy of one built once per test file (`copiedTask` in `test/hooks/copied-task.ts`).
-- **One run per pull request.** A new push cancels the pull request's older CI run. Runs of pushes to main are never cancelled, because `publish.yml` needs each one finished.
+- **One run per pull request.** A new push cancels the pull request's older CI run. Runs of pushes to main are never cancelled: a manual staging run needs passing CI on that exact commit.
 
 ## Timings
 
@@ -140,7 +140,7 @@ Git's bash on the Windows runner already puts `ucrt64/bin`, the folder of the re
 
 After each CI run, `.github/workflows/ci-times.yml` runs `scripts/ci-times.mjs`. The run summary of that workflow names the slowest job, the slowest test files from the job logs, and whether the slowest job is over 8 minutes. When it was over 8 minutes in each of the last 3 CI runs of pushes to main, the script opens one issue, or updates the one it opened while that is open. A slow run never fails CI.
 
-- It is a workflow of its own: only it may write issues, and `publish.yml` releases only after the whole CI workflow succeeded, so a failing report job inside `ci.yml` would hold back a release.
+- It is a workflow of its own: only it may write issues, and `publish.yml` requires the whole CI workflow to succeed before staging, so a failing report job inside `ci.yml` would hold back a release.
 - It runs the script of the main branch, never code from a pull request.
 - Rejected: a report only, because it helps only someone who opens the run page; failing CI over the limit, because GitHub's machines differ too much in speed; a written rule only, because it depends on every agent following it.
 

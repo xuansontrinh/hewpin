@@ -4,7 +4,9 @@ Guidance for Claude Code (claude.ai/code) in this repo.
 
 ## What this is
 
-`loopwright`: npm CLI (`npx loopwright init|update|uninstall`). Installs a Plan → Test → Build → Review → Done agent workflow (skills, subagents, enforcement hooks) into a git repo or user home. Claude Code is the tested target; pi is being brought to first-class support, and Codex is WIP. Zero runtime deps; Node >= 22.14, ESM, TypeScript.
+Hewpin: local CLI (`node dist/cli.js` after build). Installs a Plan → Test → Build → Review → Done agent workflow (skills, subagents, enforcement hooks) into a git repo or user home. Tested on Claude Code and used on real tasks in pi; Codex is WIP. Zero runtime deps; Node >= 22.14, ESM, TypeScript.
+
+Keep the package private during rollout. Follow [the release checklist](docs/releasing.md) before any publication. Test migration only in disposable repositories and isolated homes, never on a running task.
 
 ## Commands
 
@@ -42,7 +44,7 @@ ESLint is dropped until typescript-eslint supports TypeScript 7 (typescript-esli
   - `prompts/user-messages.md` — how the main thread words messages to the user.
   - `prompts/user-overrides.md` — how the main thread overrules a rule when the user insists (one warning, a yes, that one case); every skill points to it.
   - `prompts/reviewer.md`, `schemas/verdict.json` — reviewer procedure and verdict schema; both also serve headless cross-agent review.
-- `src/cli.ts` — `node:util` `parseArgs` dispatch to `src/commands/{init,update,uninstall}.ts`.
+- `src/cli.ts` — `node:util` `parseArgs` dispatch to `src/commands/{init,update,migrate,uninstall}.ts`. `migrate` previews all worktrees together or the global install separately; `src/install/migration-plan.ts` checks ownership, `src/core/migration.ts` applies the move and `src/core/recovery.ts` keeps the recovery copy and lock.
 - `src/core/` — `targets.ts` (repo vs global paths; each worktree has its own `.loopwright/` for tasks and state, `config.json` and `manifest.json` live in the main checkout's), `config.ts` (`DEFAULT_CONFIG`), `manifest.ts` + `writer.ts` (hash manifest; writes idempotent, honor `dryRun`, keep user-edited files).
 - `src/install/` — `install.ts` orchestrates; `claude-settings.ts` merges hooks into JSON; `hook-wiring.ts` lists the hooks each tool gets; `codex-config.ts` upserts the `# BEGIN/END loopwright` TOML block; `symlink.ts` handles `.claude/skills`; `loopwright-dir.ts` scaffolds `.loopwright/`.
 

@@ -1,5 +1,13 @@
 # Enforcement and its limits
 
+If the implementer tries to change a locked test during Build, the guard blocks `Edit`, `Write` and `MultiEdit` in Claude Code, `edit` and `write` in pi, and `apply_patch` in Codex (work in progress). For example, the agent can't use `Edit` to make the chat test expect “send” instead of “newline.”
+
+A shell redirect can still change a locked file. Review runs `check-locks` to compare file hashes and fails on a mismatch. If the expectation really is wrong, [go back to Test](#going-back-after-build-began) rather than changing the file behind the guard.
+
+This reference shortens `node "$HEWPIN"` to `hewpin.mjs`. To run a command yourself, [set the state tool path for your install](installation.md#run-the-state-tool) and run it from the worktree root. For example, `node "$HEWPIN" check-locks` checks the active task's locked tests.
+
+## What runs by default
+
 Five hooks (plain Node scripts, no dependencies) are wired by default on Claude Code, three elsewhere (in pi as [an extension](#pi-protections)). They act only in [working sessions and helpers](#which-sessions-the-hooks-act-in):
 
 - **Locked-test guard** (PreToolUse): during Build, blocks edit tools on locked test files, except one whose [edit you approved](#going-back-after-build-began).
@@ -54,7 +62,7 @@ The shared standards file (`prompts/standards.md`) is enforced by prompts and re
 
 ## Task file writer
 
-The skills change the task file only through `hewpin.mjs`, so the tool owns numbering, icons and line shape. A hand edit stays possible for recovery, and no hook blocks or warns on one. Every writer command edits the active task file, or the file named by `--file <path under .hewpin>` (a parked stub or another task, also a [paused or completed](#paused-and-completed-tasks) one); fails when it has neither; writes in the file's own layout (CRLF kept; the icons of a work item, a "Minor fixes" or "Whole branch" line, a replaced entry and a locked test file are written in every file, the other icons only when the settings sit in a yaml block, plain lines in an older file); writes through a temp file and a rename; and records no history event, so a writer call may sit between `resume` and `reopen`. User text comes on stdin through a quoted heredoc; ids, tags and values are flags. They also rewrite the progress list, in the same write, when they edit the active task's file; a file named with `--file` that is not the active task keeps its list.
+The skills change the task file only through the [state tool](installation.md#run-the-state-tool) (`hewpin.mjs`), so the tool owns numbering, icons and line shape. A hand edit stays possible for recovery, and no hook blocks or warns on one. Every writer command edits the active task file, or the file named by `--file <path under .hewpin>` (a parked stub or another task, also a [paused or completed](#paused-and-completed-tasks) one); fails when it has neither; writes in the file's own layout (CRLF kept; the icons of a work item, a "Minor fixes" or "Whole branch" line, a replaced entry and a locked test file are written in every file, the other icons only when the settings sit in a yaml block, plain lines in an older file); writes through a temp file and a rename; and records no history event, so a writer call may sit between `resume` and `reopen`. User text comes on stdin through a quoted heredoc; ids, tags and values are flags. They also rewrite the progress list, in the same write, when they edit the active task's file; a file named with `--file` that is not the active task keeps its list.
 
 `hewpin.mjs start <task>` creates a task file that does not exist, from the title on stdin (one line; more is refused; stdin is not read when the task file already exists), with the settings block and the empty sections. A title it refuses (more than one line) is refused before anything is written, including the `.hewpin/` scaffold. On a `status: proposed` stub it fills the file in place and keeps its title, kind, links, goal and evidence. It never rewrites an active task file, except that `--force` updates its base commit line, or pauses it when you [start another task](#paused-and-completed-tasks). A word after the path, a leftover `--` word, `--kind` on an existing file and `--profile` on an active one are refused before stdin is read.
 
@@ -243,12 +251,11 @@ When an approved pull changes a locked test, `brief` lists it under `pulledLocks
 
 Limits, stated plainly:
 
-- Shell edits (`sed -i`, redirects) are not intercepted. The review re-hashes locked tests and fails on any mismatch; that is the real backstop.
 - The reopen rule checks only the order of those three events, not who ran them or why: an agent that runs `await-user`, `resume` and `reopen` in a row itself is not stopped. The implementer is told never to run `reopen`, `lock` or `stage`, and any other reopen is flagged, but nothing prevents the faked triple.
 - `approve-edit` has the same limit: it checks that `await-user` and `resume` ran just before it, not who ran them or what the answer was.
 - State fields such as `awaitingUser` and the history log are tamper-evident, not tamper-proof. A determined agent can write them; the aim is to catch drift, not adversaries.
 - Hooks fail open: if a hook crashes or state is unreadable it warns and allows, so a Hewpin bug never bricks your session. Review checks remain authoritative.
-- With `--no-hook`, none of this is enforced.
+- A fresh install with `--no-hook` skips these hooks, not the review checks. It does not remove existing protections.
 - Setting `HEWPIN_HOOKS=off` in a session's environment turns every Hewpin hook into a silent no-op. `hewpin.mjs codex-review` sets it on the `codex exec` run that is the reviewer on Claude Code, so that session is not gated. The cross-agent review starts its headless reviewer with `HEWPIN_ROLE=reviewer` instead, as `hewpin.mjs claude-run` does for every helper with its own role: the project's tests inherit the setting, and hook tests fail with the hooks off.
 
 ## Codex trust step (WIP)

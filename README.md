@@ -78,7 +78,7 @@ From the Hewpin checkout with Node 22.14 or later, run `node scripts/demo-pages.
 
 ## Quick start
 
-You need Node 22.14 or later, npm, Bash, Git 2.36+ and a signed-in [coding tool](docs/support.md). This creates a fresh Git repository. Hewpin isn’t published yet: start in a Hewpin source checkout, not a project with loopwright installed.
+You need Node 22.14 or later, npm, Bash, Git 2.36+ and a signed-in [coding tool](docs/support.md). This creates a fresh Git repository. Hewpin isn’t published yet: start in a Hewpin source checkout, not a project with loopwright installed. Already using loopwright? [Preview the migration](docs/installation.md#migrate-from-loopwright).
 
 ```bash
 npm ci --ignore-scripts && npm run build || exit 1
@@ -142,7 +142,7 @@ Run a single stage, or the whole loop with `flow`. `flow`, `fix`, `triage` and `
 
 If you already have a plan from [Superpowers](https://github.com/obra/superpowers), [Spec Kit](https://github.com/github/spec-kit) or [OpenSpec](https://github.com/Fission-AI/OpenSpec), bring it as input. Hewpin focuses on what happens after you make a decision: who tests it, who implements it, who checks the result and how the next session finds it. You don’t need a permanent spec or a strict test-first practice.
 
-The [protections have limits](docs/enforcement.md). The edit guard doesn’t block shell writes; Review checks locked files again. The stop gate warns and lets a session end after three blocks. Neither replaces your judgment.
+[Compare all five workflows, including GSD](docs/comparison.md), or check [what Hewpin can enforce](docs/enforcement.md). The edit guard doesn’t block shell writes; Review checks locked files again. The stop gate warns and lets a session end after three blocks.
 
 ## FAQ
 
@@ -176,7 +176,7 @@ Tested on Claude Code and used on real tasks in pi. Codex support is work in pro
 
 ## Learn more
 
-- [Installation](docs/installation.md): flags, files written, update, uninstall, worktrees.
+- [Installation](docs/installation.md): local build, migration and recovery, flags, files written, update, uninstall, worktrees.
 - [Configuration](docs/configuration.md): models (also for one task only), fix rounds, cross-agent review, effort profiles (`lean`, `balanced`, `thorough`, `deep`; set with `--profile`).
 - [Support by tool](docs/support.md): what works in Claude Code, Codex and pi, and how to start in pi.
 - [Workflow in detail](docs/workflow.md): the full flow with charts: slices, the Plan and Review stages, and where it waits for you.
