@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, w
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
-const PREFIX = 'lw-test-run-';
+const PREFIX = 'hp-test-run-';
 
 function isAlive(pid: number): boolean {
   try {

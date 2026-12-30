@@ -8,7 +8,7 @@ import {
   edit,
   GOAL,
   ID_QUESTION,
-  lw,
+  hp,
   precompact,
   restore,
   SILENT,
@@ -44,8 +44,8 @@ const UNKNOWN: [how: string, task: () => string][] = [
     'started without a session id',
     () => {
       const repo = buildTaskAs({});
-      lw(repo, ['context', 'main'], claude('one'));
-      lw(repo, ['stage', 'build'], claude('one'));
+      hp(repo, ['context', 'main'], claude('one'));
+      hp(repo, ['stage', 'build'], claude('one'));
       return repo;
     },
   ],
@@ -53,7 +53,7 @@ const UNKNOWN: [how: string, task: () => string][] = [
     'continued without a session id',
     () => {
       const repo = buildTaskAs(claude('one'));
-      lw(repo, ['context', 'main']);
+      hp(repo, ['context', 'main']);
       return repo;
     },
   ],
@@ -61,7 +61,7 @@ const UNKNOWN: [how: string, task: () => string][] = [
     'moved on without a session id',
     () => {
       const repo = buildTaskAs(claude('one'));
-      lw(repo, ['stage', 'build']);
+      hp(repo, ['stage', 'build']);
       return repo;
     },
   ],
@@ -70,8 +70,8 @@ const UNKNOWN: [how: string, task: () => string][] = [
     () => {
       const repo = buildTaskAs({});
       asWrittenBefore(repo);
-      lw(repo, ['context', 'main'], claude('one'));
-      lw(repo, ['stage', 'build'], claude('one'));
+      hp(repo, ['context', 'main'], claude('one'));
+      hp(repo, ['stage', 'build'], claude('one'));
       return repo;
     },
   ],
@@ -98,7 +98,7 @@ describe.each(UNKNOWN)('a task %s keeps every hook on in every session', (_how, 
 
   it('lets a side job of any session stand the stop gate down', () => {
     const repo = task();
-    lw(repo, ['await-user', '--aside', 'tidying the instruction files'], claude('two'));
+    hp(repo, ['await-user', '--aside', 'tidying the instruction files'], claude('two'));
 
     expect(stop(repo, 'two')).toEqual(SILENT);
   });

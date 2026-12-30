@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { copiedTask } from './copied-task.js';
-import { git, makeRepo, runLw } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
+import { git, makeRepo, runHp } from './helpers.js';
+import { hp } from './hp-save-helpers.js';
 
 /** A task in stage test with a locked test, built with the real commands. A note in the task file names the repo. */
 function sampleTask(): string {
@@ -12,15 +12,15 @@ function sampleTask(): string {
     join(repo, '.hewpin/tasks/t.md'),
     `# T\n\nstatus: active\nstage: plan\nprofile: balanced\n\n## Goal\n\nx\n\n## Notes\n\n${join(repo, 'a.test.js')}\n`,
   );
-  lw(repo, ['start', 'tasks/t.md']);
-  lw(repo, ['stage', 'test']);
+  hp(repo, ['start', 'tasks/t.md']);
+  hp(repo, ['stage', 'test']);
   writeFileSync(join(repo, 'a.test.js'), 'one\n');
-  lw(repo, ['lock', 'a.test.js']);
+  hp(repo, ['lock', 'a.test.js']);
   return repo;
 }
 
-const status = (repo: string) => JSON.parse(lw(repo, ['status', '--history']));
-const lockCheck = (repo: string) => JSON.parse(runLw(repo, ['check-locks']).stdout);
+const status = (repo: string) => JSON.parse(hp(repo, ['status', '--history']));
+const lockCheck = (repo: string) => JSON.parse(runHp(repo, ['check-locks']).stdout);
 const taskFile = (repo: string) => readFileSync(join(repo, '.hewpin/tasks/t.md'), 'utf8');
 const commits = (repo: string) => git(repo, ['rev-list', '--count', 'HEAD']).trim();
 
@@ -75,7 +75,7 @@ describe('copied sample task', () => {
     const other = copy();
     const before = taskFile(other).replaceAll(other, 'REPO');
 
-    lw(changed, ['stage', 'build']);
+    hp(changed, ['stage', 'build']);
     writeFileSync(join(changed, 'a.test.js'), 'two\n');
     git(changed, ['add', 'a.test.js']);
     git(changed, ['commit', '-q', '-m', 'change']);

@@ -6,7 +6,7 @@ Get separate approval for **each** remote operation below, including pushes, PRs
 
 ## Check the candidate locally
 
-- [ ] Finish the naming cleanup and review the whole branch. Check remaining old names against migration compatibility and historical evidence, including scripts, test discovery, generated files and the packed CLI.
+- [ ] Require a whole-branch naming review before publication. Review the exceptions in `test/hewpin-naming.test.ts` and check scripts, test discovery, generated files and the packed CLI. Keep old names only for migration, legacy examples and historical evidence.
 - [ ] In a clean checkout run `npm ci --ignore-scripts`, `npm run format:check`, `npm run typecheck`, `npx tsc --noEmit --noUnusedLocals` and `npm test`. Inspect `npm pack --dry-run` for `dist/cli.js`, `content/` and no local task data.
 - [ ] Repeat the [quick start](../README.md#quick-start) and [migration checklist](installation.md#migrate-from-loopwright) in isolated homes and scratch repos only. Check both install modes, linked worktrees, refusal and recovery, then restart and verify paused and active tasks. Never rehearse on a live installation.
 

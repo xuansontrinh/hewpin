@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hookSpecs } from '../../src/install/hook-wiring.js';
-import { HEWPIN, makeBareRepo, makeRepo, runLw } from './helpers.js';
+import { HEWPIN, makeBareRepo, makeRepo, runHp } from './helpers.js';
 import { KEPT_AT_COMPACTION, activeTask, precompact } from './precompact-helpers.js';
 
 const instructions = (taskLine: string, wait?: string) =>
@@ -27,7 +27,7 @@ describe('compaction instructions hook', () => {
 
   it('adds the pending wait after the first line', () => {
     const repo = activeTask('build');
-    runLw(repo, ['await-user', 'deviations in build']);
+    runHp(repo, ['await-user', 'deviations in build']);
     const r = precompact(repo);
     expect(r.code).toBe(0);
     expect(r.stdout.trimEnd()).toBe(
@@ -38,7 +38,7 @@ describe('compaction instructions hook', () => {
 
   it('says a background Codex review is not a user wait and names resume', () => {
     const repo = activeTask('review');
-    runLw(repo, ['await-user', 'codex review running']);
+    runHp(repo, ['await-user', 'codex review running']);
     const out = precompact(repo).stdout;
     expect(out).not.toContain('Waiting on the user');
     expect(out).toContain('no user answer is pending');
@@ -48,8 +48,8 @@ describe('compaction instructions hook', () => {
 
   it('drops the wait line once the user has answered', () => {
     const repo = activeTask('build');
-    runLw(repo, ['await-user', 'deviations in build']);
-    runLw(repo, ['resume']);
+    runHp(repo, ['await-user', 'deviations in build']);
+    runHp(repo, ['resume']);
     expect(precompact(repo).stdout).not.toContain('Waiting on the user');
   });
 
@@ -67,7 +67,7 @@ describe('compaction instructions hook', () => {
 
   it('prints nothing and exits 0 once the task is done', () => {
     const repo = activeTask('build');
-    runLw(repo, ['done']);
+    runHp(repo, ['done']);
     const r = precompact(repo);
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');

@@ -32,8 +32,8 @@ describe('question check install lifecycle', () => {
   let home: string;
   const run = (args: string[]) => runCli(repo, args, { home });
   beforeEach(() => {
-    repo = createTempGitRepo('lw-pq-');
-    home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    repo = createTempGitRepo('hp-pq-');
+    home = mkdtempSync(join(tmpdir(), 'hp-h-'));
   });
 
   it('init wires one PreToolUse hook on AskUserQuestion that runs the installed script', () => {

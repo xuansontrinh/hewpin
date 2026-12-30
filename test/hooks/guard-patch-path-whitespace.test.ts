@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { blockReason, makeRepo, runGuard, runLw } from './helpers.js';
+import { blockReason, makeRepo, runGuard, runHp } from './helpers.js';
 
 const INDENTS = [
   ['spaces', '  '],
@@ -26,7 +26,7 @@ beforeAll(() => {
     ['lock', 'x.txt', ' y.txt'],
     ['stage', 'build'],
   ]) {
-    const r = runLw(repo, args);
+    const r = runHp(repo, args);
     expect(r.code, r.stderr).toBe(0);
   }
 });

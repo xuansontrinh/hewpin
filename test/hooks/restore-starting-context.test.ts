@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GOAL, QUESTION, ask, contextTask, expectParts, questionParts } from './context-fixtures.js';
-import { finding, lw, saveFindings } from './lw-save-helpers.js';
+import { finding, hp, saveFindings } from './hp-save-helpers.js';
 import { activeTask, precompact } from './precompact-helpers.js';
 import { restore } from './restore-helpers.js';
 
@@ -38,7 +38,7 @@ const TOO_BIG: Record<string, () => string> = {
       repo,
       Array.from({ length: 8 }, (_, i) => finding(`src/a.ts:${i}`, `${i}-${'long '.repeat(600)}`)),
     );
-    lw(repo, ['stage', 'build']);
+    hp(repo, ['stage', 'build']);
     return repo;
   },
 };
@@ -46,7 +46,7 @@ const TOO_BIG: Record<string, () => string> = {
 describe.each(['claude', 'codex'] as const)('context restore after compaction (%s)', (tool) => {
   it('gives the starting context when it fits', () => {
     const { repo } = contextTask('build');
-    lw(repo, ['save', 'note'], 'Half done: marker-note\n');
+    hp(repo, ['save', 'note'], 'Half done: marker-note\n');
     const text = restore(repo, tool);
     expectParts(
       text,
@@ -64,7 +64,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
 
   it('prints an open question before the goal and the decisions', () => {
     const { repo } = contextTask('build');
-    lw(repo, ['await-user', 'marker-waiting-reason']);
+    hp(repo, ['await-user', 'marker-waiting-reason']);
     const text = restore(repo, tool);
     expectParts(text, [GOAL[0]!, 'unlabeled-choice']);
     expectFirst(text, 'marker-waiting-reason');
@@ -84,7 +84,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
 
   it('keeps an open question first when the context does not fit', () => {
     const repo = TOO_BIG['many decisions']!();
-    lw(repo, ['await-user', 'marker-waiting-reason']);
+    hp(repo, ['await-user', 'marker-waiting-reason']);
     const text = restore(repo, tool);
     expectWithinLimit(text, tool);
     expectFirst(text, 'marker-waiting-reason');
@@ -95,7 +95,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
 describe('context restore of a saved question', () => {
   it('prints it with its options before the goal and the decisions', () => {
     const { repo } = contextTask('build');
-    lw(repo, ['await-user', 'marker-waiting-reason']);
+    hp(repo, ['await-user', 'marker-waiting-reason']);
     ask(repo, QUESTION);
     expectFirst(restore(repo, 'claude'), ...questionParts(QUESTION));
   });

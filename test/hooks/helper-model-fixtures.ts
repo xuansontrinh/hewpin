@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect } from 'vitest';
 import { readRepoFile } from '../helpers.js';
 import { TASK, catalog, codexEnv, doctor, okChecks, startedRepo } from './fake-codex.js';
-import { runLw } from './helpers.js';
+import { runHp } from './helpers.js';
 
 export const ROLES = ['scout', 'tester', 'implementer', 'reviewer'] as const;
 const CODEX_MODELS = catalog('gpt-6.2-astra', 'gpt-6.3-astra', 'gpt-6.2-sol');
@@ -59,7 +59,7 @@ export function taskNaming(lines: Record<string, string> = {}, { models, ...opts
 
 /** The JSON that `hewpin.mjs <args>` prints. */
 export function printed(repo: string, args: string[], env: Record<string, string>, input?: string): any {
-  const r = runLw(repo, args, input, env);
+  const r = runHp(repo, args, input, env);
   expect(r.code, r.stderr).toBe(0);
   expect(r.stdout, r.stderr).toMatch(/^\s*\{/);
   return JSON.parse(r.stdout);

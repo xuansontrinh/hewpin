@@ -140,8 +140,8 @@ describe('Flow stage update', () => {
 
 describe('init installs the rules file', () => {
   it('repo mode writes the file and points every skill at the installed copy', () => {
-    const repo = createTempGitRepo('lw-um-');
-    const r = runCli(repo, ['init'], { home: mkdtempSync(join(tmpdir(), 'lw-h-')) });
+    const repo = createTempGitRepo('hp-um-');
+    const r = runCli(repo, ['init'], { home: mkdtempSync(join(tmpdir(), 'hp-h-')) });
     expect(r.exitCode, r.stderr).toBe(0);
     const installed = join(repo, '.agents/hewpin/prompts/user-messages.md');
     expect(existsSync(installed)).toBe(true);
@@ -154,8 +154,8 @@ describe('init installs the rules file', () => {
   });
 
   it('global mode writes the file under the home config and points every skill at it', () => {
-    const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
-    const r = runCli(createTempGitRepo('lw-um-'), ['init', '--global', '--force'], { home });
+    const home = mkdtempSync(join(tmpdir(), 'hp-h-'));
+    const r = runCli(createTempGitRepo('hp-um-'), ['init', '--global', '--force'], { home });
     expect(r.exitCode, r.stderr).toBe(0);
     const installed = join(home, '.config/hewpin/prompts/user-messages.md');
     expect(existsSync(installed)).toBe(true);

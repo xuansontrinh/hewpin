@@ -73,7 +73,7 @@ function context(runId: number, pull?: { number: number; branch: string }) {
   const ref = pull ? `refs/pull/${pull.number}/merge` : 'refs/heads/main';
   return {
     workflow: 'CI',
-    repository: 'octo/loopwright',
+    repository: 'octo/hewpin',
     event_name: pull ? 'pull_request' : 'push',
     ref,
     ref_name: pull ? `${pull.number}/merge` : 'main',

@@ -31,7 +31,7 @@ Outside `npm test`, a Windows job spends about 28 s on setup. Removing the temp 
 - **Copied template repo.** `test/global-setup.ts` builds one repository per test run, and `makeRepo` and `makeBareRepo` copy it: about 15 ms on Windows instead of about 180 ms. The test repositories lack git's sample hooks, `.git/info/exclude` and `.git/description`, which no test uses. The empty `.git/hooks` folder stays, because commit tests write a hook there.
 - **Git without its launcher.** On Windows, the `git` on PATH is a small program that starts the real `git.exe`. A step in `ci.yml` puts the folder of the real one first on PATH. It finds the folder through `git --exec-path`; when `git.exe` is not there, the job prints a notice and uses the launcher.
 - **Shards.** For each Node version, four Windows jobs run a quarter of the test files each and two Linux jobs a half each, chosen by `vitest --shard`.
-- **Copied sample tasks.** A test that needs a task built with several `lw.mjs` commands gets a copy of one built once per test file (`copiedTask` in `test/hooks/copied-task.ts`).
+- **Copied sample tasks.** A test that needs a task built with several `hewpin.mjs` commands gets a copy of one built once per test file (`copiedTask` in `test/hooks/copied-task.ts`).
 - **One run per pull request.** A new push cancels the pull request's older CI run. Runs of pushes to main are never cancelled: a manual staging run needs passing CI on that exact commit.
 
 ## Timings
@@ -150,10 +150,10 @@ After each CI run, `.github/workflows/ci-times.yml` runs `scripts/ci-times.mjs`.
 - **Fewer jobs.** With 15, the slowest job stays close to the limit, and overlapping runs would hardly wait less: two such runs do not fit into the 20 places either, and a new push cancels the pull request's older run. With 12, Windows would decide the wait even more.
 - **Dividing the files by measured time.** It gains only about 10 s per Windows job over `--shard` and could leave a test file out unnoticed.
 - **Sample tasks built once per test run.** It saves only about a tenth more than once per file and ties the test files to a shared setup.
-- **Temp folder on D:.** Today the tests' temp folder is on C: and the checkout on D:, so the Windows runs cover loopwright and a project on different drives. With both on D: no test would cover that, to save about 20 s per job.
+- **Temp folder on D:.** Today the tests' temp folder is on C: and the checkout on D:, so the Windows runs cover Hewpin and a project on different drives. With both on D: no test would cover that, to save about 20 s per job.
 - **4 workers instead of vitest's default of 3.** No gain, see the timings.
 - **`isolate: false`** (vitest reuses a process for several test files). vitest estimates a gain of 11 to 20 s per whole Windows run, about half of that per job after the split; locally the suite took 39 s instead of 41 s. Five tests in `test/helpers.test.ts` fail with it, and process-wide changes such as environment variables could leak from one test file into another.
-- **Running loopwright commands in-process.** The tests start the real commands as separate programs, the way agents and hooks run them. In-process calls would no longer check exit codes, input and output, or what one process leaves for the next.
+- **Running Hewpin commands in-process.** The tests start the real commands as separate programs, the way agents and hooks run them. In-process calls would no longer check exit codes, input and output, or what one process leaves for the next.
 
 ## When to look again
 

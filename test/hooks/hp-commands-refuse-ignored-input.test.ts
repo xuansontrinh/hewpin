@@ -1,0 +1,94 @@
+import { existsSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { git, makeRepo, runHp } from './helpers.js';
+import { MESSAGE, changeFiles, indexFiles } from './commit-branch-helpers.js';
+import { EXTRA, TASK, refusesWith, taskRepo } from './refusal-helpers.js';
+import { runHpWithOpenStdin } from './open-stdin.js';
+
+/** A started task in a linked worktree, where `adopt` and `carry` run. */
+function linkedTaskRepo(): string {
+  const main = taskRepo();
+  const linked = join(main, '..', `${basename(main)}-linked`);
+  writeFileSync(join(main, '.hewpin/tasks/old.md'), '# Old task\n\n## Goal\n\nx\n');
+  git(main, ['worktree', 'add', '-q', '-b', 'other', linked]);
+  expect(runHp(linked, ['start', TASK], 'Add the widget').code).toBe(0);
+  return linked;
+}
+
+describe('commands with known flags refuse an extra word', () => {
+  it.each([
+    [['stage', 'build', EXTRA], undefined],
+    [['branch', 'feature-x', EXTRA], undefined],
+    [['verdict', 'pass', '--round', '1', EXTRA], undefined],
+    [['brief', 'reviewer', EXTRA], undefined],
+    [['effort', 'scout', EXTRA], undefined],
+    [['adopt', 'tasks/old.md', EXTRA], undefined],
+    [['keep-base', '--reason', 'r', EXTRA], undefined],
+    [['move-base', '--reason', 'r', EXTRA], undefined],
+    [['codex-review', EXTRA], 'review this\n'],
+  ] as [string[], string | undefined][])('%j names the word and changes nothing', (args, input) => {
+    refusesWith(args[0] === 'adopt' ? linkedTaskRepo() : taskRepo(), args, new RegExp(EXTRA), input);
+  });
+});
+
+describe('commands that take no argument refuse one', () => {
+  it.each([
+    'dir',
+    'resume',
+    'status',
+    'done',
+    'config',
+    'fingerprint',
+    'check-locks',
+    'tasks',
+    'carry',
+    '--help',
+    '-h',
+  ])('%s names the word and changes nothing', (command) => {
+    refusesWith(command === 'carry' ? linkedTaskRepo() : taskRepo(), [command, EXTRA], new RegExp(EXTRA));
+  });
+});
+
+describe('commit refuses input it would ignore', () => {
+  it('an extra word is named and nothing is committed', () => {
+    const repo = taskRepo();
+    changeFiles(repo);
+    expect(runHp(repo, ['commit', '--prepare']).code).toBe(0);
+    refusesWith(repo, ['commit', EXTRA], new RegExp(EXTRA), MESSAGE);
+  });
+
+  it('--prepare finishes without reading an open stdin and adds the files to the index', async () => {
+    const repo = taskRepo();
+    changeFiles(repo);
+    const r = await runHpWithOpenStdin(repo, ['commit', '--prepare']);
+    expect(r.finished, 'commit --prepare waited for stdin to close').toBe(true);
+    expect(r.code, r.stderr).toBe(0);
+    expect(indexFiles(repo).length).toBeGreaterThan(0);
+  });
+});
+
+describe('accept-locks refuses an unknown flag', () => {
+  it('names the flag and records nothing', () => {
+    refusesWith(taskRepo(), ['accept-locks', '--reason', 'r', '--bogus'], /--bogus/);
+  });
+});
+
+describe('commands that make a stub do not read stdin', () => {
+  it('park finishes with an open stdin and writes the stub', async () => {
+    const repo = taskRepo();
+    const r = await runHpWithOpenStdin(repo, ['park', 't']);
+    expect(r.finished, 'park waited for stdin to close').toBe(true);
+    expect(r.code, r.stderr).toBe(0);
+    expect(existsSync(join(repo, '.hewpin', JSON.parse(r.stdout).stub as string))).toBe(true);
+  });
+
+  it('worktree --stub finishes with an open stdin and creates the worktree', async () => {
+    const repo = makeRepo();
+    const stub = JSON.parse(runHp(repo, ['park', 'Later work']).stdout).stub as string;
+    const r = await runHpWithOpenStdin(repo, ['worktree', 't', '--stub', stub]);
+    expect(r.finished, 'worktree --stub waited for stdin to close').toBe(true);
+    expect(r.code, r.stderr).toBe(0);
+    expect(existsSync(JSON.parse(r.stdout).worktree as string)).toBe(true);
+  });
+});

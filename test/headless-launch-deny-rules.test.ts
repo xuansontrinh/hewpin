@@ -31,7 +31,7 @@ const printing = (out: string, exit = 0) =>
   `process.stdout.write(${JSON.stringify(out)});\nprocess.exitCode = ${exit};\n`;
 
 function runLaunch(flags: string[], status: { out: string; exit?: number }, rootName = 'repo', claude = '') {
-  const dir = mkdtempSync(join(tmpdir(), 'lw-launch-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hp-launch-'));
   const root = join(dir, rootName);
   const argsFile = join(dir, 'claude-args.json');
   const savedFile = join(dir, 'saved.txt');

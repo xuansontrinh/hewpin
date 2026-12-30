@@ -10,7 +10,7 @@ import { expectLockedTestBlocked, filesIn, piFields, piTarget, piTools } from '.
 it('a global extension works when ~/.pi is a link to another folder', async () => {
   const { run, repo, home, extension } = piTarget('global', buildTask());
   run(['init']);
-  const elsewhere = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-dotfiles-'))), 'deeper/pi');
+  const elsewhere = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-pi-dotfiles-'))), 'deeper/pi');
   mkdirSync(join(elsewhere, '..'));
   renameSync(join(home, '.pi'), elsewhere);
   symlinkSync(elsewhere, join(home, '.pi'), 'junction');
@@ -19,7 +19,7 @@ it('a global extension works when ~/.pi is a link to another folder', async () =
 
 it('a global extension works in a home folder with a space, a quote and a $', async () => {
   const repo = buildTask();
-  const home = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-odd-'))), "o'brien $& home");
+  const home = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-pi-odd-'))), "o'brien $& home");
   mkdirSync(home);
   expect(runCli(repo, ['init', '--global', '--force'], { home }).exitCode).toBe(0);
   await expectLockedTestBlocked(repo, join(home, '.pi/agent/extensions/hewpin/index.js'));

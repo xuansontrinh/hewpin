@@ -1,5 +1,5 @@
 import { validVerdict } from './fake-codex.js';
-import { finding, lw, verdictWith } from './lw-save-helpers.js';
+import { finding, hp, verdictWith } from './hp-save-helpers.js';
 
 export const minorFinding = (location: string, tag: string) => ({
   location,
@@ -16,4 +16,4 @@ export const failingWith = (blocking: ReturnType<typeof finding>[], minor: Minor
   minor,
 });
 
-export const saveVerdict = (repo: string, verdict: object) => lw(repo, ['save', 'findings'], JSON.stringify(verdict));
+export const saveVerdict = (repo: string, verdict: object) => hp(repo, ['save', 'findings'], JSON.stringify(verdict));

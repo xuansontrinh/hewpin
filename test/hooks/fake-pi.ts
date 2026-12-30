@@ -31,7 +31,7 @@ interface Runtime {
 }
 
 /** Copies Hewpin's content folder, so that each session evaluates its own modules and a test can damage the scripts. */
-export function contentCopy(dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-')))): string {
+export function contentCopy(dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-pi-')))): string {
   cpSync(CONTENT, dir, { recursive: true });
   return dir;
 }

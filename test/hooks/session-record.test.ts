@@ -7,7 +7,7 @@ import {
   claude,
   codex,
   hook,
-  lw,
+  hp,
   restore,
   SILENT,
   snapshot,
@@ -32,7 +32,7 @@ describe('the record of working sessions', () => {
 
   it('begins again when a forced restart starts another task', () => {
     const repo = buildTaskAs(claude('one'));
-    lw(repo, ['start', '--force'], claude('two'), 'Another task\n');
+    hp(repo, ['start', '--force'], claude('two'), 'Another task\n');
 
     expect(state(repo).sessions).toEqual(['two']);
   });
@@ -57,7 +57,7 @@ describe('parking in a session that does not work on the task', () => {
     const repo = buildTaskAs(claude('one'));
     const before = snapshot(repo);
 
-    const parked = JSON.parse(lw(repo, ['park', 'Later work', ...flags], claude('two')).stdout);
+    const parked = JSON.parse(hp(repo, ['park', 'Later work', ...flags], claude('two')).stdout);
 
     expect(parked).toMatchObject({ foundWhile: null, blocks: false });
     expect(existsSync(join(repo, '.hewpin', parked.stub))).toBe(true);

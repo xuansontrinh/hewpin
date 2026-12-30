@@ -22,7 +22,7 @@ const pageFiles = (pages: Pages) =>
 
 describe('check:cost and the pages in docs/agents/', () => {
   it('fileSizes gives the bytes of each page by its path in the repository', () => {
-    const version = mkdtempSync(join(tmpdir(), 'lw-cost-version-'));
+    const version = mkdtempSync(join(tmpdir(), 'hp-cost-version-'));
     writeFiles(version, { ...FILES, ...pageFiles({ 'windows.md': 10, 'testing.md': 24 }) });
     expect(fileSizes(version)).toEqual({
       'CLAUDE.md': 2,

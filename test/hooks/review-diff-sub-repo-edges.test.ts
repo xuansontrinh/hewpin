@@ -2,14 +2,14 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { allowFile, commitAll } from './fingerprint-submodule-helpers.js';
-import { git, makeBareRepo, makeRepo, nestedRepo, runLw, startReviewTask } from './helpers.js';
+import { git, makeBareRepo, makeRepo, nestedRepo, runHp, startReviewTask } from './helpers.js';
 import { DIR, SUB_REPO_KINDS, repoWithSubRepo, verdict } from './review-sub-repo-helpers.js';
 
 const fileDiff = (path: string) => `diff --git a/${path} b/${path}`;
 const AT_BASE = SUB_REPO_KINDS[0]!;
 
 const reviewDiff = (repo: string, ...args: string[]) => {
-  const r = runLw(repo, ['review-diff', ...args]);
+  const r = runHp(repo, ['review-diff', ...args]);
   expect(r.code, r.stderr).toBe(0);
   return r.stdout;
 };

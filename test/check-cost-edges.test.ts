@@ -92,7 +92,7 @@ describe('check:cost when the state tool fails', () => {
         'console.error(`broken, hooks ${process.env.HEWPIN_HOOKS}, home ${process.env.HOME}`);\nprocess.exit(3);\n',
       ),
     );
-    const temp = mkdtempSync(join(tmpdir(), 'lw-cost-temp-'));
+    const temp = mkdtempSync(join(tmpdir(), 'hp-cost-temp-'));
     const env = isolatedEnv({ TMPDIR: temp, TEMP: temp, TMP: temp, HEWPIN_HOOKS: 'off' });
     // From a subfolder, as a maintainer may start it.
     const r = spawnSync(process.execPath, [CHECK_COST], { cwd: join(repo, 'content'), encoding: 'utf8', env });

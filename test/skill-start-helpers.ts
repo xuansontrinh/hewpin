@@ -17,7 +17,7 @@ export const INSTALLS = [
 /** Runs `init` from a new repository and returns a reader of the installed files. */
 export function install(forUser: boolean) {
   const repo = createTempGitRepo();
-  const home = mkdtempSync(join(tmpdir(), 'lw-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hp-home-'));
   const r = runCli(repo, ['init', ...(forUser ? ['--global', '--force'] : [])], { home });
   expect(r.exitCode, r.stderr).toBe(0);
   return (rel: string) => readFileSync(join(forUser ? home : repo, rel), 'utf8');

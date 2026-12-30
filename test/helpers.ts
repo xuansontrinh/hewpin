@@ -7,7 +7,7 @@ import { readContent } from '../src/core/content.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function createTempGitRepo(prefix = 'lw-'): string {
+export function createTempGitRepo(prefix = 'hp-'): string {
   const dir = realpathSync.native(mkdtempSync(join(tmpdir(), prefix)));
   execFileSync('git', ['init'], { cwd: dir, stdio: 'pipe' });
   return dir;
@@ -18,7 +18,7 @@ export function runCli(
   args: string[],
   opts: { home?: string; input?: string; env?: Record<string, string> } = {},
 ): { stdout: string; stderr: string; exitCode: number } {
-  const home = opts.home ?? mkdtempSync(join(tmpdir(), 'lw-home-'));
+  const home = opts.home ?? mkdtempSync(join(tmpdir(), 'hp-home-'));
   const r = spawnSync('node', [join(root, 'dist', 'cli.js'), ...args], {
     cwd,
     input: opts.input,

@@ -41,7 +41,7 @@ function node(script: string, args: string[], cwd: string, env: NodeJS.ProcessEn
 }
 
 /** A state tool command run by the shell of the session `env` names; no session id when it names none. */
-export function lw(repo: string, args: string[], env: NodeJS.ProcessEnv = {}, input?: string) {
+export function hp(repo: string, args: string[], env: NodeJS.ProcessEnv = {}, input?: string) {
   const r = node(HEWPIN, args, repo, env, input);
   expect(r.code, r.stderr).toBe(0);
   return r;
@@ -113,12 +113,12 @@ export function buildTaskAs(env: NodeJS.ProcessEnv, repo = makeRepo()): string {
     join(repo, '.hewpin', TASK),
     `# T\n\n## Goal\n\n${GOAL}\n\n## Decisions\n\n- D1 [asked] first choice\n`,
   );
-  lw(repo, ['start', TASK], env);
-  lw(repo, ['stage', 'test'], env);
+  hp(repo, ['start', TASK], env);
+  hp(repo, ['stage', 'test'], env);
   mkdirSync(join(repo, 'test'), { recursive: true });
   writeFileSync(join(repo, LOCKED), 'x');
-  lw(repo, ['lock', LOCKED], env);
-  lw(repo, ['stage', 'build'], env);
+  hp(repo, ['lock', LOCKED], env);
+  hp(repo, ['stage', 'build'], env);
   return repo;
 }
 

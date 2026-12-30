@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contentRoot, listContent } from '../src/core/content.js';
 import { git, isolatedEnv, makeRepo } from './hooks/helpers.js';
-import { lw } from './hooks/lw-save-helpers.js';
+import { hp } from './hooks/hp-save-helpers.js';
 import { lines, readContent, readJson, readRepoFile } from './helpers.js';
 import { filesIn } from './pi-install-helpers.js';
 
@@ -55,12 +55,12 @@ function hewpinRepo(): string {
   writeFileSync(join(repo, '.gitattributes'), '* -text\n');
   git(repo, ['add', '-A']);
   git(repo, ['commit', '-q', '-m', 'content']);
-  lw(repo, ['start', 'tasks/2026-11-08-x.md']);
+  hp(repo, ['start', 'tasks/2026-11-08-x.md']);
   return repo;
 }
 
 function ownHome(): string {
-  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-cost-home-')));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-cost-home-')));
   mkdirSync(join(home, '.config/hewpin'), { recursive: true });
   writeFileSync(join(home, '.config/hewpin/config.json'), '{}\n');
   return home;

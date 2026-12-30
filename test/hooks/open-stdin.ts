@@ -9,7 +9,7 @@ export interface OpenStdinRun {
 }
 
 /** Run `hewpin.mjs` with a stdin that is never written to or closed, as an open socket is; gives up after `boundMs` and kills it. */
-export function runLwWithOpenStdin(cwd: string, args: string[], boundMs = 3000): Promise<OpenStdinRun> {
+export function runHpWithOpenStdin(cwd: string, args: string[], boundMs = 3000): Promise<OpenStdinRun> {
   return new Promise((resolve, reject) => {
     const child = spawn('node', [HEWPIN, ...args], { cwd, env: isolatedEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';

@@ -23,7 +23,7 @@ const built = new Map<string, string>();
 export function copiedTask(key: string, build: () => string): string {
   let from = built.get(key);
   if (!from) built.set(key, (from = build()));
-  const to = realpathSync.native(mkdtempSync(join(dirname(from), 'lw-copy-')));
+  const to = realpathSync.native(mkdtempSync(join(dirname(from), 'hp-copy-')));
   cpSync(from, to, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
 
   // The folder's name is the same in every spelling of its path.

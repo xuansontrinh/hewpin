@@ -39,7 +39,7 @@ describe('agent generation', () => {
 });
 
 describe('readConfig', () => {
-  const tmp = () => mkdtempSync(join(tmpdir(), 'lw-cfg-'));
+  const tmp = () => mkdtempSync(join(tmpdir(), 'hp-cfg-'));
 
   it('returns default when missing', () => {
     const c = readConfig(join(tmp(), 'nope.json'));

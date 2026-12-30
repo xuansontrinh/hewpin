@@ -11,7 +11,7 @@ const job = (name: string, seconds: number, log = '') => ({ name, seconds, log }
 /** The report on a run of these jobs, without the Markdown marks that can split a phrase or a time. */
 async function report(...jobs: ReturnType<typeof job>[]): Promise<string> {
   const script = await import(pathToFileURL(resolve(__dirname, '../scripts/ci-times.mjs')).href);
-  const text: string = await script.report({ url: 'https://github.com/octo/loopwright/actions/runs/1', jobs });
+  const text: string = await script.report({ url: 'https://github.com/octo/hewpin/actions/runs/1', jobs });
   return text.replace(/[*`]/g, '');
 }
 

@@ -8,11 +8,11 @@ import { readRepoFile } from './helpers.js';
 const launch = /^### implementer$[\s\S]*?```bash\n([\s\S]*?)```/m.exec(readRepoFile('docs/headless-launch.md'))![1]!;
 
 function expectNoLaunch(flags: string[], lockedTests: unknown, setup = '') {
-  const dir = mkdtempSync(join(tmpdir(), 'lw-launch-'));
-  const lw = join(dir, 'hewpin.mjs');
-  writeFileSync(lw, `console.log(${JSON.stringify(JSON.stringify({ lockedTests }))});\n`);
+  const dir = mkdtempSync(join(tmpdir(), 'hp-launch-'));
+  const hp = join(dir, 'hewpin.mjs');
+  writeFileSync(hp, `console.log(${JSON.stringify(JSON.stringify({ lockedTests }))});\n`);
   const run = spawnSync('bash', [...flags, '-c', `claude() { :; }\n${setup}\n${launch}`], {
-    env: { ...process.env, ROOT: dir, HEWPIN: lw, OUT: dir, PROMPT: 'Task file: task.md' },
+    env: { ...process.env, ROOT: dir, HEWPIN: hp, OUT: dir, PROMPT: 'Task file: task.md' },
   });
   expect(run.status).not.toBe(0);
   // The launch redirects into run.json, so the file exists once claude is started.

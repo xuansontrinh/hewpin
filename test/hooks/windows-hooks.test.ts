@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { isolatedEnv, makeRepo, runLw } from './helpers.js';
+import { isolatedEnv, makeRepo, runHp } from './helpers.js';
 
 const HOOKS = resolve(__dirname, '../../content/hooks');
 const LIB_URL = pathToFileURL(join(HOOKS, 'lib.mjs')).href;
@@ -36,7 +36,7 @@ describe('reinject-context handles CRLF task files', () => {
     const repo = makeRepo();
     const body = '# Title\n\n## Goal\n\nShip the widget.\n\n## Decisions\n\n- D1: use sqlite\n- D2: no cache\n';
     writeFileSync(join(repo, '.hewpin', TASK), body.replace(/\n/g, '\r\n'));
-    runLw(repo, ['start', TASK]);
+    runHp(repo, ['start', TASK]);
     const input = JSON.stringify({ cwd: repo, hook_event_name: 'SessionStart', source: 'compact' });
     const r = spawnSync('node', [join(HOOKS, 'reinject-context.mjs'), '--tool', 'claude'], {
       cwd: repo,
@@ -53,7 +53,7 @@ describe('reinject-context handles CRLF task files', () => {
 
 describe('writeState retries renameSync on EPERM', () => {
   function drive(failures: number) {
-    const tmp = realpathSync(mkdtempSync(join(tmpdir(), 'lw-ws-')));
+    const tmp = realpathSync(mkdtempSync(join(tmpdir(), 'hp-ws-')));
     dirs.push(tmp);
     const preload = join(tmp, 'preload.mjs');
     writeFileSync(

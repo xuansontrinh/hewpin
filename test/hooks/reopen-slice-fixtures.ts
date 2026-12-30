@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { runLw } from './helpers.js';
+import { runHp } from './helpers.js';
 import { inBuild, sessionCopy, trailSession } from './progress-trail-fixtures.js';
 import { DEFAULT_BODY } from './task-file-fixtures.js';
 
@@ -17,14 +17,14 @@ type Session = ReturnType<typeof fourSliceSession>;
 
 function takeToReview(s: Session, n: number) {
   inBuild(s, n);
-  s.lw('stage', 'review');
+  s.hp('stage', 'review');
 }
 
 /** Slice `n` goes through Test, Build and a passing Review, then is marked passed. */
 export function passSlice(s: Session, n: number) {
   takeToReview(s, n);
-  s.lw('verdict', 'pass', '--round', '1');
-  s.lw('mark', `S${n}`, 'passed');
+  s.hp('verdict', 'pass', '--round', '1');
+  s.hp('mark', `S${n}`, 'passed');
 }
 
 /** Slices 1 to `n - 1` passed, slice `n` tested and in Review. */
@@ -51,12 +51,12 @@ export const allSlicesPassed = () =>
 /** Every slice passed and the task moved on to Done. */
 export function doneSession() {
   const s = allSlicesPassed();
-  s.lw('stage', 'done');
+  s.hp('stage', 'done');
   return s;
 }
 
 export const history = (repo: string): Record<string, unknown>[] =>
-  JSON.parse(runLw(repo, ['status', '--history']).stdout).history;
+  JSON.parse(runHp(repo, ['status', '--history']).stdout).history;
 
 export const lastEvent = (repo: string, event: string, detail?: string) =>
   history(repo)
@@ -66,4 +66,4 @@ export const lastEvent = (repo: string, event: string, detail?: string) =>
 export const marksOf = (file: string): string[] =>
   [...readFileSync(file, 'utf8').matchAll(/^- (S\d+) \S+ \[(\w+)\]/gm)].map((m) => `${m[1]} ${m[2]}`);
 
-export const briefSlice = (repo: string, role: string) => JSON.parse(runLw(repo, ['brief', role]).stdout).slice;
+export const briefSlice = (repo: string, role: string) => JSON.parse(runHp(repo, ['brief', role]).stdout).slice;

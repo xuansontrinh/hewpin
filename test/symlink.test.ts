@@ -14,7 +14,7 @@ describe('symlink conflict handling', () => {
   let tmpDir: string;
 
   beforeEach(() => {
-    tmpDir = createTempGitRepo('lw-link-');
+    tmpDir = createTempGitRepo('hp-link-');
   });
 
   afterEach(() => {
@@ -80,7 +80,7 @@ describe('sameLinkTarget', () => {
 describe('merge keeps differing skills', () => {
   let tmpDir: string;
   beforeEach(() => {
-    tmpDir = createTempGitRepo('lw-merge-');
+    tmpDir = createTempGitRepo('hp-merge-');
   });
   afterEach(() => {
     rmSync(tmpDir, { recursive: true, force: true });
@@ -122,7 +122,7 @@ describe('merge keeps differing skills', () => {
 describe('applyLink when symlinks are unavailable', () => {
   let tmpDir: string;
   beforeEach(() => {
-    tmpDir = createTempGitRepo('lw-unavail-');
+    tmpDir = createTempGitRepo('hp-unavail-');
   });
   afterEach(() => {
     try {
@@ -148,8 +148,8 @@ describe('applyLink when symlinks are unavailable', () => {
 
 describe('uninstall with backslash link target', () => {
   it('removes a link whose target uses backslashes on win32', async () => {
-    const repo = createTempGitRepo('lw-un-');
-    const home = mkdtempSync(join(tmpdir(), 'lw-unh-'));
+    const repo = createTempGitRepo('hp-un-');
+    const home = mkdtempSync(join(tmpdir(), 'hp-unh-'));
     const r = runCli(repo, ['init'], { home });
     expect(r.exitCode, r.stderr).toBe(0);
     const p = join(repo, '.claude', 'skills');

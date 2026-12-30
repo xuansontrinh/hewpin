@@ -116,12 +116,12 @@ export function summarize(messages) {
   return s;
 }
 
-// `node <hewpin.mjs path or $VAR> stage <name>`. Anchoring on `node` skips text that only quotes a stage call
+// Saved transcripts can predate the rename. Anchoring on `node` skips text that only quotes a stage call
 // (a heredoc body, a sed script), and `$VAR` covers calls made through a shell variable like `node $L stage test`.
 const STAGE_CALL =
-  /\bnode\s+(?:"[^"]*hewpin\.mjs"|'[^']*hewpin\.mjs'|\S*hewpin\.mjs|\$\{?\w+\}?)\s+stage\s+["']?([\w-]+)/;
+  /\bnode\s+(?:"(?:[^"]*[/\\])?(?:hewpin|lw)\.mjs"|'(?:[^']*[/\\])?(?:hewpin|lw)\.mjs'|(?:\S*[/\\])?(?:hewpin|lw)\.mjs|\$\{?\w+\}?)\s+stage\s+["']?([\w-]+)/;
 
-// The stage a message starts, from a `hewpin.mjs stage <name>` Bash call; the last one wins.
+// The last Bash call that starts a stage wins.
 function stageStarted(msg) {
   let stage = null;
   for (const t of msg.tools) {

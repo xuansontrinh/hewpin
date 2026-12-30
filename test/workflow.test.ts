@@ -25,7 +25,7 @@ interface Setup {
 }
 
 function setup(): Setup {
-  const root = mkdtempSync(join(tmpdir(), 'lw-wf-'));
+  const root = mkdtempSync(join(tmpdir(), 'hp-wf-'));
   dirs.push(root);
   const origin = join(root, 'origin.git');
   const work = join(root, 'work');

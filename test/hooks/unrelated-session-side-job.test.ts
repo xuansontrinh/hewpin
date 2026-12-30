@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { blockReason } from './helpers.js';
-import { buildTaskAs, claude, lw, SILENT, snapshot, state, stop } from './session-fixtures.js';
+import { buildTaskAs, claude, hp, SILENT, snapshot, state, stop } from './session-fixtures.js';
 
 const NOT_ITS_TASK = /does not work on (the|this|that) task/i;
 const OPEN = 'deviations in build';
 
 const sideJob = (repo: string, args: string[]) => {
-  const r = lw(repo, args, claude('two'));
+  const r = hp(repo, args, claude('two'));
   return r.stdout + r.stderr;
 };
 
@@ -28,14 +28,14 @@ describe('a side job of a session that does not work on the task', () => {
       expect(resumed).toMatch(NOT_ITS_TASK);
       expect(stop(repo, 'two')).toEqual(SILENT);
 
-      lw(repo, ['await-user', '--aside', reason], claude('one'));
+      hp(repo, ['await-user', '--aside', reason], claude('one'));
       expect(stop(repo, 'one')).toEqual(SILENT);
     },
   );
 
   it('leaves the open question the task waits on', () => {
     const repo = buildTaskAs(claude('one'));
-    lw(repo, ['await-user', OPEN], claude('one'));
+    hp(repo, ['await-user', OPEN], claude('one'));
     const before = snapshot(repo);
 
     for (const args of [['await-user', '--aside', 'tidying the instruction files'], ['resume'], ['resume']]) {

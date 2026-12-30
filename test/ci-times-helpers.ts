@@ -67,7 +67,7 @@ export const ciRun = (id: number, seconds: number, changes: Partial<Run> = {}): 
  * of an Actions step that reaches it and nothing real. Not usable on Windows, where the stand-in cannot be `gh`.
  */
 export function fakeGitHub(start: { runs: Run[]; issues?: Issue[] }) {
-  const root = mkdtempSync(join(tmpdir(), 'lw-gh-'));
+  const root = mkdtempSync(join(tmpdir(), 'hp-gh-'));
   const bin = join(root, 'bin');
   mkdirSync(bin);
   const script = resolve(__dirname, 'fixtures/ci-times/gh.cjs');
@@ -91,7 +91,7 @@ export function fakeGitHub(start: { runs: Run[]; issues?: Issue[] }) {
     FAKE_GH_STATE: state,
     GH_TOKEN: 'stand-in',
     GITHUB_ACTIONS: 'true',
-    GITHUB_REPOSITORY: 'octo/loopwright',
+    GITHUB_REPOSITORY: 'octo/hewpin',
     GITHUB_SERVER_URL: 'https://github.com',
     GITHUB_STEP_SUMMARY: summary,
   });

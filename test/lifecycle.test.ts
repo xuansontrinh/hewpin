@@ -19,7 +19,7 @@ const sha = (t: string) => createHash('sha256').update(t).digest('hex');
 const SKILL = '.agents/skills/hewpin-flow/SKILL.md';
 
 function spacedRepo(): string {
-  const dir = join(createTempGitRepo('lw-lc-'), 'my repo');
+  const dir = join(createTempGitRepo('hp-lc-'), 'my repo');
   mkdirSync(dir);
   execFileSync('git', ['init'], { cwd: dir, stdio: 'pipe' });
   return dir;
@@ -31,7 +31,7 @@ describe('update/uninstall', () => {
   const run = (args: string[], input?: string) => runCli(repo, args, { home, input });
   beforeEach(() => {
     repo = spacedRepo();
-    home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    home = mkdtempSync(join(tmpdir(), 'hp-h-'));
     expect(run(['init']).exitCode).toBe(0);
   });
 
@@ -124,7 +124,7 @@ describe('update/uninstall', () => {
   });
 
   it('global uninstall cleans HOME', () => {
-    const h = mkdtempSync(join(tmpdir(), 'lw-gh-'));
+    const h = mkdtempSync(join(tmpdir(), 'hp-gh-'));
     expect(runCli(repo, ['init', '--global', '--force'], { home: h }).exitCode).toBe(0);
     expect(existsSync(join(h, '.config/hewpin/manifest.json'))).toBe(true);
     const declined = runCli(repo, ['uninstall', '--global'], { home: h, input: 'n\n' });
@@ -166,8 +166,8 @@ describe('update/uninstall', () => {
 
 describe('global install end to end', () => {
   it('global init → fresh repo → hewpin.mjs start creates .hewpin/', () => {
-    const h = realpathSync(mkdtempSync(join(tmpdir(), 'lw-gh-')));
-    const repo = realpathSync(createTempGitRepo('lw-gfresh-'));
+    const h = realpathSync(mkdtempSync(join(tmpdir(), 'hp-gh-')));
+    const repo = realpathSync(createTempGitRepo('hp-gfresh-'));
     execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@e', 'commit', '-q', '--allow-empty', '-m', 'init'], {
       cwd: repo,
     });
@@ -189,7 +189,7 @@ describe('global install end to end', () => {
 describe('recorded install options', () => {
   it('update reuses --no-hook/--no-symlink from init unless passed explicitly', () => {
     const repo = spacedRepo();
-    const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    const home = mkdtempSync(join(tmpdir(), 'hp-h-'));
     expect(runCli(repo, ['init', '--no-hook', '--no-symlink'], { home }).exitCode).toBe(0);
     const r = runCli(repo, ['update'], { home });
     expect(r.exitCode, r.stderr).toBe(0);
@@ -201,7 +201,7 @@ describe('recorded install options', () => {
 
   it('a hooked install keeps its hooks on update', () => {
     const repo = spacedRepo();
-    const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    const home = mkdtempSync(join(tmpdir(), 'hp-h-'));
     expect(runCli(repo, ['init'], { home }).exitCode).toBe(0);
     expect(runCli(repo, ['update', '--force'], { home }).exitCode).toBe(0);
     expect(readFileSync(join(repo, '.claude/settings.json'), 'utf8')).toContain('hewpin/hooks/');
@@ -220,7 +220,7 @@ describe('hook wiring cleanup', () => {
 
   it('init → init --no-hook → uninstall leaves no wiring', () => {
     const repo = spacedRepo();
-    const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    const home = mkdtempSync(join(tmpdir(), 'hp-h-'));
     expect(runCli(repo, ['init'], { home }).exitCode).toBe(0);
     expect(runCli(repo, ['init', '--no-hook'], { home }).exitCode).toBe(0);
     expect(readJson(join(repo, '.hewpin/manifest.json')).config).toHaveLength(2);
@@ -231,7 +231,7 @@ describe('hook wiring cleanup', () => {
 
   it('uninstall removes wiring from default paths even without manifest config entries', () => {
     const repo = spacedRepo();
-    const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    const home = mkdtempSync(join(tmpdir(), 'hp-h-'));
     expect(runCli(repo, ['init'], { home }).exitCode).toBe(0);
     const mp = join(repo, '.hewpin/manifest.json');
     const m = readJson(mp);
@@ -245,11 +245,11 @@ describe('hook wiring cleanup', () => {
 describe('worktree-relative config entries', () => {
   it('manifest config keys are relative; uninstall from A cleans A, not B', () => {
     const a = realpathSync(spacedRepo());
-    const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    const home = mkdtempSync(join(tmpdir(), 'hp-h-'));
     execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@e', 'commit', '-q', '--allow-empty', '-m', 'init'], {
       cwd: a,
     });
-    const b = join(realpathSync(mkdtempSync(join(tmpdir(), 'lw-wtb-'))), 'b');
+    const b = join(realpathSync(mkdtempSync(join(tmpdir(), 'hp-wtb-'))), 'b');
     execFileSync('git', ['worktree', 'add', '-q', '-b', 'feat', b], { cwd: a, stdio: 'pipe' });
     expect(runCli(a, ['init'], { home }).exitCode).toBe(0);
     expect(runCli(b, ['init'], { home }).exitCode).toBe(0);

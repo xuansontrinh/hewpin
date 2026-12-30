@@ -28,11 +28,15 @@ describe('usage report stage calls', () => {
     expect(stages(['node ${HEWPIN} stage build'])).toEqual(['build']);
   });
 
-  it('splits at a quoted or bare script path', () => {
-    expect(stages(['node "/x/hooks/hewpin.mjs" stage review', 'node /x/hewpin.mjs stage done'])).toEqual([
-      'review',
-      'done',
-    ]);
+  it.each(['hewpin.mjs', 'lw.mjs'])('splits at quoted and bare paths to %s in saved transcripts', (script) => {
+    expect(
+      stages([
+        `node "/my hooks/${script}" stage test`,
+        `node '/my hooks/${script}' stage build`,
+        `node /x/${script} stage done`,
+      ]),
+    ).toEqual(['test', 'build', 'done']);
+    expect(stages([`node /x/other-${script} stage review`])).toEqual(['(before first stage)']);
   });
 
   it('does not split at text that only quotes a stage call', () => {

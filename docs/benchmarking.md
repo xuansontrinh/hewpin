@@ -20,8 +20,8 @@ The command lines also show the median run time. A few milliseconds between two 
 
    ```bash
    RUN=baseline
-   cp -r bench/fixture /tmp/lw-bench-$RUN
-   cd /tmp/lw-bench-$RUN
+   cp -r bench/fixture /tmp/hp-bench-$RUN
+   cd /tmp/hp-bench-$RUN
    git init
    git add -A
    git commit -m "fixture"
@@ -30,7 +30,7 @@ The command lines also show the median run time. A few milliseconds between two 
 
    The tests pass before you start.
 
-2. Start Claude Code in `/tmp/lw-bench-baseline` (or `/tmp/lw-bench-after`) and run `/hewpin-flow`. When the run is done, return to the Hewpin checkout for the report.
+2. Start Claude Code in `/tmp/hp-bench-baseline` (or `/tmp/hp-bench-after`) and run `/hewpin-flow`. When the run is done, return to the Hewpin checkout for the report.
 3. Paste this goal, word for word:
 
    ```text
@@ -77,13 +77,13 @@ Claude Code stores each session as a transcript named after its id, in a project
 
 ```bash
 RUN=baseline
-ls -t ~/.claude/projects/*lw-bench-$RUN/*.jsonl | head -1
+ls -t ~/.claude/projects/*hp-bench-$RUN/*.jsonl | head -1
 ```
 
 The file name without `.jsonl` is the session id. If you cleared the context during the run, the run has more than one transcript; pass the run's project folder, and the report covers each:
 
 ```bash
-ls -d ~/.claude/projects/*lw-bench-$RUN
+ls -d ~/.claude/projects/*hp-bench-$RUN
 ```
 
 ## Report each run
@@ -92,8 +92,8 @@ Run these from the Hewpin checkout. Read the transcript with the usage report. A
 
 ```bash
 RUN=baseline
-node scripts/usage-report.mjs ~/.claude/projects/*lw-bench-$RUN
-node scripts/usage-report.mjs ~/.claude/projects/*lw-bench-$RUN --json > $RUN.json
+node scripts/usage-report.mjs ~/.claude/projects/*hp-bench-$RUN
+node scripts/usage-report.mjs ~/.claude/projects/*hp-bench-$RUN --json > $RUN.json
 ```
 
 Set `RUN=after` for the second run.

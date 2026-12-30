@@ -13,7 +13,7 @@ type Answer = Record<string, unknown>;
 
 /** A folder pi loads like a copy of Hewpin, holding only an extension that supports agent files' extensions. */
 function helperExtensionFolder(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'lw-pi-helpers-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hp-pi-helpers-'));
   mkdirSync(join(dir, 'pi'));
   writeFileSync(
     join(dir, 'pi/index.js'),

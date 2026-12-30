@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { contextTask, expectParts } from './context-fixtures.js';
 import { COMPACTIONS, contentCopy, expectNoTrouble, occurrences, startingContext, startPi } from './fake-pi.js';
 import { makeRepo } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
+import { hp } from './hp-save-helpers.js';
 
 const ROLES = ['tester', 'implementer', 'reviewer'];
 
@@ -48,7 +48,7 @@ it('a second compaction brings the starting context back again', async () => {
 
 it('a compaction at the end of a run does not start the model while the task waits for the user', async () => {
   const { repo } = contextTask('build');
-  lw(repo, ['await-user', 'pick a color']);
+  hp(repo, ['await-user', 'pick a color']);
   const copy = contentCopy();
   const pi = await startPi(repo, { copies: [copy] });
   await pi.compact('at the end of a run');

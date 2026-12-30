@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { copiedTask } from './copied-task.js';
-import { blockReason, git, loadFixture, makeRepo, runHook as run, runLw } from './helpers.js';
+import { blockReason, git, loadFixture, makeRepo, runHook as run, runHp } from './helpers.js';
 
 const FIX = resolve(__dirname, '../fixtures/hooks');
 const TASK = 'tasks/2026-11-08-x.md';
@@ -22,14 +22,14 @@ const setup = (stage: string, locked = true): string =>
       join(repo, '.hewpin/tasks/2026-11-08-x.md'),
       '# Title\n\n## Goal\n\nShip the widget.\n\n## Decisions\n\n- D1: use sqlite\n- D2: no cache\n\nOther line.\n',
     );
-    runLw(repo, ['start', TASK]);
-    runLw(repo, ['stage', 'test']);
+    runHp(repo, ['start', TASK]);
+    runHp(repo, ['stage', 'test']);
     if (locked) {
       mkdirSync(join(repo, 'test'));
       writeFileSync(join(repo, 'test/t.test.ts'), 'x');
-      expect(runLw(repo, ['lock', 'test/t.test.ts']).code).toBe(0);
+      expect(runHp(repo, ['lock', 'test/t.test.ts']).code).toBe(0);
     }
-    if (stage !== 'test') runLw(repo, ['stage', stage]);
+    if (stage !== 'test') runHp(repo, ['stage', stage]);
     return repo;
   });
 
@@ -81,16 +81,16 @@ describe.each(TOOLS)('stop-gate (%s)', (tool) => {
     expect(blockReason(r)).toContain(
       'hewpin: no passing review for the current code. Run /hewpin-review (or finish the fix loop) before stopping.',
     );
-    const s = JSON.parse(runLw(repo, ['status', '--history']).stdout);
+    const s = JSON.parse(runHp(repo, ['status', '--history']).stdout);
     expect(s.stopBlocks).toBe(1);
     expect(s.history.at(-1)).toMatchObject({ event: 'stop-blocked', detail: '1' });
-    runLw(repo, ['verdict', 'pass', '--round', '1']);
+    runHp(repo, ['verdict', 'pass', '--round', '1']);
     expect(blockReason(run('stop-gate.mjs', tool, input, repo))).toBeNull();
   });
 
   it('stop-gate blocks when code changed after pass', () => {
     const repo = setup('review');
-    runLw(repo, ['verdict', 'pass', '--round', '1']);
+    runHp(repo, ['verdict', 'pass', '--round', '1']);
     writeFileSync(join(repo, 'a.txt'), 'changed\n');
     expect(blockReason(run('stop-gate.mjs', tool, payload(tool, 'stop', repo), repo))).not.toBeNull();
   });
@@ -107,21 +107,21 @@ describe.each(TOOLS)('stop-gate (%s)', (tool) => {
   it('stop-gate fails open on corrupt state', () => {
     const repo = setup('build');
     const dir = join(repo, '.hewpin/state');
-    const f = JSON.parse(runLw(repo, ['status']).stdout) && readdirSync(dir)[0];
+    const f = JSON.parse(runHp(repo, ['status']).stdout) && readdirSync(dir)[0];
     writeFileSync(join(dir, f), '{not json');
     expect(blockReason(run('stop-gate.mjs', tool, payload(tool, 'stop', repo), repo))).toBeNull();
   });
 
   it('stop-gate allows silently while awaiting the user, and blocks again after resume', () => {
     const repo = setup('review');
-    runLw(repo, ['await-user', 'undecided U1']);
+    runHp(repo, ['await-user', 'undecided U1']);
     const input = payload(tool, 'stop', repo);
     const r = run('stop-gate.mjs', tool, input, repo);
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');
     expect(r.stderr).toBe('');
-    expect(JSON.parse(runLw(repo, ['status']).stdout).stopBlocks).toBe(0);
-    runLw(repo, ['resume']);
+    expect(JSON.parse(runHp(repo, ['status']).stdout).stopBlocks).toBe(0);
+    runHp(repo, ['resume']);
     expect(blockReason(run('stop-gate.mjs', tool, input, repo))).not.toBeNull();
   });
 
@@ -149,7 +149,7 @@ describe.each(TOOLS)('stop-gate (%s)', (tool) => {
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');
     expect(r.stderr).toBe('');
-    expect(JSON.parse(runLw(repo, ['status']).stdout).stopBlocks).toBe(0);
+    expect(JSON.parse(runHp(repo, ['status']).stdout).stopBlocks).toBe(0);
     expect(
       blockReason(
         run(
@@ -206,7 +206,7 @@ describe.each(TOOLS)('reinject-context (%s)', (tool) => {
 
   it('reinject tells the agent it is waiting on the user', () => {
     const repo = setup('build');
-    runLw(repo, ['await-user', 'deviation D3']);
+    runHp(repo, ['await-user', 'deviation D3']);
     const r = run('reinject-context.mjs', tool, payload(tool, 'compact', repo), repo);
     expect(r.code).toBe(0);
     const text = tool === 'codex' ? JSON.parse(r.stdout).hookSpecificOutput.additionalContext : r.stdout;
@@ -238,7 +238,7 @@ describe('no-op and timing', () => {
   });
 
   it.each(cases)('hooks no-op outside git and without .hewpin (%s)', (script, kind) => {
-    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'lw-nogit-')));
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'hp-nogit-')));
     const r = run(script, 'claude', payload('claude', kind, dir), dir);
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');
@@ -267,7 +267,7 @@ describe('symlink handling', () => {
 
   it('guard denies when payload cwd is a symlink to the repo (logical absolute path)', () => {
     const repo = setup('build');
-    const link = join(realpathSync(mkdtempSync(join(tmpdir(), 'lw-ln-'))), 'logical');
+    const link = join(realpathSync(mkdtempSync(join(tmpdir(), 'hp-ln-'))), 'logical');
     symlinkSync(repo, link);
     for (const tool of TOOLS) {
       const input = JSON.stringify(JSON.parse(payload(tool, 'pretooluse', link)));
@@ -292,7 +292,7 @@ describe.each(TOOLS)('HEWPIN_HOOKS=off (%s)', (tool) => {
   const OFF = { HEWPIN_HOOKS: 'off' };
   it('every hook exits 0 silently, even where it would block', () => {
     const repo = setup('build');
-    const before = runLw(repo, ['status', '--history']).stdout;
+    const before = runHp(repo, ['status', '--history']).stdout;
     for (const [script, kind] of [
       ['stop-gate.mjs', 'stop'],
       ['guard-locked-tests.mjs', 'pretooluse'],
@@ -303,14 +303,14 @@ describe.each(TOOLS)('HEWPIN_HOOKS=off (%s)', (tool) => {
       expect(r.stdout, script).toBe('');
       expect(r.stderr, script).toBe('');
     }
-    expect(runLw(repo, ['status', '--history']).stdout).toBe(before);
+    expect(runHp(repo, ['status', '--history']).stdout).toBe(before);
     // Sanity: without the env var the stop gate blocks.
     expect(blockReason(run('stop-gate.mjs', tool, payload(tool, 'stop', repo), repo))).not.toBeNull();
   });
 
   it('hewpin.mjs itself still works with HEWPIN_HOOKS=off (the reviewer runs check-locks)', () => {
     const repo = setup('build');
-    const r = runLw(repo, ['check-locks'], undefined, OFF);
+    const r = runHp(repo, ['check-locks'], undefined, OFF);
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout).ok).toBe(true);
   });

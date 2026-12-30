@@ -132,7 +132,7 @@ describe('flow and plan pick up proposed stubs', () => {
 
 describe('park install', () => {
   it('init installs the park skill into a temp repo', () => {
-    const repo = createTempGitRepo('lw-park-');
+    const repo = createTempGitRepo('hp-park-');
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const base of ['.agents/skills', '.claude/skills']) {

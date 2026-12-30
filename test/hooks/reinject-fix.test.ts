@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { makeRepo, runLw } from './helpers.js';
+import { makeRepo, runHp } from './helpers.js';
 import { restore } from './restore-helpers.js';
 import { readSkill } from '../helpers.js';
 
@@ -21,9 +21,9 @@ function task(opts: { kind?: string; rootCause?: string[]; decisions?: number })
 function setup(content: string, stage = 'build'): string {
   const repo = makeRepo();
   writeFileSync(join(repo, '.hewpin', TASK), content);
-  runLw(repo, ['start', TASK]);
-  runLw(repo, ['stage', 'test']);
-  if (stage !== 'test') runLw(repo, ['stage', stage]);
+  runHp(repo, ['start', TASK]);
+  runHp(repo, ['stage', 'test']);
+  if (stage !== 'test') runHp(repo, ['stage', stage]);
   return repo;
 }
 
@@ -54,7 +54,7 @@ describe('reinject-context for fix tasks', () => {
 
   it('keeps the fix kind and root cause when waiting on the user', () => {
     const repo = setup(task({ kind: 'fix', rootCause: [ROOT_CAUSE] }));
-    runLw(repo, ['await-user', 'sibling gate']);
+    runHp(repo, ['await-user', 'sibling gate']);
     const text = restore(repo);
     expect(text).toContain('kind: fix');
     expect(text).toContain(ROOT_CAUSE);
@@ -63,7 +63,7 @@ describe('reinject-context for fix tasks', () => {
 
   it('tells the main thread to resume on the completion notice while a background Codex review runs', () => {
     const repo = setup(task({}), 'review');
-    runLw(repo, ['await-user', CODEX_REVIEW_WAIT]);
+    runHp(repo, ['await-user', CODEX_REVIEW_WAIT]);
     const text = restore(repo);
     expect(text).toContain('no user answer is pending');
     expect(text).toContain('completion notice');

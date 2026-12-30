@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { body, itemsWith, sentencesWith } from '../triage-text.js';
 import { context, contextTask, nextStep } from './context-fixtures.js';
-import { lw } from './lw-save-helpers.js';
+import { hp } from './hp-save-helpers.js';
 import { expectOpenQuestion, interrupt, waitingTask } from './set-aside-fixtures.js';
 
 const TRIAGE_WAIT = 'triaging issues';
@@ -14,12 +14,12 @@ describe.each(['plan', 'test', 'build', 'review'] as const)('a task in %s that t
     const { repo } = contextTask(stage);
     const next = nextStep(repo);
 
-    lw(repo, ['await-user', '--aside', TRIAGE_WAIT]);
+    hp(repo, ['await-user', '--aside', TRIAGE_WAIT]);
     expect(nextStep(repo)).toBe(next);
     expect(context(repo, 'main').split('\n')).toContain(STILL);
     expect(context(repo, 'main')).not.toContain(`Waiting on the user: ${TRIAGE_WAIT}`);
 
-    lw(repo, ['resume']);
+    hp(repo, ['resume']);
     expect(nextStep(repo)).toBe(next);
     expect(context(repo, 'main')).not.toContain(STILL);
   });
@@ -32,7 +32,7 @@ describe.each(['test', 'build', 'review', 'done'] as const)('a question open in 
     expectOpenQuestion(repo);
     expect(context(repo, 'main').split('\n')).toContain(STILL);
 
-    lw(repo, ['resume']);
+    hp(repo, ['resume']);
     expectOpenQuestion(repo);
     expect(context(repo, 'main')).not.toContain(STILL);
   });

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { WRITER_BODY, refused, sectionOf, taskText, write, writerTask } from './lw-write-helpers.js';
+import { WRITER_BODY, refused, sectionOf, taskText, write, writerTask } from './hp-write-helpers.js';
 
 export const label = (name: string, point: string) => `[from ${name}, ${point}]`;
 

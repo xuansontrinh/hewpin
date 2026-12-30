@@ -1,4 +1,4 @@
-import { lw } from './lw-save-helpers.js';
+import { hp } from './hp-save-helpers.js';
 
 export const LABEL = '🔒 [locked-test]';
 
@@ -6,5 +6,5 @@ export const LABEL = '🔒 [locked-test]';
 export function addPickedItem(s: { repo: string; scope?: 'whole' }, text: string): string {
   const slice = s.scope ? ['--slice', s.scope] : [];
   const args = ['add', 'work-item', '--tag', 'locked-test', '--from', 'Reviewer', ...slice];
-  return JSON.parse(lw(s.repo, args, `${text}\n`)).id;
+  return JSON.parse(hp(s.repo, args, `${text}\n`)).id;
 }

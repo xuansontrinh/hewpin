@@ -1,11 +1,11 @@
 import { expect } from 'vitest';
-import { lw } from './lw-save-helpers.js';
+import { hp } from './hp-save-helpers.js';
 import { MARKS, TAG_ICONS } from './task-file-fixtures.js';
 
 /** Takes a task in Plan through Build and back to Plan. */
 export function returnToPlan(repo: string): void {
-  lw(repo, ['stage', 'build']);
-  lw(repo, ['reopen', 'plan', 'the plan changed']);
+  hp(repo, ['stage', 'build']);
+  hp(repo, ['reopen', 'plan', 'the plan changed']);
 }
 
 /** `line` shows entry `id` as replaced by `by`; `keeps` are the parts, such as its label, that stay readable. */

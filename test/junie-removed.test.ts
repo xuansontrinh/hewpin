@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { writeFiles } from './check-cost-helpers.js';
 import { createTempGitRepo, readJson, runCli } from './helpers.js';
 
-const newHome = () => mkdtempSync(join(tmpdir(), 'lw-home-'));
+const newHome = () => mkdtempSync(join(tmpdir(), 'hp-home-'));
 const filesIn = (dir: string) =>
   readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((path) => !/^\.git(?:$|[\\/])/.test(path))

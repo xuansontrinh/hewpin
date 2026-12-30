@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blockReason, isolatedEnv, makeRepo, runLw } from './helpers.js';
+import { blockReason, isolatedEnv, makeRepo, runHp } from './helpers.js';
 
 const HOOK = resolve(__dirname, '../../content/hooks/plain-questions.mjs');
 const TASK = 'tasks/t.md';
@@ -33,7 +33,7 @@ Ship it.
 function sendBack(): string {
   const repo = makeRepo();
   writeFileSync(join(repo, '.hewpin', TASK), TASK_FILE);
-  expect(runLw(repo, ['start', TASK]).code).toBe(0);
+  expect(runHp(repo, ['start', TASK]).code).toBe(0);
   const input = JSON.stringify({
     session_id: 'sess-1',
     cwd: repo,

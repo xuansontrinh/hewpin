@@ -43,7 +43,7 @@ describe('pi launches on the headless launch page', () => {
 
 /** A pi launch of the scout up to its model, with the page's `pi_model` and a state tool that answers `answer`. */
 function modelOfLaunch(answer: object) {
-  const tool = join(mkdtempSync(join(tmpdir(), 'lw-pi-model-')), 'hewpin.mjs');
+  const tool = join(mkdtempSync(join(tmpdir(), 'hp-pi-model-')), 'hewpin.mjs');
   writeFileSync(tool, `console.log(${JSON.stringify(JSON.stringify(answer))});\n`);
   const piModel = blocks.find((block) => block.startsWith('pi_model()'));
   const script = `${piModel}\nMODEL=$(pi_model scout) || exit 1\nprintf %s "$MODEL"`;

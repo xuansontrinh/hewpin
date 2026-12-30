@@ -34,13 +34,13 @@ const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'triage', 'tes
 const ROLES = ['scout', 'tester', 'implementer', 'reviewer'];
 
 function spacedRepo(): string {
-  const outer = createTempGitRepo('lw-sp-');
+  const outer = createTempGitRepo('hp-sp-');
   const dir = join(outer, 'my repo');
   mkdirSync(dir);
   execFileSync('git', ['init'], { cwd: dir, stdio: 'pipe' });
   return dir;
 }
-const tmpHome = () => mkdtempSync(join(tmpdir(), 'lw-h-'));
+const tmpHome = () => mkdtempSync(join(tmpdir(), 'hp-h-'));
 
 describe('init', () => {
   let repo: string;
@@ -136,7 +136,7 @@ describe('init', () => {
   });
 
   it('fails outside a git repo with a clear message', () => {
-    const plain = mkdtempSync(join(tmpdir(), 'lw-plain-'));
+    const plain = mkdtempSync(join(tmpdir(), 'hp-plain-'));
     const r = runCli(plain, ['init'], { home });
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain('not a git repository');
@@ -214,7 +214,7 @@ describe('installAll when symlinks are unavailable', () => {
     const { relative } = await import('node:path');
     const opts = { mode: 'repo' as const, cwd: '', home: '', dryRun: false, force: true, hook: true, symlink: true };
 
-    const repo1 = createTempGitRepo('lw-ac4a-');
+    const repo1 = createTempGitRepo('hp-ac4a-');
     const targets = resolveTargets({ ...opts, cwd: repo1, home: tmpHome() });
     const writer = new InstallWriter({
       manifest: null,
@@ -236,7 +236,7 @@ describe('installAll when symlinks are unavailable', () => {
     expect(writer.result().files.length).toBeGreaterThan(0);
     expect(existsSync(join(repo1, '.claude/skills'))).toBe(false);
 
-    const repo2 = createTempGitRepo('lw-ac4b-');
+    const repo2 = createTempGitRepo('hp-ac4b-');
     symState.fail = true;
     let code: number;
     try {

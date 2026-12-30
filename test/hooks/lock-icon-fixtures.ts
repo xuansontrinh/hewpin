@@ -20,8 +20,8 @@ export const widgetLockedSession = () =>
   sessionCopy('widget locked', () => {
     const s = trailSession();
     writeTestFiles(s.repo, WIDGET);
-    s.lw('stage', 'test');
-    s.lw('lock', WIDGET);
+    s.hp('stage', 'test');
+    s.hp('lock', WIDGET);
     return s;
   });
 

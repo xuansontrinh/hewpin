@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blockReason, isolatedEnv, makeBareRepo, makeRepo, runLw } from './helpers.js';
+import { blockReason, isolatedEnv, makeBareRepo, makeRepo, runHp } from './helpers.js';
 
 const HOOK = resolve(__dirname, '../../content/hooks/plain-questions.mjs');
 const TASK = 'tasks/t.md';
@@ -68,7 +68,7 @@ const withQuestion = (question: string): Question => ({ ...plain, question });
 function activeRepo(): string {
   const repo = makeRepo();
   writeFileSync(join(repo, '.hewpin', TASK), TASK_FILE);
-  expect(runLw(repo, ['start', TASK]).code).toBe(0);
+  expect(runHp(repo, ['start', TASK]).code).toBe(0);
   return repo;
 }
 
@@ -132,13 +132,13 @@ describe('question check: bare Hewpin labels', () => {
 
   it.each(['plan', 'test', 'build', 'review'])('a bad question is denied while the task is in %s', (stage) => {
     const repo = activeRepo();
-    if (stage !== 'plan') expect(runLw(repo, ['stage', stage]).code).toBe(0);
+    if (stage !== 'plan') expect(runHp(repo, ['stage', stage]).code).toBe(0);
     expectDenied(ask(repo, withQuestion('Is AC3 still what you want?')), 'AC3');
   });
 
   it('a bad question is denied while the agent waits for the user', () => {
     const repo = activeRepo();
-    expect(runLw(repo, ['await-user', 'scope question']).code).toBe(0);
+    expect(runHp(repo, ['await-user', 'scope question']).code).toBe(0);
     expectDenied(ask(repo, withQuestion('Is AC3 still what you want?')), 'AC3');
   });
 
@@ -190,7 +190,7 @@ describe('question check: allowing silently', () => {
 
   it('allows once the task is done', () => {
     const repo = activeRepo();
-    expect(runLw(repo, ['done']).code).toBe(0);
+    expect(runHp(repo, ['done']).code).toBe(0);
     expect(ask(repo, bad)).toEqual(SILENT);
   });
 

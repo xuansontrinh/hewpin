@@ -8,23 +8,23 @@ import { readJson, repoPath, runCli } from './helpers.js';
 import { legacyInstall, migrate, newTask, oldTask, snapshot, task, text } from './hewpin-migrate-fixtures.js';
 import { checkouts, inject, recoveryCopies, settings } from './hewpin-migrate-runs.js';
 import { write } from './hooks/pause-change-fixtures.js';
-import { lw, savingTask } from './hooks/lw-save-helpers.js';
+import { hp, savingTask } from './hooks/hp-save-helpers.js';
 import { lockedTask } from './hooks/pause-fixtures.js';
 
 it('keeps a legacy hand fix waiting for Review and names the new skill in the next session', () => {
   const { repo } = savingTask();
-  lw(repo, ['await-user', 'the hand fix, then /hewpin-review again']);
+  hp(repo, ['await-user', 'the hand fix, then /hewpin-review again']);
   const { home } = legacyInstall('repo', repo);
   migrate(repo, home);
-  lw(repo, ['save', 'answer'], 'Working on it.');
-  const context = lw(repo, ['context', 'main']);
+  hp(repo, ['save', 'answer'], 'Working on it.');
+  const context = hp(repo, ['context', 'main']);
   expect(context).toContain('the hand fix, then /hewpin-review again');
   expect(context).toContain('follow Setup of the Review skill');
 });
 
 it.each(['global tools', 'repository data'])('resumes the locked task after migrating %s first', (first) => {
   const { repo, home } = legacyInstall('global', lockedTask());
-  const { task, lockedTests } = JSON.parse(lw(repo, ['status']));
+  const { task, lockedTests } = JSON.parse(hp(repo, ['status']));
   renameSync(join(repo, '.hewpin'), join(repo, '.loopwright'));
   const tool = join(home, '.config/hewpin/hooks/hewpin.mjs');
   const run = (cwd: string, ...args: string[]) =>

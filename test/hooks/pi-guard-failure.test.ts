@@ -20,7 +20,7 @@ function damaged(script: string, code?: string): string {
 /** Makes every start of node fail in this process, by path and by name. */
 function withoutNode(): void {
   const { execPath } = process;
-  const empty = mkdtempSync(join(tmpdir(), 'lw-no-node-'));
+  const empty = mkdtempSync(join(tmpdir(), 'hp-no-node-'));
   process.execPath = join(empty, 'node');
   onTestFinished(() => void (process.execPath = execPath));
   vi.stubEnv('PATH', empty);

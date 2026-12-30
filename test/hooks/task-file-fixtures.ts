@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
-import { makeRepo, runLw } from './helpers.js';
+import { makeRepo, runHp } from './helpers.js';
 
 export const SETTING_ICONS: Record<string, string> = {
   kind: '🏷️',
@@ -135,7 +135,7 @@ export function startedTask(content: string, task = TASK): { repo: string; file:
   const repo = makeRepo();
   const file = join(repo, '.hewpin', task);
   writeFileSync(file, content);
-  expect(runLw(repo, ['start', task]).code).toBe(0);
+  expect(runHp(repo, ['start', task]).code).toBe(0);
   return { repo, file };
 }
 

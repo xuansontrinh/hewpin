@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blockReason, git, makeRepo, runGuard, runLw } from './helpers.js';
+import { blockReason, git, makeRepo, runGuard, runHp } from './helpers.js';
 
 /** A repo whose task is in build with pkg/t.test.ts and ' y.txt' locked, where pkg is its own git repo. */
 function setup(): string {
@@ -11,10 +11,10 @@ function setup(): string {
   git(pkg, ['init', '-q', '-b', 'main']);
   writeFileSync(join(pkg, 't.test.ts'), 'x');
   writeFileSync(join(repo, ' y.txt'), 'x');
-  expect(runLw(repo, ['start', 'tasks/x.md']).code).toBe(0);
-  expect(runLw(repo, ['stage', 'test']).code).toBe(0);
-  expect(runLw(repo, ['lock', 'pkg/t.test.ts', ' y.txt']).code).toBe(0);
-  expect(runLw(repo, ['stage', 'build']).code).toBe(0);
+  expect(runHp(repo, ['start', 'tasks/x.md']).code).toBe(0);
+  expect(runHp(repo, ['stage', 'test']).code).toBe(0);
+  expect(runHp(repo, ['lock', 'pkg/t.test.ts', ' y.txt']).code).toBe(0);
+  expect(runHp(repo, ['stage', 'build']).code).toBe(0);
   return repo;
 }
 

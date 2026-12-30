@@ -55,7 +55,7 @@ function jsonValues(text: string): any[] {
 }
 
 function run(args: string[], home?: string) {
-  const h = home ?? mkdtempSync(join(tmpdir(), 'lw-usage-home-'));
+  const h = home ?? mkdtempSync(join(tmpdir(), 'hp-usage-home-'));
   return spawnSync(process.execPath, [script, ...args], {
     encoding: 'utf8',
     env: { ...process.env, HOME: h, USERPROFILE: h },
@@ -233,7 +233,7 @@ describe('reportSession', () => {
   });
 
   it('reports no roles for a session without subagents', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'lw-usage-solo-'));
+    const dir = mkdtempSync(join(tmpdir(), 'hp-usage-solo-'));
     cpSync(mainPath, join(dir, 'solo.jsonl'));
     const r = reportSession(join(dir, 'solo.jsonl'));
     expect(r.session).toBe('solo');
@@ -261,7 +261,7 @@ describe('usage-report CLI', () => {
   });
 
   it('reports every transcript in a folder and nothing else', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'lw-usage-folder-'));
+    const dir = mkdtempSync(join(tmpdir(), 'hp-usage-folder-'));
     mkdirSync(join(dir, 'sub'));
     cpSync(fixtures, dir, { recursive: true });
     cpSync(mainPath, join(dir, 'other.jsonl'));
@@ -275,7 +275,7 @@ describe('usage-report CLI', () => {
   });
 
   it('finds a session by id under ~/.claude/projects', () => {
-    const home = mkdtempSync(join(tmpdir(), 'lw-usage-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'hp-usage-home-'));
     const proj = join(home, '.claude', 'projects', '-some-project');
     mkdirSync(proj, { recursive: true });
     cpSync(mainPath, join(proj, 'sess-123.jsonl'));

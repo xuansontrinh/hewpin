@@ -66,7 +66,7 @@ describe('targets', () => {
   it('main worktree from secondary worktree', () => {
     const repo = realpathSync.native(createTempGitRepo());
     git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--allow-empty', '-m', 'init');
-    const wt = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-wt-'))), 'wt');
+    const wt = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-wt-'))), 'wt');
     git(repo, 'worktree', 'add', wt, '-b', 'feat');
     expect(mainWorktreeRoot(wt)).toBe(repo);
     const t = resolveTargets(opts({ cwd: wt }));
@@ -78,7 +78,7 @@ describe('targets', () => {
   });
 
   it('bare repo fallback', () => {
-    const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-bare-')));
+    const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-bare-')));
     git(dir, 'init', '--bare');
     // common dir is not named .git: falls back to show-toplevel, which fails in a bare repo
     expect(() => mainWorktreeRoot(dir)).toThrow();
@@ -87,7 +87,7 @@ describe('targets', () => {
   it('bare repo linked worktree falls back to its own top-level', () => {
     const repo = realpathSync.native(createTempGitRepo());
     git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--allow-empty', '-m', 'init');
-    const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-bw-')));
+    const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-bw-')));
     const bare = join(base, 'b.git');
     git(base, 'clone', '--bare', repo, bare);
     const wt = join(base, 'wt');
@@ -103,7 +103,7 @@ describe('targets', () => {
   });
 
   it('listContent lists sorted relative paths', () => {
-    const d = mkdtempSync(join(tmpdir(), 'lw-c-'));
+    const d = mkdtempSync(join(tmpdir(), 'hp-c-'));
     mkdirSync(join(d, 'skills/b'), { recursive: true });
     writeFileSync(join(d, 'skills/b/SKILL.md'), 'x');
     writeFileSync(join(d, 'skills/a.md'), 'x');
@@ -113,7 +113,7 @@ describe('targets', () => {
   });
 
   it('repo mode outside git throws NotAGitRepoError', () => {
-    const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-nogit-')));
+    const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-nogit-')));
     expect(() => resolveTargets(opts({ cwd: dir }))).toThrow(NotAGitRepoError);
   });
 });

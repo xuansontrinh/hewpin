@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { isolatedEnv, makeRepo, runLw } from './helpers.js';
+import { isolatedEnv, makeRepo, runHp } from './helpers.js';
 
 const HOOK = resolve(__dirname, '../../content/hooks/precompact-instructions.mjs');
 const TASK = 'tasks/t.md';
@@ -20,9 +20,9 @@ export const KEPT_AT_COMPACTION = [
 export function activeTask(stage: string): string {
   const repo = makeRepo();
   writeFileSync(join(repo, '.hewpin', TASK), '# T\n\nstatus: active\nstage: plan\n\n## Goal\n\nShip it.\n');
-  runLw(repo, ['start', TASK]);
-  runLw(repo, ['stage', 'test']);
-  if (stage !== 'test') runLw(repo, ['stage', stage]);
+  runHp(repo, ['start', TASK]);
+  runHp(repo, ['stage', 'test']);
+  if (stage !== 'test') runHp(repo, ['stage', stage]);
   return repo;
 }
 

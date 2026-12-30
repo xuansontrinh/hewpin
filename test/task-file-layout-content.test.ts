@@ -101,7 +101,7 @@ describe('plan skill task file template', () => {
 });
 
 describe('skills and the new layout', () => {
-  const sampleDir = mkdtempSync(join(tmpdir(), 'lw-grep-'));
+  const sampleDir = mkdtempSync(join(tmpdir(), 'hp-grep-'));
   const write = (name: string, text: string) => {
     const p = join(sampleDir, name);
     writeFileSync(p, text);

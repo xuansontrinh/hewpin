@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { QUESTION, ask, context, contextTask, expectParts, questionParts } from './context-fixtures.js';
 import { copiedTask } from './copied-task.js';
-import { runLw } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
+import { runHp } from './helpers.js';
+import { hp } from './hp-save-helpers.js';
 
 export const OPEN_WAIT = 'go back to Plan or patch';
 export const PARK_WAIT = 'parking follow-up work';
@@ -35,15 +35,15 @@ type Question = typeof QUESTION;
 export const waitingTask = (stage: 'test' | 'build' | 'review' | 'done'): string =>
   copiedTask(`waiting task ${stage}`, () => {
     const { repo } = contextTask(stage === 'done' ? 'review' : stage);
-    if (stage === 'done') lw(repo, ['stage', 'done']);
-    lw(repo, ['await-user', OPEN_WAIT]);
+    if (stage === 'done') hp(repo, ['stage', 'done']);
+    hp(repo, ['await-user', OPEN_WAIT]);
     ask(repo, QUESTION);
     return repo;
   });
 
 /** The exit code is not checked: when the state tool refuses the wait, the test shows what became of the open question. */
 export function interrupt(repo: string, reason = PARK_WAIT, question: Question = PARK_QUESTION): void {
-  runLw(repo, ['await-user', '--aside', reason]);
+  runHp(repo, ['await-user', '--aside', reason]);
   ask(repo, question);
 }
 
@@ -55,7 +55,7 @@ export function expectOpenQuestion(repo: string): void {
   );
 }
 
-export const status = (repo: string) => JSON.parse(lw(repo, ['status']));
+export const status = (repo: string) => JSON.parse(hp(repo, ['status']));
 
 /** Rewrites the state as a goal intake in the version before `--aside` saved it, with at most one wait set aside. */
 export function asOlderVersionSaved(repo: string, setAside: { awaitingUser?: string; question?: Question[] }): void {

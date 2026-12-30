@@ -2,8 +2,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { expectNoTrouble, occurrences, startPi } from './fake-pi.js';
-import { makeBareRepo, makeRepo, runLw } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
+import { makeBareRepo, makeRepo, runHp } from './helpers.js';
+import { hp } from './hp-save-helpers.js';
 import { buildTask, status } from './stop-gate-helpers.js';
 
 const GATE =
@@ -11,7 +11,7 @@ const GATE =
 
 function reviewedTask(): string {
   const repo = buildTask('review');
-  lw(repo, ['verdict', 'pass', '--round', '1']);
+  hp(repo, ['verdict', 'pass', '--round', '1']);
   return repo;
 }
 
@@ -36,7 +36,7 @@ describe('the end of a pi run without a passing review', () => {
     const repo = buildTask();
     const pi = await startPi(repo);
     await pi.prompt();
-    lw(repo, ['stage', 'review']);
+    hp(repo, ['stage', 'review']);
     await pi.prompt();
     expect(pi.continuedWith).toHaveLength(6);
   });
@@ -71,7 +71,7 @@ describe('a pi run ends normally', () => {
       'while the task waits for the user',
       () => {
         const repo = buildTask();
-        lw(repo, ['await-user', 'pick a color']);
+        hp(repo, ['await-user', 'pick a color']);
         return repo;
       },
     ],
@@ -98,7 +98,7 @@ describe('a pi run ends normally', () => {
         expect(pi.continuedWith, entry).toEqual([]);
         expectNoTrouble(pi);
       }
-      expect(runLw(repo, ['status', '--history']).stdout).not.toContain('stop-blocked');
+      expect(runHp(repo, ['status', '--history']).stdout).not.toContain('stop-blocked');
       const main = await startPi(repo);
       await main.prompt();
       expect(main.continuedWith).toHaveLength(3);

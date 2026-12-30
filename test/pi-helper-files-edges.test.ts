@@ -10,7 +10,7 @@ const agentFile = (role: string, { fields = 'description: d', list = `../extensi
 
 /** A home folder with the protection and a protected agent file of each role, and an empty folder to start pi in. */
 function folders() {
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-files-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-pi-files-')));
   const [home, cwd] = [join(root, 'home'), join(root, 'repo')];
   const write = (path: string, text: string) => {
     mkdirSync(dirname(path), { recursive: true });

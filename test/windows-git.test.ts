@@ -11,7 +11,7 @@ const dirs: string[] = [];
 
 /** Put a fake `git` first on PATH that prints `top` for every call. */
 function fakeGit(top: string): void {
-  const bin = realpathSync(mkdtempSync(join(tmpdir(), 'lw-fakegit-')));
+  const bin = realpathSync(mkdtempSync(join(tmpdir(), 'hp-fakegit-')));
   dirs.push(bin);
   const f = join(bin, 'git');
   writeFileSync(f, `#!/bin/sh\nprintf '%s\\n' '${top}'\n`);
@@ -26,7 +26,7 @@ afterEach(() => {
 
 // Git on Windows prints forward-slash paths; resolve() normalises them to the platform form.
 describe.skipIf(process.platform === 'win32')('gitTopLevel resolves git-returned paths', () => {
-  const raw = '/lw-x/a/../repo/';
+  const raw = '/hp-x/a/../repo/';
   it('src/core/git.ts gitTopLevel returns a path.resolve d path', () => {
     fakeGit(raw);
     expect(gitTopLevel('/')).toBe(resolve(raw));

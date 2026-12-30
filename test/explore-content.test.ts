@@ -123,7 +123,7 @@ describe('scout explore tasks', () => {
 
 describe('explore install', () => {
   it('init installs the explore skill into a temp repo', () => {
-    const repo = createTempGitRepo('lw-explore-');
+    const repo = createTempGitRepo('hp-explore-');
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const base of ['.agents/skills', '.claude/skills']) {

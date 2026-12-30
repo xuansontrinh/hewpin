@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QUESTION, ask, context, contextTask, expectParts, questionParts } from './context-fixtures.js';
 import { blockReason } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
+import { hp } from './hp-save-helpers.js';
 
 const SECOND = {
   ...QUESTION,
@@ -14,7 +14,7 @@ const SECOND = {
 
 function waiting(reason = 'marker-waiting-reason'): string {
   const { repo } = contextTask('build');
-  lw(repo, ['await-user', reason]);
+  hp(repo, ['await-user', reason]);
   return repo;
 }
 
@@ -29,15 +29,15 @@ describe('a question asked while Hewpin waits for the user', () => {
     const repo = waiting();
     ask(repo, QUESTION);
     expectParts(context(repo, 'main'), questionParts(QUESTION));
-    lw(repo, ['resume']);
+    hp(repo, ['resume']);
     expectParts(context(repo, 'main'), [], [...questionParts(QUESTION), 'marker-waiting-reason']);
   });
 
   it('is not printed for a later wait that asked none', () => {
     const repo = waiting();
     ask(repo, QUESTION);
-    lw(repo, ['stage', 'review']);
-    lw(repo, ['await-user', 'later-reason']);
+    hp(repo, ['stage', 'review']);
+    hp(repo, ['await-user', 'later-reason']);
     expectParts(context(repo, 'main'), ['later-reason'], questionParts(QUESTION));
   });
 });
@@ -50,7 +50,7 @@ describe('without a saved question', () => {
   it('does not keep a question asked before the wait began', () => {
     const { repo } = contextTask('build');
     ask(repo, QUESTION);
-    lw(repo, ['await-user', 'marker-waiting-reason']);
+    hp(repo, ['await-user', 'marker-waiting-reason']);
     expectParts(context(repo, 'main'), ['marker-waiting-reason'], questionParts(QUESTION));
   });
 

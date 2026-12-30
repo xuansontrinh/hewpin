@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
 import { copiedTask } from './copied-task.js';
-import { runLw } from './helpers.js';
-import { write } from './lw-write-helpers.js';
+import { runHp } from './helpers.js';
+import { write } from './hp-write-helpers.js';
 import { DEFAULT_BODY, TASK, layoutTask, progressOf, startedTask } from './task-file-fixtures.js';
 
 export const SLICES = `## 🧩 Slices
@@ -12,17 +12,17 @@ export const SLICES = `## 🧩 Slices
 - S2 ⬜ [todo] skills and docs — AC2
 `;
 
-/** The session of the started task in `repo`; `lw` runs a state tool command and returns the progress block lines. */
+/** The session of the started task in `repo`; `hp` runs a state tool command and returns the progress block lines. */
 export function sessionAt(repo: string) {
   const file = join(repo, '.hewpin', TASK);
-  const lw = (...args: string[]) => {
-    const r = runLw(repo, args);
+  const hp = (...args: string[]) => {
+    const r = runHp(repo, args);
     expect(r.code, r.stderr).toBe(0);
     // `done` moves the task file to completed/.
     const now = args[0] === 'done' ? join(repo, '.hewpin/tasks/completed/t.md') : file;
     return progressOf(readFileSync(now, 'utf8'));
   };
-  return { repo, file, lw };
+  return { repo, file, hp };
 }
 
 export const trailSession = (settings: Record<string, string | null> = {}, body = DEFAULT_BODY) =>
@@ -52,14 +52,14 @@ export const trailOf = (lines: string[]) =>
 type Session = ReturnType<typeof largeSession>;
 
 export function inBuild(s: Session, slice = 1) {
-  s.lw('stage', 'test');
-  s.lw('mark', `S${slice}`, 'tested');
-  s.lw('stage', 'build');
+  s.hp('stage', 'test');
+  s.hp('mark', `S${slice}`, 'tested');
+  s.hp('stage', 'build');
 }
 
 export function failedReview(s: Session, round: number) {
-  s.lw('stage', 'review');
-  s.lw('verdict', 'fail', '--round', String(round));
+  s.hp('stage', 'review');
+  s.hp('verdict', 'fail', '--round', String(round));
   write(s.repo, ['add', 'round', '--scope', 'S1'], 'fail — 1 blocking\n');
 }
 
@@ -67,9 +67,9 @@ export function failedReview(s: Session, round: number) {
 export function throughSliceOne(s: Session) {
   inBuild(s);
   failedReview(s, 1);
-  s.lw('stage', 'build');
-  s.lw('stage', 'review');
-  s.lw('verdict', 'pass', '--round', '2');
-  s.lw('mark', 'S1', 'passed');
-  return s.lw('stage', 'test');
+  s.hp('stage', 'build');
+  s.hp('stage', 'review');
+  s.hp('verdict', 'pass', '--round', '2');
+  s.hp('mark', 'S1', 'passed');
+  return s.hp('stage', 'test');
 }

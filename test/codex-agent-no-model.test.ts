@@ -13,9 +13,9 @@ const agentPath = (root: string, role: string) => join(root, `.codex/agents/hewp
 
 /** A repo and a CLI runner whose codex lists astra; `codex` names the `models.codex` entry of every role. */
 function project(codex?: string) {
-  const repo = createTempGitRepo('lw-no-model-');
+  const repo = createTempGitRepo('hp-no-model-');
   const { PATH, calls } = codexEnv(true);
-  const home = mkdtempSync(join(tmpdir(), 'lw-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hp-home-'));
   const run = (args: string[], input?: string) => {
     const r = runCli(repo, args, { home, input, env: { PATH, FAKE_MODELS_OUT: catalog('gpt-6.3-astra') } });
     expect(r.exitCode, r.stderr).toBe(0);

@@ -13,7 +13,7 @@ const afterSetup = () =>
 
 describe('hewpin-tidy', () => {
   it('is installed by init, with the shared prompt it points to', () => {
-    const repo = createTempGitRepo('lw-tidy-');
+    const repo = createTempGitRepo('hp-tidy-');
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const base of ['.agents/skills', '.claude/skills']) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { context, contextTask, expectParts } from './context-fixtures.js';
 import { copiedTask } from './copied-task.js';
-import { saveEach } from './lw-save-helpers.js';
+import { saveEach } from './hp-save-helpers.js';
 import { run } from './stop-gate-helpers.js';
 
 const MAIN = 'hewpin: active task';

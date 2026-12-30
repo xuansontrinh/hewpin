@@ -123,7 +123,7 @@ export function claudeTask({
 export function claudeTools(installed = true) {
   const { PATH } = codexEnv(false);
   const calls = installed ? fakeClaude(PATH) : join(PATH, 'claude-calls.log');
-  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-claude-home-')));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-claude-home-')));
   const env: Record<string, string> = { PATH, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(home, '.claude') };
   const run = (repo: string, role: string, extra: Record<string, string> = {}, flags: string[] = []) =>
     printed(repo, ['claude-run', role, ...flags], { ...env, ...extra }, PROMPT);

@@ -12,7 +12,7 @@ export const ROLES = ['scout', ...GUARDED_ROLES];
 
 /** The folder pi reads, the paths Hewpin installs into it, and the CLI run on it. Global runs pass --force to skip the prompt. */
 export function piTarget(mode: (typeof MODES)[number], repo = createTempGitRepo()) {
-  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-home-')));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-pi-home-')));
   const dir = mode === 'repo' ? join(repo, '.pi') : join(home, '.pi/agent');
   const agentPath = (role: string) => join(dir, `agents/hewpin-${role}.md`);
   const run = (args: string[], input?: string) => {

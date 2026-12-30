@@ -96,7 +96,7 @@ describe('locked tests in a pi session', () => {
 
     it.each([
       ['a repository without hewpin', makeBareRepo],
-      ['a folder outside git', () => mkdtempSync(join(tmpdir(), 'lw-plain-'))],
+      ['a folder outside git', () => mkdtempSync(join(tmpdir(), 'hp-plain-'))],
     ])('goes through without a warning in %s', async (_where, folder) => {
       const pi = await startPi(folder());
       expect(await pi.toolCall(tool, 'a.txt')).toBeNull();

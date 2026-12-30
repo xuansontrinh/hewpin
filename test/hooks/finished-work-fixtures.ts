@@ -4,9 +4,9 @@ import { expect } from 'vitest';
 import { lines } from '../helpers.js';
 import { context, nextStep } from './context-fixtures.js';
 import { copiedTask } from './copied-task.js';
-import { runLw } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
-import { TASK, sectionOf, taskText } from './lw-write-helpers.js';
+import { runHp } from './helpers.js';
+import { hp } from './hp-save-helpers.js';
+import { TASK, sectionOf, taskText } from './hp-write-helpers.js';
 import { progressOf } from './task-file-fixtures.js';
 import { folderOf, newTask } from './task-folder-fixtures.js';
 
@@ -117,7 +117,7 @@ export type Run = (args: string[], input?: string) => string;
 export const runIn =
   (repo: string): Run =>
   (args, input) =>
-    lw(repo, args, input);
+    hp(repo, args, input);
 
 type Entry = [type: 'finding' | 'sibling' | 'minor', text: string];
 
@@ -191,7 +191,7 @@ export function bothTasks(
     expect(comparable(folder, read(folder)), what).toBe(comparable(oneFile, read(oneFile)));
   const run: Run = (args, input) => {
     const [mine, single] = repos.map((repo) => {
-      const r = runLw(repo, args, input);
+      const r = runHp(repo, args, input);
       expect(r.code, `${args.join(' ')}: ${r.stderr}`).toBe(0);
       return r.stdout;
     });

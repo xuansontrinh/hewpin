@@ -43,7 +43,7 @@ describe('fix skill', () => {
   });
 
   it('is installed by init into .agents/skills and .claude/skills', () => {
-    const repo = createTempGitRepo('lw-fix-');
+    const repo = createTempGitRepo('hp-fix-');
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const base of ['.agents/skills', '.claude/skills']) {

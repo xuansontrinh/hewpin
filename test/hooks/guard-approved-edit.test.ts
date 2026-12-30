@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { approve, buildingRepo, editBlock } from './approved-edit-fixtures.js';
-import { runLw } from './helpers.js';
+import { runHp } from './helpers.js';
 
 describe.each(['claude', 'codex'])('guard-locked-tests after an approved edit (%s)', (tool) => {
   it('lets edits of the approved file through and still blocks another locked test', () => {
@@ -28,7 +28,7 @@ describe('an approved edit', () => {
 
   it('can be given in Review', () => {
     const repo = buildingRepo();
-    runLw(repo, ['stage', 'review']);
+    runHp(repo, ['stage', 'review']);
     approve(repo);
   });
 });

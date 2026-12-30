@@ -6,7 +6,7 @@ import { readJson } from './helpers.js';
 import { commitAll } from './hooks/fingerprint-submodule-helpers.js';
 import { git, makeBareRepo } from './hooks/helpers.js';
 import { refusesWith } from './hooks/refusal-helpers.js';
-import { lw, TASK } from './hooks/session-fixtures.js';
+import { hp, TASK } from './hooks/session-fixtures.js';
 import { piTarget } from './pi-install-helpers.js';
 
 function checkouts({ flags = [], committed }: { flags?: string[]; committed?: 'lf' | 'crlf' } = {}) {
@@ -150,7 +150,7 @@ describe('update in a new linked worktree', () => {
     for (const args of [['update', '--profile', 'lean'], ['update']]) {
       linked.run(args);
       expect(readFileSync(reviewer(linked.repo), 'utf8')).toMatch(/^effort: medium$/m);
-      expect(lw(linked.repo, ['effort', 'reviewer']).stdout.trim()).toBe('medium');
+      expect(hp(linked.repo, ['effort', 'reviewer']).stdout.trim()).toBe('medium');
     }
     expect(git(linked.repo, ['status', '--porcelain'])).not.toContain('.hewpin');
     expect(readFileSync(manifest, 'utf8')).toBe(before);
@@ -160,7 +160,7 @@ describe('update in a new linked worktree', () => {
   it('protects the linked install from being stashed even without a main install', () => {
     const linked = piTarget('repo', addWorktree(makeBareRepo(), 'other', 'other'));
     linked.run(['update']);
-    lw(linked.repo, ['start', TASK]);
+    hp(linked.repo, ['start', TASK]);
     refusesWith(linked.repo, ['pause', 'later', '--stash'], /Hewpin's own files/);
   });
 
