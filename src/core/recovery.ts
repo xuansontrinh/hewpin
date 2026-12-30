@@ -177,7 +177,7 @@ export function saveOriginals(plans: Change[], pending: string) {
       if (!after) continue;
       delete after.id;
       if (after.hash === null) {
-        if (process.platform === 'win32') after.mode = 0o777;
+        if (process.platform === 'win32') after.mode = 0o666; // Node reports every writable Windows folder as 0o666.
         continue;
       }
       const file = `${base}.new`;
