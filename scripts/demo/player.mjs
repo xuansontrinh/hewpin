@@ -69,7 +69,7 @@ export function player(timeline, frameAt, createRenderer) {
     draw(seek.valueAsNumber);
   };
   document.addEventListener('keydown', (event) => {
-    if (event.code === 'Space' && !event.repeat && !event.target.closest('button')) {
+    if (event.code === 'Space' && !event.repeat && !event.target.closest('button, summary, a')) {
       event.preventDefault();
       play.click();
     }

@@ -72,6 +72,38 @@ header {
 header nav {
   gap: 8px;
 }
+header a,
+summary {
+  font-size: 14px;
+  font-weight: 650;
+  color: #ffab78;
+  cursor: pointer;
+  padding: 10px 0;
+}
+.install {
+  background: var(--accent);
+  color: var(--graphite);
+  padding: 10px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+header a:hover,
+summary:hover {
+  text-decoration: underline;
+}
+details pre {
+  font: 15px/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 360px) {
+  header a {
+    font-size: 12px;
+  }
+  .install {
+    padding: 8px;
+  }
+}
 button,
 input {
   font: inherit;

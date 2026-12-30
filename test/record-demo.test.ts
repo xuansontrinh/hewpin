@@ -1,12 +1,13 @@
 import { pathToFileURL } from 'node:url';
-import { stripVTControlCharacters } from 'node:util';
 import { expect, it } from 'vitest';
-import { repoPath } from './helpers.js';
+import { readRepoFile, repoPath } from './helpers.js';
 
-it('keeps the spaces and blank lines at the end of the session and drops only the final newline', async () => {
-  // The script is plain .mjs without types, so load it untyped.
-  const { buildCast }: any = await import(pathToFileURL(repoPath('scripts/record-demo.mjs')).href);
-  const [, ...events] = (buildCast('Shall I start?\n> yes  \n\n') as string).trimEnd().split('\n');
-  const output = events.map((event) => JSON.parse(event)[2]).join('');
-  expect(stripVTControlCharacters(output)).toBe('Shall I start?\r\n> yes  \r\n\r\n');
+it('keeps the published transcript and chapter times in sync with the player', async () => {
+  const { transcript } = await import(pathToFileURL(repoPath('scripts/demo/transcript.mjs')).href);
+  const { loadTimeline } = await import(pathToFileURL(repoPath('scripts/demo/timeline.mjs')).href);
+  const timeline: { scenes: Record<string, { startMs: number }> } = loadTimeline();
+  const text = readRepoFile('docs/assets/demo-session.txt');
+  expect(text).toBe(transcript(timeline));
+  const starts = [...text.matchAll(/^([\d.]+)s · /gm)].map((match) => Number(match[1]) * 1000);
+  expect(starts).toEqual(Object.values(timeline.scenes).map((scene) => scene.startMs));
 });

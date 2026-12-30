@@ -6,7 +6,7 @@ import { itemsOf } from './skill-text.js';
 const readme = readRepoFile('README.md');
 
 describe('README opening', () => {
-  const [title, badges = '', ...rest] = readme.split('\n').filter((line) => line.trim() !== '');
+  const [title, badges = ''] = readme.split('\n').filter((line) => line.trim() !== '');
 
   it('has CI and license badges without pointing at an unpublished package', () => {
     expect(title).toBe('# Hewpin');
@@ -17,13 +17,8 @@ describe('README opening', () => {
     expect(license![1]).toMatch(/license/i);
   });
 
-  it.each([
-    'like a careful team',
-    'asks you before it assumes',
-    'locked before the code',
-    'commits only after you approve',
-  ])('says "%s" in the paragraph after the badges', (phrase) => {
-    expect(rest[0]).toContain(phrase);
+  it('links straight to the quick start before the animation', () => {
+    expect(readme.split('docs/assets/demo.gif')[0]).toContain('](#quick-start)');
   });
 
   it('is followed by the sections in reading order', () => {
@@ -55,7 +50,8 @@ describe('README quick start', () => {
   const quickStart = docSection('README.md', 'Quick start');
 
   it('names the requirements before the first command', () => {
-    expect(lines(quickStart.split('```')[0]!, '22.14', /\bgit repo/i)).not.toEqual([]);
+    // init uses git worktree list --porcelain -z: https://github.com/git/git/blob/v2.36.0/Documentation/RelNotes/2.36.0.txt#L110-L112
+    expect(lines(quickStart.split('```')[0]!, '22.14', 'Git 2.36+', /\bgit repo/i)).not.toEqual([]);
   });
 
   it.each(['hewpin init', '/hewpin-flow'])('shows %s in a code block', (command) => {
@@ -128,12 +124,9 @@ describe('README comparison', () => {
     expect(docSection('README.md', 'How it compares')).toContain(`](${url}`);
   });
 
-  it.each(['Rules that hold', 'Separate agents check the work', 'You decide', 'Already use one of them?'])(
-    'makes the point "%s"',
-    (point) => {
-      expect(docSection('README.md', 'How it compares')).toContain(point);
-    },
-  );
+  it('links to the limits of enforcement', () => {
+    expect(docSection('README.md', 'How it compares')).toContain('](docs/enforcement.md');
+  });
 
   it.each(['README.md', 'docs/support.md'])('%s never says Hewpin is for one tool', (file) => {
     expect(readRepoFile(file)).not.toMatch(/other than Claude Code|Claude Code only|only (?:for|on) Claude Code/i);

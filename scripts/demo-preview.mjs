@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { frameAt, loadTimeline } from './demo/timeline.mjs';
 import { createRenderer } from './demo/render.mjs';
 import { player } from './demo/player.mjs';
+import { transcript } from './demo/transcript.mjs';
 
 const asset = (name, encoding = 'utf8') => readFileSync(new URL(`demo/${name}`, import.meta.url), encoding);
 const icon = (id, cls = '') => `<svg aria-hidden="true" class="${cls}"><use href="#${id}"/></svg>`;
@@ -13,7 +14,7 @@ function film({ scenes, command }, brand) {
   const decision = plan.decision.map((line) => `<span>${text(line)}</span>`).join('');
   const manager = icon('cat', 'face manager');
   const you = icon('face', 'face you');
-  return `<div id="film" role="group" aria-label="A fictional demonstration of Hewpin">
+  return `<div id="film" aria-hidden="true">
     <div class="stamp">${brand}</div><div class="eyebrow" id="sceneLabel"></div>
     <section id="team">
       <div class="chat center surface">
@@ -80,8 +81,7 @@ function film({ scenes, command }, brand) {
   </div>`;
 }
 
-export function buildPreview() {
-  const timeline = loadTimeline();
+export function buildPreview(timeline = loadTimeline(), links) {
   const brand = `<img class="mark" alt="" src="data:image/svg+xml;base64,${asset('hitch.svg', 'base64')}">hewpin`;
   const title = text(timeline.scenes.misfire.message);
   return `<!doctype html>
@@ -89,7 +89,7 @@ export function buildPreview() {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}. — Hewpin / Story preview</title>
+  <title>${title}. — Hewpin / ${links ? 'Interactive demo' : 'Story preview'}</title>
   <style>${asset('player.css')}${asset('film.css')}</style>
 </head>
 <body>
@@ -97,23 +97,34 @@ export function buildPreview() {
   <main>
     <header>
       <div class="brand">${brand}</div>
-      <nav aria-label="Preview size">
+      ${
+        links
+          ? `<nav aria-label="Hewpin">
+        <a href="${links.repo}">GitHub</a>
+        <a class="install" href="${links.install}">Install Hewpin</a>
+      </nav>`
+          : `<nav aria-label="Preview size">
         <button aria-pressed="true">${icon('pc')}Desktop</button>
         <button aria-pressed="false">${icon('phone')}Mobile</button>
-      </nav>
+      </nav>`
+      }
     </header>
     ${film(timeline, brand)}
     <div class="transport">
       <button id="play" aria-label="Play">${icon('playIcon')}</button>
       <button id="replay" aria-label="Replay">${icon('replayIcon')}</button>
       <input id="seek" type="range" min="0" value="0" aria-label="Playback position">
-      <span class="time"><output id="time"></output> / <span id="duration"></span></span>
+      <span class="time"><output id="time" aria-live="off"></output> / <span id="duration"></span></span>
     </div>
     <nav id="chapters" aria-label="Play from a scene"></nav>
     <footer><b>“${title}” · A fictional illustration, not a recording.</b>
       <span>Click a scene to play it. Drag the timeline to pause.</span>
       <button id="motion" aria-label="Reduce motion"></button>
     </footer>
+    <details>
+      <summary>Read the demo as text</summary>
+      <pre>${text(transcript(timeline))}</pre>
+    </details>
   </main>
   <script>
     ${frameAt.toString()}

@@ -1,37 +1,41 @@
-> /loopwright-flow let users reset a forgotten password by email
+Hewpin · A fictional demonstration
 
-Plan: you want a "Forgot password?" link that emails the user a reset link.
-Is that right, and how much effort should the helper agents spend?
-  1. Right, balanced effort (recommended): fits most tasks
-  2. Right, thorough effort: slower, for risky changes
-> 1
-I read your repo. One choice is yours: how long should a reset link work?
-  1. One hour (recommended): an old email is no use to a thief
-  2. One day: people who read their email late can still use it
-> 1
-I also assume that a link works once, and that your mail service sends it.
-Reply ok, or say what to change.
-> ok
-The plan is ready: 4 things the finished work must do. Shall I start?
-> yes
+0.00s · Misfire
+#engineering · Your manager: Morning, team!
+You type “I quit” and press Enter. It sends.
+I just wanted a new line. Your manager is typing…
 
-Test: the tester wrote a test for each of the 4, before any code exists.
-The tests are locked, so the implementer cannot change them.
+3.40s · Reminders
+Me, reminding my coding agent:
+  Ask me before you guess.
+  Enter means a new line.
+  Don’t change the test!
+  We already agreed on this.
+How many times do I have to say it?
 
-Build: the implementer tried to edit a test. A hook stopped it:
-  loopwright: test/reset.test.ts is a locked acceptance test.
-  Ask the user before changing it.
-It changed the code instead, and all tests pass.
+7.10s · Plan
+/hewpin-flow Add multiline chat.
+It asked before guessing. What should Enter do?
+Send the message or Insert a new line? You choose the latter.
+Decision saved. Enter → New line · Ctrl+Enter → Send
 
-Review: a separate reviewer found 1 blocking problem. The page says "no such
-user" for an unknown email, so a stranger can find out who has an account.
-Build: fixed. The page now gives the same answer for every email.
-Review: the reviewer checked the fix, and the change passes.
+11.40s · Locked test
+Test failed · Expected: new line. Received: send.
+Enter still sends. My agent tried to change the test.
+Blocked · test locked · Fix the code, not the test.
+✓ Test passed · Enter inserts a new line. Code fixed. Same test.
 
-Done: I suggest a new line for AGENTS.md, so the next task knows it too:
-  "Sign-in pages never reveal whether an email has an account."
-> add it
-Commit these 6 files on the branch password-reset with this message?
-  "Let users reset a forgotten password by email"
-> yes, commit
-Committed on your machine. I push or open a pull request only when you ask.
+16.50s · New chat
+Here I go again… You start to type “Remember, Enter should…”
+You erase it and run /hewpin-flow instead.
+Multiline chat · Enter → New line · Ctrl+Enter → Send
+Built · tests passing → Next: Review
+Pick up exactly where you left off.
+
+22.00s · Payoff
+Enter starts a second line. Ctrl+Enter sends both together:
+  I quit
+  using tabs. Spaces it is.
+Someone reacts with a pair of eyes.
+
+Hewpin · Stop repeating yourself to your coding agent.
