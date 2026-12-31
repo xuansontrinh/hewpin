@@ -15,7 +15,7 @@ function guideOpening(name: string) {
 
 it('takes readers from the README to a concrete first step or example in the guides', () => {
   const actions = {
-    installation: /hewpin (?:init|migrate)|npm run build/,
+    installation: /npx hewpin init --dry-run/,
     configuration: /config\.json|--profile/,
     workflow: /hewpin-(?:flow|fix)/,
     support: /hewpin-(?:flow|fix)|trust|approve|\]\((?:installation|\.\.\/README)\.md/i,
@@ -24,6 +24,19 @@ it('takes readers from the README to a concrete first step or example in the gui
   for (const [guide, example] of Object.entries(actions)) {
     expect.soft(guideOpening(guide), guide).toMatch(example);
   }
+});
+
+it('links to migration before public setup and keeps the source build for contributors', () => {
+  const quickStart = docSection('README.md', 'Quick start');
+  const setup = docSection('docs/installation.md', 'Choose where to install');
+  expect(quickStart.split('```')[0]).toContain('](docs/installation.md#migrate-from-loopwright)');
+  expect(guideOpening('installation').split('## Choose where to install')[0]).toContain('](#migrate-from-loopwright)');
+  for (const flags of ['', ' --global']) {
+    expect(setup).toMatch(new RegExp(`\`npx hewpin init${flags} --dry-run\`[^\n]*\`npx hewpin init${flags}\``));
+  }
+  expect(quickStart + setup).not.toMatch(/npm (?:ci|run build)|unpublished|isn['’]t published/i);
+  expect(docSection('README.md', 'Contributing')).toContain('](docs/installation.md#build-the-local-command)');
+  expect(docSection('docs/installation.md', 'Build the local command')).toContain('npm run build');
 });
 
 it('explains why to keep the local task file while working and what can be discarded after Done', () => {

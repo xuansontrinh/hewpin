@@ -1,6 +1,6 @@
 # Hewpin
 
-[![CI status](https://github.com/xuansontrinh/hewpin/actions/workflows/ci.yml/badge.svg)](https://github.com/xuansontrinh/hewpin/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI status](https://github.com/xuansontrinh/hewpin/actions/workflows/ci.yml/badge.svg)](https://github.com/xuansontrinh/hewpin/actions/workflows/ci.yml) [![npm version](https://img.shields.io/npm/v/hewpin)](https://www.npmjs.com/package/hewpin) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Stop repeating yourself to your coding agent.**
 
@@ -74,14 +74,17 @@ Hewpin · Stop repeating yourself to your coding agent.
 
 ## Quick start
 
-You need Node 22.14 or later, npm, Bash, Git 2.36+ and a signed-in [coding tool](docs/support.md). This creates a fresh Git repository. Hewpin isn’t published yet: start in a Hewpin source checkout, not a project with loopwright installed. Already using loopwright? [Preview the migration](docs/installation.md#migrate-from-loopwright).
+You need Node 22.14 or later, npm, Bash, Git 2.36+ and a signed-in [coding tool](docs/support.md). These steps create a fresh Git repository. Already using loopwright? [Read the migration guide](docs/installation.md#migrate-from-loopwright) before setting up Hewpin.
 
 ```bash
-npm ci --ignore-scripts && npm run build || exit 1
-HEWPIN_CLI="$PWD/dist/cli.js"
-hewpin() { node "$HEWPIN_CLI" "$@"; }
 repo=$(mktemp -d) && cd "$repo" && git init -q -b try-chat || exit 1
-hewpin init && git add .agents .claude .codex .pi || exit 1
+npx hewpin init --dry-run || exit 1
+```
+
+Check the preview, then install in the same folder:
+
+```bash
+npx hewpin init && git add .agents .claude .codex .pi || exit 1
 git -c user.name=Demo -c user.email=demo@example.com commit -qm 'Install Hewpin locally' || exit 1
 ```
 
@@ -98,7 +101,7 @@ Confirm the goal and agree on `newline` for Enter, `send` for Ctrl+Enter and `ig
 
 **What changed?** The installer adds skills, helpers and protections under `.agents/`, `.claude/`, `.codex/` and `.pi/`. Local settings and tasks live in `.hewpin/`. It never edits your `AGENTS.md`, `CLAUDE.md` or root `.gitignore`.
 
-**Undo:** quit the tool and run `hewpin uninstall` in the same shell and folder. It keeps edited files, tasks and configuration. The example commit stays in the scratch repo. See [installation and removal](docs/installation.md) for the file list and other options.
+**Undo:** quit the tool and run `npx hewpin uninstall` in the same folder. It keeps edited files, tasks and configuration. The example commit stays in the scratch repo. See [installation and removal](docs/installation.md) for the file list and other options.
 
 ## How it works
 
@@ -164,7 +167,7 @@ It is tested on Claude Code and used on real tasks in pi, and Codex support is w
 
 ### How do I remove it?
 
-Run `hewpin uninstall` in the repo, or `hewpin uninstall --global` for a global install. [Update and uninstall](docs/installation.md#update-and-uninstall) says what it removes and what it keeps.
+Run `npx hewpin uninstall` in the repo, or `npx hewpin uninstall --global` for a global install. [Update and uninstall](docs/installation.md#update-and-uninstall) says what it removes and what it keeps.
 
 ## Support
 
@@ -172,7 +175,7 @@ Tested on Claude Code and used on real tasks in pi. Codex support is work in pro
 
 ## Learn more
 
-- [Installation](docs/installation.md): local build, migration and recovery, flags, files written, update, uninstall, worktrees.
+- [Installation](docs/installation.md): repo and user-wide setup, migration and recovery, flags, files written, update, uninstall, worktrees.
 - [Configuration](docs/configuration.md): models (also for one task only), fix rounds, cross-agent review, effort profiles (`lean`, `balanced`, `thorough`, `deep`; set with `--profile`).
 - [Support by tool](docs/support.md): what works in Claude Code, Codex and pi, and how to start in pi.
 - [Workflow in detail](docs/workflow.md): the full flow with charts: slices, the Plan and Review stages, and where it waits for you.
@@ -182,7 +185,7 @@ Tested on Claude Code and used on real tasks in pi. Codex support is work in pro
 
 ## Contributing
 
-See [CLAUDE.md](CLAUDE.md) for the project layout and conventions, [writing documentation guidelines](docs/writing-documentation-guidelines.md) before editing docs, and [Releasing](docs/releasing.md) for maintainers.
+[Build the local command](docs/installation.md#build-the-local-command) to test changes to Hewpin. See [CLAUDE.md](CLAUDE.md) for the project layout and conventions, [writing documentation guidelines](docs/writing-documentation-guidelines.md) before editing docs, and [Releasing](docs/releasing.md) for maintainers.
 
 ## License
 

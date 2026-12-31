@@ -24,7 +24,7 @@ The reader is a developer who wants to *use* Hewpin's skills in their own repo. 
 
 In this order, for a reader who has never heard of Hewpin:
 
-1. Title, then one line of badges: CI status, license. No package badge before publication.
+1. Title, then one line of badges: CI status, npm version and license.
 2. Opening: name the developer's problem and what Hewpin does about it.
 3. Demo: label the story fictional, link the interactive version and include matching text below the GIF.
 4. Why: pair common reminders with Hewpin's answers. Keep verified examples separate from the fictional demo.

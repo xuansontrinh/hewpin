@@ -1,6 +1,6 @@
 # Configuration
 
-Want a closer review of a risky change? Choose `thorough` when Plan asks. For one task, you can also [name a reviewer](#models-for-one-task) without editing `.hewpin/config.json`. To change the installed default for helper effort, run `hewpin update --profile thorough` with the [local command](installation.md#build-the-local-command).
+Want a closer review of a risky change? Choose `thorough` when Plan asks. For one task, you can also [name a reviewer](#models-for-one-task) without editing `.hewpin/config.json`. To change the installed default for helper effort, run `npx hewpin update --profile thorough`.
 
 For a typo, a direct edit is faster. A [profile](#effort-profiles) changes how hard helpers work, not the number of questions, tests or reviews. Your [tier](workflow.md#overview) determines whether a feature gets a separate tester.
 

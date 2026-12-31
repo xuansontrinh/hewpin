@@ -8,14 +8,15 @@ const readme = readRepoFile('README.md');
 describe('README opening', () => {
   const [title, badges = ''] = readme.split('\n').filter((line) => line.trim() !== '');
 
-  it('links directly to CI and has a license badge without pointing at an unpublished package', () => {
+  it('links directly to CI and npm and has a license badge', () => {
     expect(title).toBe('# Hewpin');
-    expect(badges).toMatch(/^(?:\[!\[[^\]]+\]\([^)]+\)\]\([^)]+\)\s*){2}$/);
-    const [, license] = [...badges.matchAll(/!\[([^\]]+)\]\(([^)]+)\)/g)];
-    expect(readme).not.toMatch(/npmjs\.com\/package\/hewpin|npx hewpin/);
+    expect(badges).toMatch(/^(?:\[!\[[^\]]+\]\([^)]+\)\]\([^)]+\)\s*){3}$/);
     const workflow = 'https://github.com/xuansontrinh/hewpin/actions/workflows/ci.yml';
     expect(badges).toContain(`[![CI status](${workflow}/badge.svg)](${workflow})`);
-    expect(license![1]).toMatch(/license/i);
+    expect(badges).toContain(
+      '[![npm version](https://img.shields.io/npm/v/hewpin)](https://www.npmjs.com/package/hewpin)',
+    );
+    expect(badges).toMatch(/!\[license[^\]]*\]/i);
   });
 
   it('links straight to the quick start before the animation', () => {
@@ -55,12 +56,15 @@ describe('README quick start', () => {
     expect(lines(quickStart.split('```')[0]!, '22.14', 'Git 2.36+', /\bgit repo/i)).not.toEqual([]);
   });
 
-  it.each(['hewpin init', '/hewpin-flow'])('shows %s in a code block', (command) => {
-    expect(
-      fencedBlocks(quickStart)
-        .map((block) => block.body)
-        .join('\n'),
-    ).toContain(command);
+  it('previews the published package before installing it and starting a task', () => {
+    const commands = fencedBlocks(quickStart)
+      .flatMap((block) => block.body.split('\n'))
+      .filter((line) => /^(?:npx hewpin|\/hewpin-flow)/.test(line));
+    expect(commands).toEqual([
+      expect.stringMatching(/^npx hewpin init --dry-run\b/),
+      expect.stringMatching(/^npx hewpin init(?:$| \|\|| &&)/),
+      expect.stringMatching(/^\/hewpin-flow /),
+    ]);
   });
 
   it('says what the install writes and which files it never edits', () => {
@@ -70,7 +74,7 @@ describe('README quick start', () => {
   });
 
   it('says how to undo the install and that your edited files and tasks stay', () => {
-    expect(quickStart).toContain('hewpin uninstall');
+    expect(quickStart).toContain('npx hewpin uninstall');
     expect(lines(quickStart, /\bkeeps?\b/i, /\bedited\b/i, /\btasks\b/i)).not.toEqual([]);
   });
 
@@ -160,6 +164,6 @@ describe('README FAQ', () => {
   });
 
   it('gives the uninstall command as the way to remove it', () => {
-    expect(answers()[5]).toContain('hewpin uninstall');
+    expect(answers()[5]).toContain('npx hewpin uninstall');
   });
 });

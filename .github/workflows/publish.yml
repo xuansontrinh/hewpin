@@ -2,6 +2,8 @@ name: Stage Hewpin on npm
 
 # https://docs.npmjs.com/cli/v11/commands/npm-stage/ — approval, tags and GitHub releases are separate operations.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -14,9 +16,10 @@ permissions:
   contents: read
   actions: read
 
+# https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency
 concurrency:
   group: publish
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   publish:
@@ -31,46 +34,82 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      - name: Require passing CI for this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ok=$(gh run list --workflow ci.yml --branch main --commit "$SHA" --event push --status success --json databaseId --jq 'length')
-          if [ "$ok" = "0" ]; then
-            echo "::error::No successful CI run for a push of $SHA; not staging."
-            exit 1
-          fi
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Detect unreleased version
-        id: check
+      - name: Select staging version
+        id: candidate
+        shell: bash
         env:
+          BEFORE: ${{ github.event.before }}
           APPROVED_VERSION: ${{ inputs.version }}
         run: |
-          version=$(node -p "require('./package.json').version")
-          if ! node -e "const p = require('./package.json'); if (p.name !== 'hewpin' || p.private) process.exit(1)" ||
-             [ "$version" != "$APPROVED_VERSION" ] || [ "$version" = "0.0.0" ]; then
-            echo "::error::Expected a non-private hewpin package at the approved version."
+          version=$(node -pe '
+            const p = require("./package.json");
+            if (p.name !== "hewpin" || p.private || typeof p.version !== "string" ||
+                !/^\d+\.\d+\.\d+(?:-[\da-z.-]+)?(?:\+[\da-z.-]+)?$/i.test(p.version) || p.version === "0.0.0") {
+              throw new Error("Expected a non-private hewpin package with a release version.");
+            }
+            p.version
+          ')
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # Compare the entire push: a rebase merge can bump the version before the last commit.
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            previous=$(git show "$BEFORE:package.json" | node -pe 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).version')
+            if [ "$version" = "$previous" ]; then
+              echo "hewpin@$version is unchanged; nothing to stage."
+              exit 0
+            fi
+          elif [ "$version" != "$APPROVED_VERSION" ]; then
+            echo "::error::Expected hewpin@$version to match the approved version."
             exit 1
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Require passing CI for this commit
+        if: steps.candidate.outputs.version != ''
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # https://cli.github.com/manual/gh_run_list
+        run: |
+          while true; do
+            result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --commit "$SHA" --event push --limit 1 --json conclusion --jq '.[0].conclusion // ""')
+            case "$result" in
+              success) break ;;
+              '')
+                if [ "$GITHUB_EVENT_NAME" = "push" ]; then sleep 15; continue; fi
+                echo "::error::No successful CI run for a push of $SHA; not staging."
+                exit 1 ;;
+              *) echo "::error::Push CI for $SHA concluded: $result. Not staging."; exit 1 ;;
+            esac
+          done
+
+      - name: Detect unreleased version
+        id: check
+        if: steps.candidate.outputs.version != ''
+        env:
+          VERSION: ${{ steps.candidate.outputs.version }}
+        run: |
           # First registration needs a maintainer. A failed registry lookup is not evidence of an unused version.
           versions=$(npm view hewpin@latest versions --json)
-          published=$(node -pe 'JSON.parse(process.argv[1]).includes(process.argv[2])' "$versions" "$version")
+          published=$(node -pe '
+            const versions = JSON.parse(process.argv[1]);
+            if (!Array.isArray(versions)) throw new Error("Expected npm registry versions as an array.");
+            versions.includes(process.argv[2])
+          ' "$versions" "$VERSION")
           if [ "$published" = true ]; then
-            echo "hewpin@$version is already public; nothing to stage."
+            echo "hewpin@$VERSION is already public; nothing to stage."
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          tags=$(git ls-remote origin "refs/tags/v$version" "refs/tags/v$version^{}")
+          tags=$(git ls-remote origin "refs/tags/v$VERSION" "refs/tags/v$VERSION^{}")
           tag_sha=$(echo "$tags" | awk '/\^\{\}$/ {p=$1} !/\^\{\}$/ && NF {l=$1} END {print p ? p : l}')
           if [ -n "$tag_sha" ] && [ "$tag_sha" != "$SHA" ]; then
-            echo "::error::Remote tag v$version points at $tag_sha, not $SHA. Preserve it and choose a different version."
+            echo "::error::Remote tag v$VERSION points at $tag_sha, not $SHA. Preserve it and choose a different version."
             exit 1
           fi
           echo "release=true" >> "$GITHUB_OUTPUT"

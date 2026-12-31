@@ -32,7 +32,7 @@ Outside `npm test`, a Windows job spends about 28 s on setup. Removing the temp 
 - **Git without its launcher.** On Windows, the `git` on PATH is a small program that starts the real `git.exe`. A step in `ci.yml` puts the folder of the real one first on PATH. It finds the folder through `git --exec-path`; when `git.exe` is not there, the job prints a notice and uses the launcher.
 - **Shards.** For each Node version, four Windows jobs run a quarter of the test files each and two Linux jobs a half each, chosen by `vitest --shard`.
 - **Copied sample tasks.** A test that needs a task built with several `hewpin.mjs` commands gets a copy of one built once per test file (`copiedTask` in `test/hooks/copied-task.ts`).
-- **One run per pull request.** A new push cancels the pull request's older CI run. Runs of pushes to main are never cancelled: a manual staging run needs passing CI on that exact commit.
+- **One run per pull request.** A new push cancels the pull request's older CI run. Runs of pushes to main are never cancelled: npm staging needs passing CI on that exact commit.
 
 ## Timings
 
