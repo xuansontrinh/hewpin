@@ -6,4 +6,4 @@ To run CI (such as the Windows jobs) before there is a pull request, push a temp
 
 `.github/workflows/format.yml` pushes a `npm run format` commit to same-repo, non-Dependabot PR branches using the `FORMAT_PUSH_TOKEN` secret (fine-grained PAT, this repo only, Contents read/write); without the secret it only warns. `ci.yml` still gates on `format:check`.
 
-Releases: `main` is PR-only. `publish.yml` stages a new npm version after push CI passes for the exact merge commit. It also accepts manual retries. Follow [the release checklist](../releasing.md) for staging-only trust, separate approvals, human publication with 2FA and verification. [Pages deployment](../writing-documentation-guidelines.md#deploy-and-verify-the-demo) is independent of npm.
+Releases: `main` is PR-only. The release PR supplies the changelog; `publish.yml` stages and tags the exact commit that passed push CI. Follow [the release checklist](../releasing.md) for staging-only trust, selective retries, separate approvals, human publication with 2FA and verification. [Pages deployment](../writing-documentation-guidelines.md#deploy-and-verify-the-demo) is independent of npm.

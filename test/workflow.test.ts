@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { readRepoFile } from './helpers.js';
 import { ciGates, runCiGate, runScript, stepScript } from './workflow-step-script.js';
 
 const publishGate = ciGates['publish.yml'];
@@ -48,6 +49,8 @@ function setup(): Setup {
   const sha = git(work, 'rev-parse', 'HEAD');
   git(work, 'remote', 'add', 'origin', origin);
   git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
+  mkdirSync(join(work, 'scripts'));
+  writeFileSync(join(work, 'scripts', 'check-release-tag.sh'), readRepoFile('scripts/check-release-tag.sh'));
   return { work, sha, before, other };
 }
 
@@ -102,7 +105,7 @@ describe('publish.yml version selection', () => {
 
   it('skips a push with no version change and refuses to guess if the prior commit cannot be fetched', () => {
     const s = setup();
-    expect(runSelect(s, 'push', s.other)).toMatchObject({ status: 0, output: '' });
+    expect(runSelect(s, 'push', s.other)).toMatchObject({ status: 0, output: 'unchanged=true\n' });
     const missing = runSelect(s, 'push', 'f'.repeat(40));
     expect(missing.status).not.toBe(0);
     expect(missing.output).toBe('');
@@ -153,12 +156,6 @@ describe('publish.yml registry guard', () => {
 });
 
 describe('publish.yml tag guard', () => {
-  it('references git ls-remote and the peeled tag in the detect step', () => {
-    const script = stepScript(PUBLISH, 'Detect unreleased version');
-    expect(script).toContain('ls-remote');
-    expect(script).toContain('^{}');
-  });
-
   it('allows staging with no remote tag', () => {
     const r = runDetect(setup());
     expect(r.status).toBe(0);
@@ -199,6 +196,12 @@ describe('publish.yml tag guard', () => {
     const r = runDetect(s);
     expect(r.status).not.toBe(0);
     expect(r.output).not.toContain('release=true');
+  });
+
+  it('ignores a branch whose name ends with the tag ref', () => {
+    const s = setup();
+    git(s.work, 'push', '-q', 'origin', `${s.other}:refs/heads/archive/refs/tags/v0.1.5`);
+    expect(runDetect(s)).toMatchObject({ status: 0, output: 'release=true\n' });
   });
 
   it('fails when git ls-remote fails', () => {

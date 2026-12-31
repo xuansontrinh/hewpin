@@ -25,7 +25,8 @@
   },
   "files": [
     "dist/",
-    "content/"
+    "content/",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.14"
