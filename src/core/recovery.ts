@@ -40,6 +40,8 @@ export function checkIdle(pending: string) {
   const owner = owners[0]!;
   const pid = Number(/^(\d+)-[a-f0-9-]{36}$/.exec(owner)?.[1]);
   if (owners.length !== 1 || !pid) throw new Error(`Unknown migration lock owner: ${lock}`);
+  // This run holds no lock yet, so its own id here is a stopped run's id that the system reused. Windows does so quickly.
+  if (pid === process.pid) return owner;
   try {
     process.kill(pid, 0);
   } catch (error) {

@@ -1,5 +1,18 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
@@ -109,6 +122,13 @@ it('shares the migration lock but not settings across checkouts of a bare reposi
     expect(readJson(join(repo, '.hewpin/config.json')).models.claude.reviewer).toBe(model);
     expect(readFileSync(join(repo, '.claude/agents/hewpin-reviewer.md'), 'utf8')).toContain(`model: ${model}`);
   }
+});
+
+it('takes over the lock of a stopped migration whose process id the system gave to this run', () => {
+  const pending = join(mkdtempSync(join(tmpdir(), 'hp-lock-')), 'hewpin-migration');
+  mkdirSync(join(`${pending}.lock`, `${process.pid}-${randomUUID()}`), { recursive: true });
+  lockMigration(pending)();
+  expect(existsSync(`${pending}.lock`)).toBe(false);
 });
 
 it('keeps a legacy hand fix waiting for Review and names the new skill in the next session', () => {
