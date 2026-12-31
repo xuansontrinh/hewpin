@@ -7,7 +7,7 @@ import { config, legacyInstall, migrate } from '../hewpin-migrate-fixtures.js';
 import { inject, recover } from '../hewpin-migrate-runs.js';
 import { contextTask, expectParts } from './context-fixtures.js';
 import { copiedTask } from './copied-task.js';
-import { blockReason, loadFixture } from './helpers.js';
+import { blockReason, git, loadFixture } from './helpers.js';
 import { hp } from './hp-save-helpers.js';
 import { taskText } from './hp-write-helpers.js';
 import { pauseWithStash, stashes, write } from './pause-change-fixtures.js';
@@ -88,6 +88,8 @@ it.each(['migration', 'interrupted migration'])(
 it('lists parked and paused tasks, keeps completed records and continues the paused folder task with its own stash', () => {
   const repo = copiedTask('paused alongside finished work', () => {
     const repo = lockedTask();
+    // Git for Windows would restore the stashed file with CRLF line endings.
+    git(repo, ['config', 'core.autocrlf', 'false']);
     write(repo, 'work.txt', 'unfinished work\n');
     pauseWithStash(repo);
     hp(repo, ['start', 'tasks/shipped.md'], 'Shipped feature\n');
