@@ -5,7 +5,7 @@ const review = readSkill('review');
 
 describe('review skill and minor findings', () => {
   it('records the minor findings of every round, failed or passed', () => {
-    expect(lines(review, /lw\.mjs" add minor(?!-)/, /every round/i)).not.toEqual([]);
+    expect(lines(review, /hewpin\.mjs" add minor(?!-)/, /every round/i)).not.toEqual([]);
   });
 
   it('passes a review that has only minor findings', () => {

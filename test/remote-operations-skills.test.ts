@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lines, readSkill } from './helpers.js';
 
-const POINTER = '{{LW_HOME}}/prompts/remote-operations.md';
+const POINTER = '{{HEWPIN_HOME}}/prompts/remote-operations.md';
 const FORBIDDEN = /\bnever (push\b|create\b[^.\n]*\bPR\b|file it)/i;
 const EXCEPTION = /unless|except|remote-operations\.md|user asks/i;
 const section = (skill: string, heading: string) => readSkill(skill).split(`\n## ${heading}`)[1]!.split('\n## ')[0]!;

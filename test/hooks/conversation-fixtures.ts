@@ -1,18 +1,18 @@
 import { appendFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { lw } from './session-fixtures.js';
+import { hp } from './session-fixtures.js';
 
-/** Nothing about the conversation of the session that runs the tests; `lw` drops its session ids already. */
+/** Nothing about the conversation of the session that runs the tests; `hp` drops its session ids already. */
 export const NO_CONVERSATION: NodeJS.ProcessEnv = {
   CLAUDE_CONFIG_DIR: undefined,
   CLAUDE_CODE_AUTO_COMPACT_WINDOW: undefined,
   CLAUDE_CODE_DISABLE_1M_CONTEXT: undefined,
-  LOOPWRIGHT_PI_CONVERSATION: undefined,
-  LOOPWRIGHT_HOOKS: undefined,
+  HEWPIN_PI_CONVERSATION: undefined,
+  HEWPIN_HOOKS: undefined,
 };
 
-export const tempDir = (): string => mkdtempSync(join(tmpdir(), 'lw-conversation-'));
+export const tempDir = (): string => mkdtempSync(join(tmpdir(), 'hp-conversation-'));
 
 let replies = 0;
 
@@ -100,12 +100,12 @@ export function claudeSession(id = 'session-1', config = tempDir()) {
 export const piShellAt = (tokens: number | null, limit = 400_000, id = 'pi-1'): NodeJS.ProcessEnv => ({
   ...NO_CONVERSATION,
   PI_SESSION_ID: id,
-  LOOPWRIGHT_PI_CONVERSATION: JSON.stringify({ tokens, limit }),
+  HEWPIN_PI_CONVERSATION: JSON.stringify({ tokens, limit }),
 });
 
 /** Moves the task in `repo` to `stage` and returns what that says about a fresh session. */
 export const freshSession = (repo: string, stage: string, env: NodeJS.ProcessEnv) =>
-  JSON.parse(lw(repo, ['stage', stage], env).stdout).freshSession;
+  JSON.parse(hp(repo, ['stage', stage], env).stdout).freshSession;
 
 /** The growth `freshSession` expects until the slice ends. */
 export function expectedGrowth(repo: string, stage: string, env: NodeJS.ProcessEnv): number {
@@ -114,4 +114,4 @@ export function expectedGrowth(repo: string, stage: string, env: NodeJS.ProcessE
 }
 
 export const conversation = (repo: string, env: NodeJS.ProcessEnv) =>
-  JSON.parse(lw(repo, ['conversation'], env).stdout);
+  JSON.parse(hp(repo, ['conversation'], env).stdout);

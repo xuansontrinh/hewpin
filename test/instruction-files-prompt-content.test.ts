@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lines, readContent, readSkill } from './helpers.js';
 import { itemsOf, sectionOf } from './skill-text.js';
 
-const POINTER = '{{LW_HOME}}/prompts/instruction-files.md';
+const POINTER = '{{HEWPIN_HOME}}/prompts/instruction-files.md';
 const sharedPrompt = () => readContent('prompts/instruction-files.md');
 const oneLine = (text: string) => text.replace(/\s+/g, ' ');
 
@@ -40,8 +40,8 @@ describe('the shared prompt for instruction files', () => {
     expect(lines(sharedPrompt(), /\bapprove[sd]?\b/i, /\bbefore\b|\bonly\b/i)).not.toEqual([]);
   });
 
-  it('only offers a cleanup when loopwright did not write the file', () => {
-    expect(lines(sharedPrompt(), /\bloopwright did not write\b/i, /\bonly offers?\b/i)).not.toEqual([]);
+  it('only offers a cleanup when Hewpin did not write the file', () => {
+    expect(lines(sharedPrompt(), /\bhewpin did not write\b/i, /\bonly offers?\b/i)).not.toEqual([]);
   });
 });
 
@@ -54,7 +54,7 @@ describe('the skills that use the shared prompt', () => {
     expect(lines(readSkill('flow'), 'section "Notes for Done" --append', POINTER)).toHaveLength(1);
   });
 
-  it('loopwright-tidy points to it', () => {
+  it('hewpin-tidy points to it', () => {
     expect(readSkill('tidy')).toContain(POINTER);
   });
 

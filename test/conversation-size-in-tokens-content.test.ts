@@ -29,7 +29,9 @@ describe('the plan skill before the question about the proposal', () => {
   const proposal = sectionOf(readSkill('plan'), '6. Proposal');
 
   it('gives the size now and the compaction point in tokens', () => {
-    expect(lines(proposal, 'lw.mjs" conversation', '`currentTokensUsed`', '`compactsAt`', IN_TOKENS)).not.toEqual([]);
+    expect(lines(proposal, 'hewpin.mjs" conversation', '`currentTokensUsed`', '`compactsAt`', IN_TOKENS)).not.toEqual(
+      [],
+    );
   });
 
   it('does not name `percent`', () => {

@@ -7,7 +7,7 @@ const TOPIC_PAGES = resolve(__dirname, '../docs/agents');
 const topicPages = () => (existsSync(TOPIC_PAGES) ? readdirSync(TOPIC_PAGES).sort() : []);
 const claudeMd = readRepoFile('CLAUDE.md');
 
-describe("loopwright's own CLAUDE.md", () => {
+describe("Hewpin's own CLAUDE.md", () => {
   it('is smaller than 16 KiB', () => {
     expect(Buffer.byteLength(claudeMd)).toBeLessThan(16_384);
   });

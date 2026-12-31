@@ -7,8 +7,8 @@ it('only the reason for a size the pi extension does not report names the restar
   const silent = { ...NO_CONVERSATION, PI_SESSION_ID: 'pi-1' };
 
   const { unknown } = conversation(repo, silent);
-  expect(unknown).toContain("loopwright's pi extension reports no size in this session");
-  expect(unknown).toMatch(/\bif loopwright was updated while pi was open\b/i);
+  expect(unknown).toContain("Hewpin's pi extension reports no size in this session");
+  expect(unknown).toMatch(/\bif Hewpin was updated while pi was open\b/i);
   expect(unknown).toMatch(/quit pi and start it again/i);
   expect(unknown).toMatch(/\/new`? and `?\/reload`? are not enough/);
   expect(freshSession(repo, 'test', silent).reason).toBe(unknown);

@@ -9,7 +9,7 @@ const SKILLS = ['flow', 'plan', 'test', 'build', 'review', 'done', 'fix', 'park'
 
 // Windows does not allow a line break in a folder name.
 describe.skipIf(process.platform === 'win32')('first Setup command of a skill', () => {
-  describe.each(SKILLS)('loopwright-%s', (skill) => {
+  describe.each(SKILLS)('hewpin-%s', (skill) => {
     it.each(['.', 'sub/deeper'])(
       'ends in the root of a checkout whose name ends in a line break, started from %s in it',
       (folder) => {

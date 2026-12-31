@@ -11,7 +11,7 @@ const dirs: string[] = [];
 
 /** Fake `git` on PATH that prints `out` for every call. */
 function fakeGit(out: string): void {
-  const bin = realpathSync(mkdtempSync(join(tmpdir(), 'lw-fakegit-')));
+  const bin = realpathSync(mkdtempSync(join(tmpdir(), 'hp-fakegit-')));
   dirs.push(bin);
   const f = join(bin, 'git');
   writeFileSync(f, `#!/bin/sh\nprintf '%s\\n' '${out}'\n`);
@@ -25,15 +25,15 @@ afterEach(() => {
 });
 
 describe.skipIf(process.platform === 'win32')('mainWorktreeRoot resolves git-returned paths', () => {
-  const common = '/lw-x/a/../repo/.git';
+  const common = '/hp-x/a/../repo/.git';
   it('src/core/git.ts mainWorktreeRoot returns a path.resolve d path', () => {
     fakeGit(common);
-    expect(mainWorktreeRoot('/')).toBe(resolve('/lw-x/a/../repo'));
+    expect(mainWorktreeRoot('/')).toBe(resolve('/hp-x/a/../repo'));
   });
 
   it('content/hooks/lib.mjs mainWorktreeRoot returns a path.resolve d path', async () => {
     fakeGit(common);
     const lib = await import(pathToFileURL(LIB).href);
-    expect(lib.mainWorktreeRoot('/')).toBe(resolve('/lw-x/a/../repo'));
+    expect(lib.mainWorktreeRoot('/')).toBe(resolve('/hp-x/a/../repo'));
   });
 });

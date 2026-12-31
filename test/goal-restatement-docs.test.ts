@@ -14,7 +14,7 @@ describe('goal restatement docs', () => {
 
   it('the workflow doc stops-and-waits list names the restatement', () => {
     const w = readRepoFile('docs/workflow.md');
-    const list = w.split('## Where loopwright stops and waits for you')[1]!.split('\n## ')[0]!;
+    const list = w.split('## Where Hewpin stops and waits for you')[1]!.split('\n## ')[0]!;
     expect(list).toMatch(/restat/i);
   });
 

@@ -1,6 +1,6 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { git, makeRepo, runLw } from './helpers.js';
+import { git, makeRepo, runHp } from './helpers.js';
 
 export const TITLE = 'Add the widget';
 export const SUGGESTED = 'add-the-widget';
@@ -13,7 +13,7 @@ export function taskRepoOn(branch: string | null): string {
   git(repo, ['config', 'user.email', 't@example.com']);
   if (branch === null) git(repo, ['checkout', '-q', '--detach']);
   else if (branch !== 'main') git(repo, ['switch', '-q', '-c', branch]);
-  const r = runLw(repo, ['start', 'tasks/2026-12-01-x.md'], TITLE);
+  const r = runHp(repo, ['start', 'tasks/2026-12-01-x.md'], TITLE);
   if (r.code !== 0) throw new Error(r.stderr);
   return repo;
 }
@@ -27,7 +27,7 @@ export function changeFiles(repo: string): void {
 export const indexFiles = (repo: string) => git(repo, ['diff', '--cached', '--name-only']).split('\n').filter(Boolean);
 
 export function writeConfig(repo: string, config: object): void {
-  writeFileSync(join(repo, '.loopwright', 'config.json'), JSON.stringify(config));
+  writeFileSync(join(repo, '.hewpin', 'config.json'), JSON.stringify(config));
 }
 
 export function installHook(repo: string, script: string, name = 'pre-commit'): void {
@@ -37,4 +37,4 @@ export function installHook(repo: string, script: string, name = 'pre-commit'): 
 }
 
 export const history = (repo: string) =>
-  JSON.parse(runLw(repo, ['status', '--history']).stdout).history as { event: string }[];
+  JSON.parse(runHp(repo, ['status', '--history']).stdout).history as { event: string }[];

@@ -24,7 +24,7 @@ describe('Windows CI and portable tests', () => {
   });
 
   it('mkfifo test is skipped on win32', () => {
-    const s = readRepoFile('test/hooks/lw.test.ts');
+    const s = readRepoFile('test/hooks/hp.test.ts');
     const i = s.indexOf('mkfifo');
     expect(i).toBeGreaterThan(-1);
     const before = s.slice(Math.max(0, s.lastIndexOf('\n  it', i) - 200), i);

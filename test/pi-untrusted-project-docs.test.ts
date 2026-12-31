@@ -9,5 +9,5 @@ it.each([
   expect(others).toEqual([]);
   expect(line).toMatch(/the workflow does not start/);
   expect(line).toMatch(noWarning);
-  expect(line).toMatch(/loads neither (loopwright's|the) skills nor (its|the) protections/);
+  expect(line).toMatch(/loads neither (Hewpin's|the) skills nor (its|the) protections/);
 });

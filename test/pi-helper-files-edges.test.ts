@@ -5,12 +5,12 @@ import { expect, it, vi } from 'vitest';
 import { GUARDED_ROLES } from './pi-install-helpers.js';
 import { helperExtension, piSession } from './pi-session-helpers.js';
 
-const agentFile = (role: string, { fields = 'description: d', list = `../extensions/loopwright/${role}.js` } = {}) =>
-  `---\nname: loopwright-${role}\n${fields}\nextensions:\n  - ${list}\n---\n\nbody\n`;
+const agentFile = (role: string, { fields = 'description: d', list = `../extensions/hewpin/${role}.js` } = {}) =>
+  `---\nname: hewpin-${role}\n${fields}\nextensions:\n  - ${list}\n---\n\nbody\n`;
 
 /** A home folder with the protection and a protected agent file of each role, and an empty folder to start pi in. */
 function folders() {
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-files-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-pi-files-')));
   const [home, cwd] = [join(root, 'home'), join(root, 'repo')];
   const write = (path: string, text: string) => {
     mkdirSync(dirname(path), { recursive: true });
@@ -18,9 +18,9 @@ function folders() {
     return path;
   };
   mkdirSync(cwd);
-  const globalFile = (role: string) => join(home, `.pi/agent/agents/loopwright-${role}.md`);
+  const globalFile = (role: string) => join(home, `.pi/agent/agents/hewpin-${role}.md`);
   for (const role of GUARDED_ROLES) {
-    write(join(home, `.pi/agent/extensions/loopwright/${role}.js`), '');
+    write(join(home, `.pi/agent/extensions/hewpin/${role}.js`), '');
     write(globalFile(role), agentFile(role));
   }
   const seen = async () => (await piSession(cwd, { home, others: [helperExtension()] })).seen();
@@ -75,7 +75,7 @@ it.each([
 
 it('a package that ends like the protection does not count as it', async () => {
   const { write, globalFile, seen } = folders();
-  write(globalFile('tester'), agentFile('tester', { list: 'npm:loopwright/tester.js' }));
+  write(globalFile('tester'), agentFile('tester', { list: 'npm:hewpin/tester.js' }));
   expect(await seen()).toBe(`helpers-unprotected: ${globalFile('tester')}`);
 });
 
@@ -84,7 +84,7 @@ it.each<[string, (made: ReturnType<typeof folders>) => void]>([
     'has no description',
     ({ write, repoFile }) => write(repoFile('own.md'), agentFile('tester', { fields: 'model: m', list: './x.ts' })),
   ],
-  ['has no frontmatter', ({ write, repoFile }) => write(repoFile('own.md'), 'name: loopwright-tester\n')],
+  ['has no frontmatter', ({ write, repoFile }) => write(repoFile('own.md'), 'name: hewpin-tester\n')],
   ['has another ending', ({ write, repoFile }) => write(repoFile('own.txt'), agentFile('tester', { list: './x.ts' }))],
   ['is a folder', ({ repoFile }) => mkdirSync(repoFile('own.md'), { recursive: true })],
   [
@@ -109,15 +109,15 @@ it.each<[string, (made: ReturnType<typeof folders>) => void]>([
 
 it('a helper without an agent file is named by its own name', async () => {
   const { write, globalFile, seen } = folders();
-  write(globalFile('reviewer'), agentFile('reviewer').replace('loopwright-reviewer', 'other'));
-  expect(await seen()).toBe('helpers-unprotected: loopwright-reviewer (no agent file)');
+  write(globalFile('reviewer'), agentFile('reviewer').replace('hewpin-reviewer', 'other'));
+  expect(await seen()).toBe('helpers-unprotected: hewpin-reviewer (no agent file)');
 });
 
 it('a pi without hooks takes back what it inherited from the pi that started it', async () => {
   const { cwd, home } = folders();
   const { pi, seen } = await piSession(cwd, { home });
-  vi.stubEnv('LOOPWRIGHT_PI', 'helpers-protected');
-  vi.stubEnv('LOOPWRIGHT_HOOKS', 'off');
+  vi.stubEnv('HEWPIN_PI', 'helpers-protected');
+  vi.stubEnv('HEWPIN_HOOKS', 'off');
   await pi.replaceSession('new');
   expect(seen()).toBeUndefined();
 });

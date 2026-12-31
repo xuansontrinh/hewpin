@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { addSubmodule, commitAll } from './fingerprint-submodule-helpers.js';
-import { git, makeBareRepo, makeRepo, runLw, startReviewTask } from './helpers.js';
+import { git, makeBareRepo, makeRepo, runHp, startReviewTask } from './helpers.js';
 
 export type SubRepoKind = { name: string; existedAtBase: boolean; make: (repo: string) => void };
 
@@ -47,6 +47,6 @@ export function repoWithSubRepo(kind: SubRepoKind): string {
 }
 
 export const verdict = (repo: string) => {
-  const r = runLw(repo, ['verdict', 'fail', '--round', '1']);
+  const r = runHp(repo, ['verdict', 'fail', '--round', '1']);
   if (r.code !== 0) throw new Error(r.stderr);
 };

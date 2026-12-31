@@ -13,9 +13,7 @@ function withOldSubfolderFile(mode: (typeof MODES)[number]) {
   mkdirSync(join(target.extension, 'lib'));
   writeFileSync(file, '// old\n');
   const manifestPath =
-    mode === 'repo'
-      ? join(target.repo, '.loopwright/manifest.json')
-      : join(target.home, '.config/loopwright/manifest.json');
+    mode === 'repo' ? join(target.repo, '.hewpin/manifest.json') : join(target.home, '.config/hewpin/manifest.json');
   const manifest = readJson(manifestPath);
   const path = mode === 'repo' ? relative(target.repo, file).replaceAll('\\', '/') : file;
   manifest.files.push({ path, sha256: sha256(readFileSync(file, 'utf8')) });

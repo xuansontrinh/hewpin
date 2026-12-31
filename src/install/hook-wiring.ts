@@ -1,4 +1,4 @@
-import type { Targets } from '../core/targets.js';
+import { REPO_HOME, type Targets } from '../core/targets.js';
 
 export interface HookSpec {
   event: string;
@@ -7,9 +7,6 @@ export interface HookSpec {
 }
 
 export type HookTool = 'claude' | 'codex';
-
-/** Substring identifying commands managed by loopwright. */
-export const MANAGED_HOOK_HINT = 'loopwright/hooks/';
 
 export function hookSpecs(tool: HookTool): HookSpec[] {
   return [
@@ -32,9 +29,9 @@ export function hookSpecs(tool: HookTool): HookSpec[] {
 
 export function hookCommand(tool: HookTool, targets: Targets, script: string): string {
   if (targets.mode === 'global') {
-    return `node "${targets.lwHome}/hooks/${script}" --tool ${tool}`;
+    return `node "${targets.hewpinHome}/hooks/${script}" --tool ${tool}`;
   }
   // `--show-cdup` never names the checkout folder, whose trailing line breaks `$(…)` would drop.
   const base = tool === 'claude' ? '$CLAUDE_PROJECT_DIR/' : './$(git rev-parse --show-cdup)';
-  return `node "${base}.agents/loopwright/hooks/${script}" --tool ${tool}`;
+  return `node "${base}${REPO_HOME}/hooks/${script}" --tool ${tool}`;
 }

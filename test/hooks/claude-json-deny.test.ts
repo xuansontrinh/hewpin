@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isolatedEnv, loadFixture, makeRepo, runLw } from './helpers.js';
+import { isolatedEnv, loadFixture, makeRepo, runHp } from './helpers.js';
 
 const HOOKS = resolve(__dirname, '../../content/hooks');
 const FIX = resolve(__dirname, '../fixtures/hooks');
@@ -22,15 +22,15 @@ function fixture(name: string, repo: string): string {
 function setup(stage: string): string {
   const repo = makeRepo();
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     '# Title\n\n## Goal\n\nShip the widget.\n\n## Decisions\n\n- D1: use sqlite\n\n## Acceptance criteria\n\n- AC1 first criterion\n',
   );
-  runLw(repo, ['start', TASK]);
-  runLw(repo, ['stage', 'test']);
+  runHp(repo, ['start', TASK]);
+  runHp(repo, ['stage', 'test']);
   mkdirSync(join(repo, 'test'));
   writeFileSync(join(repo, 'test/t.test.ts'), 'x');
-  expect(runLw(repo, ['lock', 'test/t.test.ts']).code).toBe(0);
-  if (stage !== 'test') runLw(repo, ['stage', stage]);
+  expect(runHp(repo, ['lock', 'test/t.test.ts']).code).toBe(0);
+  if (stage !== 'test') runHp(repo, ['stage', stage]);
   return repo;
 }
 
@@ -110,7 +110,7 @@ describe('stop gate on Claude Code', () => {
     const input = fixture('claude-stop', repo);
     for (let i = 1; i <= 3; i++) {
       expect(JSON.parse(run('stop-gate.mjs', 'claude', input, repo).stdout).decision).toBe('block');
-      const s = JSON.parse(runLw(repo, ['status', '--history']).stdout);
+      const s = JSON.parse(runHp(repo, ['status', '--history']).stdout);
       expect(s.history.at(-1)).toMatchObject({ event: 'stop-blocked', detail: String(i) });
     }
     const r = run('stop-gate.mjs', 'claude', input, repo);

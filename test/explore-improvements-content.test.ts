@@ -103,7 +103,7 @@ describe('explore narrower check result', () => {
 });
 
 describe('explore dirty working tree', () => {
-  it('skill reads dirty from lw.mjs explore and raises it at the outline gate', () => {
+  it('skill reads dirty from hewpin.mjs explore and raises it at the outline gate', () => {
     const body = skill();
     expect(body).toContain('dirty');
     const setup = body.split(/^## Setup/m)[1]!.split(/^## Stages/m)[0]!;

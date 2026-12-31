@@ -30,7 +30,7 @@ const CHECKS: [name: string, ...words: RegExp[]][] = [
 
 /** Runs the check from an empty folder; `temp` is its temp dir and `own` holds everything that belongs to the user. */
 function checkPi(args: (extension: string) => string[], path: string) {
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-check-pi-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-check-pi-')));
   const [own, temp] = [join(root, 'own'), join(root, 'temp')];
   const [home, cwd, extension] = ['home', 'cwd', 'subagents'].map((name) => join(own, name)) as [
     string,
@@ -98,7 +98,7 @@ function linkPi(bin: string): void {
 
 /** A pi that saves a session, as the real one does, and then ends without doing anything; `started` exists once it ran. */
 function idlePi(exit: number) {
-  const bin = mkdtempSync(join(tmpdir(), 'lw-idle-pi-'));
+  const bin = mkdtempSync(join(tmpdir(), 'hp-idle-pi-'));
   const started = join(bin, 'started');
   const cli = join(bin, PI_CLI);
   mkdirSync(dirname(cli), { recursive: true });

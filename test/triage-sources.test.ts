@@ -8,7 +8,7 @@ const issueCommands = (kind: 'list' | 'view', text = body()) =>
     .filter((command) => / (--|<)/.test(command) && !command.includes('--comments'));
 const jsonFields = (command: string) => /--json[ =]['"]?([\w,]+)/.exec(command)?.[1]?.split(',') ?? [];
 
-describe('loopwright-triage reading GitHub issues', () => {
+describe('hewpin-triage reading GitHub issues', () => {
   it('lists all open issues with an explicit high limit', () => {
     const commands = issueCommands('list');
     expect(commands).not.toEqual([]);
@@ -59,7 +59,7 @@ describe('loopwright-triage reading GitHub issues', () => {
   });
 });
 
-describe('loopwright-triage without a source it can read', () => {
+describe('hewpin-triage without a source it can read', () => {
   it('says why when gh is missing, signed out or fails, and offers own tasks or pasted issues', () => {
     expect(
       itemsWith(
@@ -79,9 +79,9 @@ describe('loopwright-triage without a source it can read', () => {
   });
 });
 
-describe("loopwright-triage reading loopwright's own tasks", () => {
+describe("hewpin-triage reading Hewpin's own tasks", () => {
   it('reads them from the task list of the state tool', () => {
-    expect(body()).toContain('node "{{LW_HOME}}/hooks/lw.mjs" tasks');
+    expect(body()).toContain('node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" tasks');
   });
 
   it('covers stubs, paused tasks with their reason and tasks in progress in every worktree', () => {

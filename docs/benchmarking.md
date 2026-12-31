@@ -1,6 +1,6 @@
 # Benchmarking token cost
 
-How to measure what a loopwright task costs on the main thread, so two loopwright versions can be compared. For maintainers; Claude Code only, because the report reads Claude Code transcripts.
+How to measure what a Hewpin task costs on the main thread, so two Hewpin versions can be compared. For maintainers; Claude Code only, because the report reads Claude Code transcripts.
 
 The benchmark runs one fixed task twice: once on the installed version you want as the baseline, once after installing the version you want to test. Both runs must use the same model, the same billing mode (a Claude subscription, or an API key with usage credits) and the same answers at every gate, which the answer sheet below fixes. One run is one sample, so treat a small difference as noise.
 
@@ -10,18 +10,18 @@ The benchmark runs one fixed task twice: once on the installed version you want 
 npm run check:cost
 ```
 
-Run this in the loopwright checkout, on the branch with your change. It takes under a minute and prints the bytes of each skill, agent file and prompt, of `CLAUDE.md` and its topic pages in `docs/agents/`, and of the main `lw.mjs` command outputs with 0 and with 68 locked files. Each line compares the commit where the branch left `main` with your working files, uncommitted changes included. The check looks at your local `main` and at `origin/main` as last fetched, and uses the newer of the two commits. The commands run in throwaway repositories, so your task and home folder stay as they are.
+Run this in the Hewpin checkout, on the branch with your change. It takes under a minute and prints the bytes of each skill, agent file and prompt, of `CLAUDE.md` and its topic pages in `docs/agents/`, and of the main `hewpin.mjs` command outputs with 0 and with 68 locked files. Each line compares the commit where the branch left `main` with your working files, uncommitted changes included. The check looks at your local `main` and at `origin/main` as last fetched, and uses the newer of the two commits. The commands run in throwaway repositories, so your task and home folder stay as they are.
 
 The command lines also show the median run time. A few milliseconds between two runs are noise. The check never fails because something grew; the cost check rule in [CLAUDE.md](../CLAUDE.md) (Conventions) says what to do then. It does not show how a wording change affects what a model does; the benchmark below does.
 
 ## Run the task
 
-1. From the loopwright checkout, copy the fixture to a temp folder named after the run, and make it a git repo. Use `baseline` for the first run and `after` for the second, so each run has its own folder and its own transcripts:
+1. From the Hewpin checkout, copy the fixture to a temp folder named after the run, and make it a git repo. Use `baseline` for the first run and `after` for the second, so each run has its own folder and its own transcripts:
 
    ```bash
    RUN=baseline
-   cp -r bench/fixture /tmp/lw-bench-$RUN
-   cd /tmp/lw-bench-$RUN
+   cp -r bench/fixture /tmp/hp-bench-$RUN
+   cd /tmp/hp-bench-$RUN
    git init
    git add -A
    git commit -m "fixture"
@@ -30,7 +30,7 @@ The command lines also show the median run time. A few milliseconds between two 
 
    The tests pass before you start.
 
-2. Start Claude Code in `/tmp/lw-bench-baseline` (or `/tmp/lw-bench-after`) and run `/loopwright-flow`. When the run is done, return to the loopwright checkout for the report.
+2. Start Claude Code in `/tmp/hp-bench-baseline` (or `/tmp/hp-bench-after`) and run `/hewpin-flow`. When the run is done, return to the Hewpin checkout for the report.
 3. Paste this goal, word for word:
 
    ```text
@@ -52,7 +52,7 @@ Earlier recorded results came from the flow with two questions about the plan (t
 | Keep-or-stub question (work beyond the goal) | Keep it in this task |
 | Low-impact batch | `ok` |
 | The one question about the proposal | Confirm, with tier `standard`, profile `balanced` and defaults for the rest. On the second run, when a fresh session is offered, take it, then follow the instruction it prints |
-| Fresh session offer after a stage (large tier only, and only when loopwright asks) | Continue here |
+| Fresh session offer after a stage (large tier only, and only when Hewpin asks) | Continue here |
 | Tester report (`Uncovered`, `Needs`) | Accept as written |
 | Implementer report (`Deviations`) | Accept as written |
 | Blocked check that cannot run on the host either | Go on without it |
@@ -66,7 +66,7 @@ Earlier recorded results came from the flow with two questions about the plan (t
 | Siblings of the fixed bug (fix tasks only) | List them as follow-ups |
 | Fix-round cap reached | Stop the run and note it; do not compare it |
 | Done: `AGENTS.md` or docs proposals | Decline each |
-| Done: offer to run `loopwright-tidy` (instruction files over a size limit) | No |
+| Done: offer to run `hewpin-tidy` (instruction files over a size limit) | No |
 | Done: commit message and PR draft, and the commit question | Accept the draft; decline the commit |
 
 Run the task to Done. A run that stops early or answers a gate differently is not comparable.
@@ -77,23 +77,23 @@ Claude Code stores each session as a transcript named after its id, in a project
 
 ```bash
 RUN=baseline
-ls -t ~/.claude/projects/*lw-bench-$RUN/*.jsonl | head -1
+ls -t ~/.claude/projects/*hp-bench-$RUN/*.jsonl | head -1
 ```
 
 The file name without `.jsonl` is the session id. If you cleared the context during the run, the run has more than one transcript; pass the run's project folder, and the report covers each:
 
 ```bash
-ls -d ~/.claude/projects/*lw-bench-$RUN
+ls -d ~/.claude/projects/*hp-bench-$RUN
 ```
 
 ## Report each run
 
-Run these from the loopwright checkout. Read the transcript with the usage report. A session id, a transcript path or a folder of transcripts all work:
+Run these from the Hewpin checkout. Read the transcript with the usage report. A session id, a transcript path or a folder of transcripts all work:
 
 ```bash
 RUN=baseline
-node scripts/usage-report.mjs ~/.claude/projects/*lw-bench-$RUN
-node scripts/usage-report.mjs ~/.claude/projects/*lw-bench-$RUN --json > $RUN.json
+node scripts/usage-report.mjs ~/.claude/projects/*hp-bench-$RUN
+node scripts/usage-report.mjs ~/.claude/projects/*hp-bench-$RUN --json > $RUN.json
 ```
 
 Set `RUN=after` for the second run.
@@ -116,21 +116,20 @@ Report the real change in each, whichever way it goes. The benchmark does not ex
 
 ## Measure a starting context
 
-Every session and helper begins by reading its [starting context](enforcement.md#starting-context-and-saved-texts), so its size is a cost of each. To see it for a real task, run this in the worktree of the task. It prints the length of every part for each role, and each part stays under 30,000 characters:
+Every session and helper begins by reading its [starting context](enforcement.md#starting-context-and-saved-texts), so its size is a cost of each. For an active task, [set up the state tool](installation.md#run-the-state-tool) and run this in the same shell at the task's worktree root. It prints the length of every part for each role, and each part stays under 30,000 characters:
 
 ```bash
-LW="$HOME/.config/loopwright/hooks/lw.mjs"
 for ROLE in main tester implementer reviewer; do
-  node "$LW" context "$ROLE" > /dev/null || exit 1
+  node "$HEWPIN" context "$ROLE" > /dev/null || exit 1
   N=1
-  while PART=$(node "$LW" context "$ROLE" --part "$N" 2> /dev/null); do
+  while PART=$(node "$HEWPIN" context "$ROLE" --part "$N" 2> /dev/null); do
     echo "$ROLE, part $N: ${#PART} characters"
     N=$((N + 1))
   done
 done
 ```
 
-For the reviewer this is the blind pass. To see what the label for one-time steps saves, run it before and after labeling them with `lw.mjs edit D<n> --once </dev/null`. The number for `main` drops only when the next stage begins.
+For the reviewer this is the blind pass. To measure the effect of labeling a one-time step, set `DECISION` to its decision id from the task file. Compare the sizes before and after `node "$HEWPIN" edit "$DECISION" --once </dev/null`. The number for `main` drops only when the next stage begins.
 
 ## Results
 

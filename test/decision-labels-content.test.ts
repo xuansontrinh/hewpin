@@ -22,17 +22,17 @@ describe('decision labels', () => {
     ['the steps of Plan', () => readSkill('plan'), 3],
     ['the override step', () => readContent('prompts/user-overrides.md'), 1],
   ])('are pointed to, with how a decision is written, by %s that give the whole command', (_name, text, count) => {
-    const steps = lines(text(), /add decision --tag asked[^`]*<<'LW_TEXT'/);
+    const steps = lines(text(), /add decision --tag asked[^`]*<<'HEWPIN_TEXT'/);
     expect(steps).toHaveLength(count);
-    for (const step of steps) expect(step).toContain(`written and labeled as \`{{LW_HOME}}/${PROCEDURE}\` says`);
+    for (const step of steps) expect(step).toContain(`written and labeled as \`{{HEWPIN_HOME}}/${PROCEDURE}\` says`);
   });
 
   it('are set in Plan from the first answer on, and on earlier decisions once the slices exist', () => {
     const plan = readSkill('plan');
     expect(lines(plan, 'add decision --tag asked --resolves', PROCEDURE)).toHaveLength(1);
     const pass = plan.indexOf('label each one that matters to one slice only');
-    expect(pass).toBeGreaterThan(plan.indexOf('lw.mjs" add slice'));
-    expect(plan.slice(pass)).toMatch(/^[^\n]*lw\.mjs" edit D<n> --slice S<n> <\/dev\/null/);
+    expect(pass).toBeGreaterThan(plan.indexOf('hewpin.mjs" add slice'));
+    expect(plan.slice(pass)).toMatch(/^[^\n]*hewpin\.mjs" edit D<n> --slice S<n> <\/dev\/null/);
   });
 });
 

@@ -1,9 +1,9 @@
 import type { HookSpec } from './hook-wiring.js';
 
-export const CODEX_BEGIN = '# BEGIN loopwright';
-export const CODEX_END = '# END loopwright';
+export const CODEX_BEGIN = '# BEGIN hewpin';
+export const CODEX_END = '# END hewpin';
 
-const BLOCK_RE = /^# BEGIN loopwright[ \t]*\r?\n[\s\S]*?^# END loopwright[ \t]*(?:\r?\n|$)/m;
+const BLOCK_RE = /^# BEGIN hewpin[ \t]*\r?\n[\s\S]*?^# END hewpin[ \t]*(?:\r?\n|$)/m;
 
 function tomlString(value: string): string {
   if (!value.includes("'") && !/[\r\n]/.test(value)) return `'${value}'`;

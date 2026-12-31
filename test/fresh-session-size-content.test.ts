@@ -30,8 +30,8 @@ describe('the fresh session offer in the flow skill', () => {
   });
 
   it('saves the notes and the handoff note of a large task whether it asks or not', () => {
-    expect(lines(offer, /\bnotes?\b/i, /whether (or not )?(it|loopwright) asks|asks? or not/i)).not.toEqual([]);
-    expect(offer.indexOf('lw.mjs" save note')).toBeLessThan(offer.indexOf('lw.mjs" await-user'));
+    expect(lines(offer, /\bnotes?\b/i, /whether (or not )?(it|hewpin) asks|asks? or not/i)).not.toEqual([]);
+    expect(offer.indexOf('hewpin.mjs" save note')).toBeLessThan(offer.indexOf('hewpin.mjs" await-user'));
   });
 
   it('is listed among the gates as asked only when the answer says so', () => {
@@ -43,7 +43,7 @@ describe('the plan confirmation', () => {
   const confirm = section(plan, /^## 6\. Proposal/);
 
   it('reads how full the conversation is', () => {
-    expect(confirm).toContain('lw.mjs" conversation');
+    expect(confirm).toContain('hewpin.mjs" conversation');
   });
 
   it('says how full the conversation is, when that is known', () => {
@@ -61,7 +61,7 @@ describe('after a review passes on a large task', () => {
 });
 
 describe('the pi rules', () => {
-  it('cover how loopwright knows how full a pi conversation is', () => {
+  it('cover how Hewpin knows how full a pi conversation is', () => {
     expect(lines(readContent('prompts/pi-sessions.md'), /how full|size of the conversation/i)).not.toEqual([]);
   });
 });
@@ -96,9 +96,9 @@ describe('the other pages about the fresh session offer', () => {
     expect(lines(readRepoFile('docs/dogfood-checklist.md'), /^- \[ \]/, OFFER, /minor/i)).not.toEqual([]);
   });
 
-  it('answer it in the benchmark only when loopwright asks', () => {
+  it('answer it in the benchmark only when Hewpin asks', () => {
     const rows = lines(readRepoFile('docs/benchmarking.md'), /^\|/, OFFER, /\bstage\b/i);
-    expect(rows.filter((row) => /only (when|if)|when (it|loopwright) asks|`ask`/i.test(row))).not.toEqual([]);
+    expect(rows.filter((row) => /only (when|if)|when (it|hewpin) asks|`ask`/i.test(row))).not.toEqual([]);
   });
 
   it('say in the enforcement docs how the size is read in Claude Code and pi', () => {

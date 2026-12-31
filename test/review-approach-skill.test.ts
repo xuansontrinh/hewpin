@@ -13,7 +13,7 @@ describe('review skill approach advice', () => {
   it('checks each blocking finding by reading cited lines, proof and named decisions, before the fix round starts', () => {
     expect(lines(outcome, /cited lines/, /proof/, /decision/)).not.toEqual([]);
     expect(outcome.indexOf('cited lines')).toBeGreaterThan(-1);
-    expect(outcome.indexOf('cited lines')).toBeLessThan(outcome.indexOf('/loopwright-build'));
+    expect(outcome.indexOf('cited lines')).toBeLessThan(outcome.indexOf('/hewpin-build'));
   });
 
   it('does not run the full test suite for the check', () => {

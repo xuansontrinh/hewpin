@@ -25,7 +25,7 @@ interface Setup {
 }
 
 function setup(): Setup {
-  const root = mkdtempSync(join(tmpdir(), 'lw-wf-'));
+  const root = mkdtempSync(join(tmpdir(), 'hp-wf-'));
   dirs.push(root);
   const origin = join(root, 'origin.git');
   const work = join(root, 'work');
@@ -38,7 +38,7 @@ function setup(): Setup {
   git(work, 'config', 'user.name', 't');
   git(work, 'config', 'commit.gpgsign', 'false');
   git(work, 'config', 'tag.gpgsign', 'false');
-  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'loopwright', version: '0.1.5' }));
+  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'hewpin', version: '0.1.5' }));
   git(work, 'add', '.');
   git(work, 'commit', '-q', '-m', 'one');
   const other = git(work, 'rev-parse', 'HEAD');
@@ -48,24 +48,60 @@ function setup(): Setup {
   const sha = git(work, 'rev-parse', 'HEAD');
   git(work, 'remote', 'add', 'origin', origin);
   git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
-  // npm: version not on npm; gh: no release yet.
-  for (const bin of ['npm', 'gh']) {
-    writeFileSync(join(stubs, bin), '#!/bin/sh\nexit 1\n');
-    chmodSync(join(stubs, bin), 0o755);
-  }
+  // npm view is-even@latest versions --json (https://docs.npmjs.com/cli/v11/commands/npm-view/)
+  const npm = join(stubs, 'npm');
+  writeFileSync(npm, `#!/bin/sh\necho '["0.1.0", "0.1.1", "0.1.2", "1.0.0"]'\n`);
+  chmodSync(npm, 0o755);
   return { work, sha, other, origin, stubs };
 }
 
-function runDetect(s: Setup) {
+function runDetect(s: Setup, version = '0.1.5') {
   const out = join(s.work, '..', 'gh-output');
   writeFileSync(out, '');
   const r = spawnSync('bash', ['-e', '-c', stepScript(PUBLISH, 'Detect unreleased version')], {
     cwd: s.work,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${s.stubs}:${process.env.PATH}`, SHA: s.sha, GITHUB_OUTPUT: out, GH_TOKEN: 'x' },
+    env: {
+      ...process.env,
+      PATH: `${s.stubs}:${process.env.PATH}`,
+      SHA: s.sha,
+      GITHUB_OUTPUT: out,
+      APPROVED_VERSION: version,
+    },
   });
   return { status: r.status, output: readFileSync(out, 'utf8'), stderr: r.stderr + r.stdout };
 }
+
+describe('publish.yml staging guard', () => {
+  it.each([
+    { name: 'hewpin', private: true, version: '0.1.5' },
+    { name: 'other', version: '0.1.5' },
+    { name: 'hewpin', version: '0.1.6' },
+  ])('refuses a package outside the approval: %j', (pkg) => {
+    const s = setup();
+    writeFileSync(join(s.work, 'package.json'), JSON.stringify(pkg));
+    const result = runDetect(s);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('approved version');
+    expect(result.output).not.toContain('release=true');
+  });
+
+  it('skips a version already published, including one older than latest', () => {
+    const s = setup();
+    writeFileSync(join(s.work, 'package.json'), JSON.stringify({ name: 'hewpin', version: '0.1.1' }));
+    const result = runDetect(s, '0.1.1');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('release=false');
+  });
+
+  it('does not stage on a registry error', () => {
+    const s = setup();
+    writeFileSync(join(s.stubs, 'npm'), '#!/bin/sh\nexit 1\n');
+    const result = runDetect(s);
+    expect(result.status).not.toBe(0);
+    expect(result.output).not.toContain('release=true');
+  });
+});
 
 describe('publish.yml tag guard', () => {
   it('references git ls-remote and the peeled tag in the detect step', () => {
@@ -74,7 +110,7 @@ describe('publish.yml tag guard', () => {
     expect(script).toContain('^{}');
   });
 
-  it('no remote tag releases normally', () => {
+  it('allows staging with no remote tag', () => {
     const r = runDetect(setup());
     expect(r.status).toBe(0);
     expect(r.output).toContain('release=true');

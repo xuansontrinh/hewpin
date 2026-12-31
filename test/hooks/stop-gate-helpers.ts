@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { expect } from 'vitest';
 import { copiedTask } from './copied-task.js';
-import { blockReason, isolatedEnv, loadFixture, makeRepo, runLw } from './helpers.js';
+import { blockReason, isolatedEnv, loadFixture, makeRepo, runHp } from './helpers.js';
 
 const HOOKS = resolve(__dirname, '../../content/hooks');
 const FIX = resolve(__dirname, '../fixtures/hooks');
@@ -32,18 +32,18 @@ export function run(
 export const buildTask = (stage = 'build', locked = 'test/t.test.ts'): string =>
   copiedTask(`build task ${stage} ${locked}`, () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, '.loopwright/tasks/t.md'), '# T\n\n## Goal\n\nShip it.\n');
-    runLw(repo, ['start', 'tasks/t.md']);
-    runLw(repo, ['stage', 'test']);
+    writeFileSync(join(repo, '.hewpin/tasks/t.md'), '# T\n\n## Goal\n\nShip it.\n');
+    runHp(repo, ['start', 'tasks/t.md']);
+    runHp(repo, ['stage', 'test']);
     mkdirSync(dirname(join(repo, locked)), { recursive: true });
     writeFileSync(join(repo, locked), 'x');
-    expect(runLw(repo, ['lock', locked]).code).toBe(0);
-    runLw(repo, ['stage', 'build']);
-    if (stage !== 'build') runLw(repo, ['stage', stage]);
+    expect(runHp(repo, ['lock', locked]).code).toBe(0);
+    runHp(repo, ['stage', 'build']);
+    if (stage !== 'build') runHp(repo, ['stage', stage]);
     return repo;
   });
 
-export const status = (repo: string) => JSON.parse(runLw(repo, ['status', '--history']).stdout);
+export const status = (repo: string) => JSON.parse(runHp(repo, ['status', '--history']).stdout);
 
 /** Blocks one stop first, so a role session that resets or adds to the stop count shows. */
 export function expectRoleStopsPass(repo: string, stop: (role?: string) => ReturnType<typeof run>) {

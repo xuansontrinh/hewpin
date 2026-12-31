@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect } from 'vitest';
 import { DEFAULT_CONFIG } from '../../src/core/config.js';
-import { makeRepo, runLw } from './helpers.js';
+import { makeRepo, runHp } from './helpers.js';
 
 export const TASK = 'tasks/t.md';
 
@@ -69,7 +69,7 @@ const fs = require('fs');
 const argv = process.argv.slice(2);
 const env = process.env;
 const log = (extra) =>
-  fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ argv, hooks: env.LOOPWRIGHT_HOOKS ?? null, cwd: process.cwd(), ...extra }) + '\\n');
+  fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ argv, hooks: env.HEWPIN_HOOKS ?? null, cwd: process.cwd(), ...extra }) + '\\n');
 const hang = () => setInterval(() => {}, 1000);
 const work = argv.includes('-C') ? argv[argv.indexOf('-C') + 1] : process.cwd();
 
@@ -109,7 +109,7 @@ if (argv[0] === 'doctor') {
  * that logs every call to `calls`. `FAKE_*` variables passed in the env of a command steer its answers.
  */
 export function codexEnv(installed: boolean) {
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-codex-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-codex-')));
   const bin = join(root, 'bin');
   mkdirSync(bin);
   symlinkSync(process.execPath, join(bin, 'node'));
@@ -147,10 +147,10 @@ export function startedRepo(
 ): string {
   const repo = makeRepo();
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     `# T\n\nstatus: active\nstage: plan\nprofile: ${opts.profile ?? 'balanced'}\n\n## Goal\n\nx\n`,
   );
-  expect(runLw(repo, ['start', TASK]).code).toBe(0);
+  expect(runHp(repo, ['start', TASK]).code).toBe(0);
   const config = {
     ...DEFAULT_CONFIG,
     crossAgentReview: opts.crossAgentReview ?? 'codex',
@@ -163,7 +163,7 @@ export function startedRepo(
       },
     },
   };
-  writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify(config));
+  writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify(config));
   return repo;
 }
 
@@ -173,7 +173,7 @@ export function briefReviewer(
   env: Record<string, string>,
   claudeTool = true,
 ): { reviewer?: { cli: string; reason: string; effort?: string; model?: string } } {
-  const r = runLw(repo, ['brief', 'reviewer', ...(claudeTool ? ['--tool', 'claude'] : [])], undefined, env);
+  const r = runHp(repo, ['brief', 'reviewer', ...(claudeTool ? ['--tool', 'claude'] : [])], undefined, env);
   expect(r.code).toBe(0);
   return JSON.parse(r.stdout);
 }

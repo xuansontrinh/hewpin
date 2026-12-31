@@ -11,7 +11,7 @@ describe('the Review skill after a pass', () => {
     expect(line).toContain('mark S<n> passed');
     expect(tested).toBeGreaterThan(-1);
     expect(todo).toBeGreaterThan(tested);
-    expect(line.slice(tested, todo)).toContain('/loopwright-build');
+    expect(line.slice(tested, todo)).toContain('/hewpin-build');
   });
 
   it('moves the task to a remaining tested slice before any todo slice when it makes the fresh session offer', () => {

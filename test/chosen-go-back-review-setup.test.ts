@@ -9,9 +9,9 @@ describe('a new session that goes on with a chosen go-back to Plan', () => {
     return found!;
   };
 
-  it('runs the `reopen plan` with its slices, then /loopwright-plan', () => {
+  it('runs the `reopen plan` with its slices, then /hewpin-plan', () => {
     expect(step()).toMatch(/--slice|\bslices\b/);
-    expect(step()).toContain('/loopwright-plan');
+    expect(step()).toContain('/hewpin-plan');
   });
 
   it('adds no second scope-change line and runs no review pass or `stage` command before it', () => {

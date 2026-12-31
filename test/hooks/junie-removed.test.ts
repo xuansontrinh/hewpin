@@ -8,7 +8,7 @@ import { buildTask } from './stop-gate-helpers.js';
 
 const FIX = resolve(__dirname, '../fixtures/hooks');
 
-describe('lw.mjs instructions in a repository with .junie guideline files', () => {
+describe('hewpin.mjs instructions in a repository with .junie guideline files', () => {
   const LINKS = 'See [more](/docs/more.md) and [gone](/docs/gone.md).\n';
 
   it.each([
@@ -38,7 +38,7 @@ describe.each(['claude', 'codex'])('hooks with --tool %s', (tool) => {
   function fromElsewhere(script: string, kind: string, toolInput: Record<string, string> = {}) {
     const payload = loadFixture(join(FIX, `${tool}-${kind}.json`), buildTask());
     Object.assign(payload.tool_input ?? {}, toolInput);
-    return runHook(script, tool, JSON.stringify(payload), mkdtempSync(join(tmpdir(), 'lw-elsewhere-')));
+    return runHook(script, tool, JSON.stringify(payload), mkdtempSync(join(tmpdir(), 'hp-elsewhere-')));
   }
 
   it('the locked-test guard finds the repository from cwd in the payload', () => {

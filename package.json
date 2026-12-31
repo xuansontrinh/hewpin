@@ -1,15 +1,16 @@
 {
-  "name": "loopwright",
+  "name": "hewpin",
+  "private": true,
   "author": "Xuan Son Trinh",
   "version": "0.1.18",
   "description": "Agent workflow installer for Claude Code, Codex and pi",
   "type": "module",
   "bin": {
-    "loopwright": "./dist/cli.js"
+    "hewpin": "./dist/cli.js"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/xuansontrinh/loopwright.git"
+    "url": "https://github.com/xuansontrinh/hewpin.git"
   },
   "scripts": {
     "build": "tsdown",

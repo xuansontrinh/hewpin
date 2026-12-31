@@ -11,7 +11,7 @@ describe('installation doc', () => {
 
   it('keeps tasks and state per worktree, with config and manifest in the main checkout', () => {
     const s = sec();
-    expect(s).toMatch(/each worktree[^\n]*(tasks|\.loopwright)/i);
+    expect(s).toMatch(/each worktree[^\n]*(tasks|\.hewpin)/i);
     expect(s).toMatch(/config\.json/);
     expect(s).toMatch(/manifest\.json/);
     expect(s).toMatch(/main (checkout|worktree)/i);
@@ -23,9 +23,9 @@ describe('installation doc', () => {
     );
   });
 
-  it('no longer says all worktrees share one .loopwright or that tasks survive removal', () => {
+  it('no longer says all worktrees share one .hewpin or that tasks survive removal', () => {
     const s = sec();
-    expect(s).not.toMatch(/share one `\.loopwright\/`/);
+    expect(s).not.toMatch(/share one `\.hewpin\/`/);
     expect(s).not.toMatch(/survive removing/i);
   });
 });
@@ -33,11 +33,11 @@ describe('installation doc', () => {
 describe('workflow doc', () => {
   it('describes the handoff to a new worktree and session', () => {
     const w = readRepoFile('docs/workflow.md');
-    expect(w).toContain('lw.mjs tasks');
-    expect(w).toContain('lw.mjs worktree');
-    expect(w).toContain('lw.mjs carry');
+    expect(w).toContain('hewpin.mjs tasks');
+    expect(w).toContain('hewpin.mjs worktree');
+    expect(w).toContain('hewpin.mjs carry');
     expect(w).toMatch(/new session/i);
-    expect(w).toContain('claude "/loopwright-flow"');
+    expect(w).toContain('claude "/hewpin-flow"');
     expect(w).toMatch(/occupied/i);
   });
 });

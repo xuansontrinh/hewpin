@@ -24,7 +24,7 @@ describe('realpathResolve', () => {
 
   it('falls back to JS realpathSync when impl throws', async () => {
     const lib = await import(pathToFileURL(LIB).href);
-    const dir = mkdtempSync(join(tmpdir(), 'lw-rp-'));
+    const dir = mkdtempSync(join(tmpdir(), 'hp-rp-'));
     dirs.push(dir);
     const out = lib.realpathResolve(dir, () => {
       throw new Error('native failed');
@@ -36,7 +36,7 @@ describe('realpathResolve', () => {
     const lib = await import(pathToFileURL(LIB).href);
     expect(typeof lib.realpathResolve).toBe('function');
     expect(() =>
-      lib.realpathResolve(join(tmpdir(), 'lw-does-not-exist-xyz'), () => {
+      lib.realpathResolve(join(tmpdir(), 'hp-does-not-exist-xyz'), () => {
         throw new Error('native failed');
       }),
     ).toThrow();

@@ -89,7 +89,7 @@ describe('init', () => {
     const repo = createTempGitRepo();
     const r = runCli(repo, ['init']);
     expect(r.exitCode).toBe(0);
-    const installed = join(repo, '.agents/loopwright/prompts/glossary.md');
+    const installed = join(repo, '.agents/hewpin/prompts/glossary.md');
     expect(existsSync(installed)).toBe(true);
     expect(readFileSync(installed, 'utf8')).toBe(readContent('prompts/glossary.md'));
   });

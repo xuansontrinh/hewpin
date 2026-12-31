@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lines, readContent, readSkill } from './helpers.js';
-import { refused } from './hooks/lw-write-helpers.js';
+import { refused } from './hooks/hp-write-helpers.js';
 import { slicedTask } from './hooks/work-items-fixtures.js';
 
 describe.each([

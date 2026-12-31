@@ -71,7 +71,7 @@ describe('prettier config, no ESLint', () => {
 });
 
 describe('ignores', () => {
-  const dirs = ['dist', '.loopwright', 'research', '.claude', '.codex', 'node_modules'];
+  const dirs = ['dist', '.hewpin', 'research', '.claude', '.codex', 'node_modules'];
 
   it('.prettierignore lists generated and local dirs and AGENTS.md', () => {
     expect(existsSync(join(root, '.prettierignore'))).toBe(true);

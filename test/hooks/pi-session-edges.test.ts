@@ -71,15 +71,15 @@ it('edit looks no further than a file that stands where the typed path has a fol
 
 it("a helper's role stays out of the environment of the commands it runs", async () => {
   await startPi(buildTask(), { entry: 'tester' });
-  expect(process.env['LOOPWRIGHT_ROLE']).toBeUndefined();
+  expect(process.env['HEWPIN_ROLE']).toBeUndefined();
 });
 
-it('a reload that no longer finds loopwright takes back what it reported to bash commands', async () => {
-  vi.stubEnv('LOOPWRIGHT_PI', undefined);
+it('a reload that no longer finds Hewpin takes back what it reported to bash commands', async () => {
+  vi.stubEnv('HEWPIN_PI', undefined);
   const copy = contentCopy();
   const pi = await startPi(buildTask(), { copies: [copy] });
-  expect(process.env['LOOPWRIGHT_PI']).toBeTruthy();
+  expect(process.env['HEWPIN_PI']).toBeTruthy();
   writeFileSync(join(copy, 'pi/index.js'), 'export default () => {};\n');
   await pi.replaceSession('reload');
-  expect(process.env['LOOPWRIGHT_PI']).toBeUndefined();
+  expect(process.env['HEWPIN_PI']).toBeUndefined();
 });

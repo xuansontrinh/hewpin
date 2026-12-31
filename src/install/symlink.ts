@@ -116,7 +116,7 @@ export class SymlinkUnavailableError extends Error {
 
 /** Create and remove a throwaway link so a failure surfaces before anything is deleted. */
 function probeSymlink(root: string): void {
-  const probe = join(root, '.claude', `.lw-link-probe-${process.pid}`);
+  const probe = join(root, '.claude', `.hewpin-link-probe-${process.pid}`);
   try {
     createSymlink('probe-target', probe);
   } catch (e) {

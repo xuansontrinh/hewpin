@@ -8,7 +8,7 @@ import { createTempGitRepo, readJson, runCli } from './helpers.js';
 const SCRIPT = 'plain-questions.mjs';
 const ASK_HOOK = { event: 'PreToolUse', matcher: 'AskUserQuestion', script: SCRIPT };
 const SETTINGS = '.claude/settings.json';
-const INSTALLED = `.agents/loopwright/hooks/${SCRIPT}`;
+const INSTALLED = `.agents/hewpin/hooks/${SCRIPT}`;
 
 const askEntries = (settings: any): any[] =>
   (settings.hooks?.PreToolUse ?? []).filter((g: any) => g.matcher === 'AskUserQuestion');
@@ -32,8 +32,8 @@ describe('question check install lifecycle', () => {
   let home: string;
   const run = (args: string[]) => runCli(repo, args, { home });
   beforeEach(() => {
-    repo = createTempGitRepo('lw-pq-');
-    home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    repo = createTempGitRepo('hp-pq-');
+    home = mkdtempSync(join(tmpdir(), 'hp-h-'));
   });
 
   it('init wires one PreToolUse hook on AskUserQuestion that runs the installed script', () => {
@@ -42,17 +42,17 @@ describe('question check install lifecycle', () => {
     expect(entries).toHaveLength(1);
     expect(entries[0].hooks).toHaveLength(1);
     expect(entries[0].hooks[0].type).toBe('command');
-    expect(entries[0].hooks[0].command).toContain(`.agents/loopwright/hooks/${SCRIPT}`);
+    expect(entries[0].hooks[0].command).toContain(`.agents/hewpin/hooks/${SCRIPT}`);
     expect(entries[0].hooks[0].command).toMatch(/--tool claude$/);
     expect(existsSync(join(repo, INSTALLED))).toBe(true);
   });
 
-  it('a global init wires it to the script in the loopwright home', () => {
+  it('a global init wires it to the script in the Hewpin home', () => {
     expect(run(['init', '--global', '--force']).exitCode).toBe(0);
     const entries = askEntries(readJson(join(home, SETTINGS)));
     expect(entries).toHaveLength(1);
     expect(entries[0].hooks[0].command).toContain(`/hooks/${SCRIPT}`);
-    expect(existsSync(join(home, '.config/loopwright/hooks', SCRIPT))).toBe(true);
+    expect(existsSync(join(home, '.config/hewpin/hooks', SCRIPT))).toBe(true);
   });
 
   it('the locked-test guard keeps its own matcher next to it', () => {

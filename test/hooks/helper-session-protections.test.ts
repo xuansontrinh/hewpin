@@ -17,9 +17,9 @@ import {
 const REFUSED = 'locked acceptance test';
 
 const HELPERS: [who: string, payload: object, env: NodeJS.ProcessEnv][] = [
-  ['a subagent', { agent_id: 'agent-1', agent_type: 'loopwright-implementer' }, {}],
-  ['a headless session started as a role agent', { agent_type: 'loopwright-implementer' }, {}],
-  ['a session started with LOOPWRIGHT_ROLE', {}, { LOOPWRIGHT_ROLE: 'implementer' }],
+  ['a subagent', { agent_id: 'agent-1', agent_type: 'hewpin-implementer' }, {}],
+  ['a headless session started as a role agent', { agent_type: 'hewpin-implementer' }, {}],
+  ['a session started with HEWPIN_ROLE', {}, { HEWPIN_ROLE: 'implementer' }],
 ];
 
 describe.each(HELPERS)('%s whose session never started or continued the task', (_who, more, env) => {

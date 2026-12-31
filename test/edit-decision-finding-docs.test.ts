@@ -7,7 +7,7 @@ const review = readSkill('review');
 
 const editReference = enforcement
   .split('\n')
-  .filter((l) => l.includes('`lw.mjs edit <id>`'))
+  .filter((l) => l.includes('`hewpin.mjs edit <id>`'))
   .join('\n');
 
 describe('editing decisions, assumptions and findings', () => {

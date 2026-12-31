@@ -13,7 +13,7 @@ describe('the keep-or-stub question is a named gate', () => {
 
   it('is in the workflow stop list', () => {
     const body = readRepoFile('docs/workflow.md');
-    const list = body.slice(body.indexOf('## Where loopwright stops and waits for you'));
+    const list = body.slice(body.indexOf('## Where Hewpin stops and waits for you'));
     expect(lineWith(list.split('\n## ')[0], QUESTION)).not.toBe('');
   });
 

@@ -5,9 +5,9 @@ import { buildTask, expectRoleStopsPass, run, status } from './stop-gate-helpers
 const TOOLS = ['codex', 'claude'];
 
 const stop = (repo: string, tool: string, role?: string) =>
-  run('stop-gate.mjs', repo, 'stop', undefined, tool, role === undefined ? undefined : { LOOPWRIGHT_ROLE: role });
+  run('stop-gate.mjs', repo, 'stop', undefined, tool, role === undefined ? undefined : { HEWPIN_ROLE: role });
 
-describe('stop gate with LOOPWRIGHT_ROLE set by the launcher', () => {
+describe('stop gate with HEWPIN_ROLE set by the launcher', () => {
   it.each(TOOLS.flatMap((tool) => ['build', 'review'].map((stage) => ({ tool, stage }))))(
     'lets every role session on $tool end silently in $stage without counting a stop block',
     ({ tool, stage }) => {
@@ -16,18 +16,19 @@ describe('stop gate with LOOPWRIGHT_ROLE set by the launcher', () => {
     },
   );
 
-  it.each(
-    TOOLS.flatMap((tool) => ['main', '', 'loopwright-implementer', 'implementer-custom'].map((v) => ({ tool, v }))),
-  )('still blocks a session on $tool whose value is "$v"', ({ tool, v }) => {
-    const repo = buildTask();
-    expect(blockReason(stop(repo, tool, v))).toContain('no passing review for the current code');
-    expect(status(repo).stopBlocks).toBe(1);
-  });
+  it.each(TOOLS.flatMap((tool) => ['main', '', 'hewpin-implementer', 'implementer-custom'].map((v) => ({ tool, v }))))(
+    'still blocks a session on $tool whose value is "$v"',
+    ({ tool, v }) => {
+      const repo = buildTask();
+      expect(blockReason(stop(repo, tool, v))).toContain('no passing review for the current code');
+      expect(status(repo).stopBlocks).toBe(1);
+    },
+  );
 
   it('still keeps an implementer session from editing a locked test', () => {
     const repo = buildTask();
     const r = run('guard-locked-tests.mjs', repo, 'pretooluse', undefined, 'codex', {
-      LOOPWRIGHT_ROLE: 'implementer',
+      HEWPIN_ROLE: 'implementer',
     });
     expect(blockReason(r)).toContain('test/t.test.ts is a locked acceptance test');
   });

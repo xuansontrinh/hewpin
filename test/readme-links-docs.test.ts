@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { posix } from 'node:path';
 import { expect, it } from 'vitest';
-import { headingsOf } from './docs-text.js';
+import { docSection, headingsOf } from './docs-text.js';
 import { readRepoFile, repoPath } from './helpers.js';
 
 // https://github.com/Flet/github-slugger (how GitHub makes a heading's anchor)
@@ -34,6 +34,24 @@ it('every relative link and image of the README and the docs pages leads to a fi
       .map((target) => `${page}: ${target}`),
   );
   expect(broken).toEqual([]);
+});
+
+it('guides using state tool commands show or link the Node setup for both installs', () => {
+  const setup = docSection('docs/installation.md', 'Run the state tool');
+  expect(setup).toContain('worktree root');
+  expect(setup).toContain('node "$HEWPIN" tasks');
+  expect(setup).toContain('HEWPIN=".agents/hewpin/hooks/hewpin.mjs"');
+  expect(setup).toContain('HEWPIN="$HOME/.config/hewpin/hooks/hewpin.mjs"');
+  for (const guide of [
+    'configuration',
+    'workflow',
+    'enforcement',
+    'benchmarking',
+    'dogfood-checklist',
+    'headless-launch',
+  ]) {
+    expect(readRepoFile(`docs/${guide}.md`), guide).toContain('](installation.md#run-the-state-tool)');
+  }
 });
 
 it.each([

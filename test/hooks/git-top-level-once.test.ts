@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { gitTopLevel, mainWorktreeRoot } from '../../src/core/git.js';
 import { parentWithSubmodule } from './fingerprint-submodule-helpers.js';
 import { recordGitCalls } from './git-trace.js';
-import { git, makeRepo, runLw, startReviewTask } from './helpers.js';
+import { git, makeRepo, runHp, startReviewTask } from './helpers.js';
 
 const topLevelLookups = (run: () => void) => recordGitCalls(run).filter((args) => args === 'rev-parse --show-toplevel');
 
@@ -19,7 +19,7 @@ describe('one command asks git for the repository folder once', () => {
     const repo = makeRepo();
     startReviewTask(repo);
     const lookups = topLevelLookups(() => {
-      const r = runLw(repo, command.split(' '));
+      const r = runHp(repo, command.split(' '));
       expect(r.code, r.stderr).toBe(0);
     });
     expect(lookups).toHaveLength(1);
@@ -56,7 +56,7 @@ describe('repository folder lookups within one process', () => {
   });
 
   it('a folder that becomes a repository after a failed lookup is found', () => {
-    const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-late-repo-')));
+    const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-late-repo-')));
     const lookups = topLevelLookups(() => {
       expect(() => gitTopLevel(folder)).toThrow(/not a git repository/);
       git(folder, ['init', '-q']);

@@ -1,5 +1,5 @@
 {
-  "title": "loopwright review verdict",
+  "title": "Hewpin review verdict",
   "type": "object",
   "required": ["pass", "blocking", "undecided", "minor", "droppedCount", "siblings", "approach", "blockedChecks"],
   "additionalProperties": false,

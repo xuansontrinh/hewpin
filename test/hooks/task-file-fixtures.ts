@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
-import { makeRepo, runLw } from './helpers.js';
+import { makeRepo, runHp } from './helpers.js';
 
 export const SETTING_ICONS: Record<string, string> = {
   kind: '🏷️',
@@ -52,15 +52,15 @@ export const TAG_ICONS: Record<string, string> = {
 
 export const MARKS = { finished: '✅', failed: '❌', running: '▶️', paused: '⏸️', back: '↩️' };
 
-export const PROGRESS_OPEN = '<!-- loopwright progress: written by the state tool, edits are overwritten -->';
-export const PROGRESS_CLOSE = '<!-- /loopwright progress -->';
+export const PROGRESS_OPEN = '<!-- hewpin progress: written by the state tool, edits are overwritten -->';
+export const PROGRESS_CLOSE = '<!-- /hewpin progress -->';
 export const STALE_PROGRESS = `${PROGRESS_OPEN}\nstale\n${PROGRESS_CLOSE}`;
 
-const PROGRESS_BLOCK = /<!-- loopwright progress[^\n]*-->[\s\S]*?<!-- \/loopwright progress -->\n*/;
+const PROGRESS_BLOCK = /<!-- hewpin progress[^\n]*-->[\s\S]*?<!-- \/hewpin progress -->\n*/;
 
 /** The lines between the two progress markers, markers excluded. */
 export function progressOf(text: string): string[] {
-  const m = /<!-- loopwright progress[^\n]*-->\r?\n([\s\S]*?)<!-- \/loopwright progress -->/.exec(text);
+  const m = /<!-- hewpin progress[^\n]*-->\r?\n([\s\S]*?)<!-- \/hewpin progress -->/.exec(text);
   expect(m, 'progress markers in the task file').not.toBeNull();
   return m![1]!.split(/\r?\n/);
 }
@@ -133,9 +133,9 @@ export const TASK = 'tasks/t.md';
 /** A repo with `content` as the task file, started. */
 export function startedTask(content: string, task = TASK): { repo: string; file: string } {
   const repo = makeRepo();
-  const file = join(repo, '.loopwright', task);
+  const file = join(repo, '.hewpin', task);
   writeFileSync(file, content);
-  expect(runLw(repo, ['start', task]).code).toBe(0);
+  expect(runHp(repo, ['start', task]).code).toBe(0);
   return { repo, file };
 }
 

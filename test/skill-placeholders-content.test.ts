@@ -12,7 +12,7 @@ const REPLACED = /\$(?:\d|ARGUMENTS)/g;
 
 describe('a skill started with extra words', () => {
   it('keeps its text: no skill holds $ followed by a digit, or $ARGUMENTS', () => {
-    expect(skills).toContain('loopwright-review');
+    expect(skills).toContain('hewpin-review');
     const replaced = skills.flatMap((skill) =>
       (readContent(`skills/${skill}/SKILL.md`).match(REPLACED) ?? []).map((found) => `${skill}: ${found}`),
     );
@@ -25,6 +25,6 @@ it('Review finds the picked minor findings with one state tool command and no sh
   expect(others).toEqual([]);
   const logCommands = [...step!.matchAll(/`([^`]*)`/g)]
     .map((span) => span[1]!)
-    .filter((code) => /lw\.mjs"? log\b/.test(code));
-  expect(logCommands).toEqual(['node "{{LW_HOME}}/hooks/lw.mjs" log from-answer']);
+    .filter((code) => /hewpin\.mjs"? log\b/.test(code));
+  expect(logCommands).toEqual(['node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" log from-answer']);
 });

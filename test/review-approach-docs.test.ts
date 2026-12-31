@@ -10,7 +10,7 @@ describe('go-back-or-patch question docs', () => {
   });
 
   it('is in the docs/workflow.md stop list', () => {
-    const stops = section(readRepoFile('docs/workflow.md'), '## Where loopwright stops and waits for you');
+    const stops = section(readRepoFile('docs/workflow.md'), '## Where Hewpin stops and waits for you');
     expect(lines(stops, ...goBackOrPatch)).not.toEqual([]);
   });
 

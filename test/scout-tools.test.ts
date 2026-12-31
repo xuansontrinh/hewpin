@@ -36,7 +36,7 @@ describe('agent tool rendering for Claude Code', () => {
   const src = () =>
     parseAgentSource(
       'scout',
-      '---\nname: loopwright-scout\ndescription: d\ntools: Read, Grep, Glob, Bash, WebSearch, WebFetch\n---\nbody\n',
+      '---\nname: hewpin-scout\ndescription: d\ntools: Read, Grep, Glob, Bash, WebSearch, WebFetch\n---\nbody\n',
     );
 
   it('Claude keeps every tool label', () => {

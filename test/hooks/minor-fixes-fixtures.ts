@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
-import { runLw } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
-import { taskText, write } from './lw-write-helpers.js';
+import { runHp } from './helpers.js';
+import { hp } from './hp-save-helpers.js';
+import { taskText, write } from './hp-write-helpers.js';
 import { largeSession, sessionCopy, trailOf, trailSession } from './progress-trail-fixtures.js';
 import { passSlice } from './reopen-slice-fixtures.js';
 import { progressOf } from './task-file-fixtures.js';
@@ -18,19 +18,19 @@ export const writeMinorAnswer = (repo: string, answer: string) => write(repo, mi
 
 /** One review as the Review stage records it: its round line in the Review log, then the verdict. */
 export function reviewRound(s: Session, result: 'pass' | 'fail', round: number, scope?: 'whole') {
-  s.lw('stage', 'review');
+  s.hp('stage', 'review');
   write(s.repo, ['add', 'round', ...(scope ? ['--scope', scope] : [])], `${result} — reviewed\n`);
-  return s.lw('verdict', result, '--round', String(round));
+  return s.hp('verdict', result, '--round', String(round));
 }
 
 export function answerMinor(s: Session, answer: string) {
-  s.lw('await-user', 'minor findings');
-  s.lw('resume');
+  s.hp('await-user', 'minor findings');
+  s.hp('resume');
   return progressOf(writeMinorAnswer(s.repo, answer));
 }
 
 export function nothingToBuild(s: Session, ...role: string[]) {
-  const r = runLw(s.repo, ['brief', ...role]);
+  const r = runHp(s.repo, ['brief', ...role]);
   expect(r.code, r.stderr).toBe(0);
   return JSON.parse(r.stdout).nothingToBuild;
 }
@@ -55,7 +55,7 @@ export function finalReview(large: boolean, result: 'pass' | 'fail') {
   const scope = large ? ('whole' as const) : undefined;
   const session = sessionCopy(`final review ${large} ${result}`, () => {
     const s = large ? passedSlices() : trailSession();
-    if (!large) s.lw('stage', 'build');
+    if (!large) s.hp('stage', 'build');
     reviewRound(s, result, 1, scope);
     return s;
   });
@@ -74,7 +74,7 @@ export function firstPick(large: boolean) {
 
 export const addFixItem = (s: Session & { scope?: 'whole' }, text: string): string =>
   JSON.parse(
-    lw(s.repo, ['add', 'work-item', '--from', 'Reviewer', ...(s.scope ? ['--slice', s.scope] : [])], `${text}\n`),
+    hp(s.repo, ['add', 'work-item', '--from', 'Reviewer', ...(s.scope ? ['--slice', s.scope] : [])], `${text}\n`),
   ).id;
 
 /**
@@ -88,7 +88,7 @@ export function secondPick(large: boolean, first = ONE_PICKED) {
     answerMinor(s, first);
     if (first !== NONE_PICKED) {
       const item = addFixItem(s, 'first-fix-item [src/widget.ts]');
-      s.lw('stage', 'build');
+      s.hp('stage', 'build');
       write(s.repo, ['mark', item, 'done']);
     }
     // Also after an answer that picked nothing: a further review comes before the user is asked again.

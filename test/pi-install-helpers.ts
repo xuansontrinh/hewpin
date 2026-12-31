@@ -10,11 +10,11 @@ export const MODES = ['repo', 'global'] as const;
 export const GUARDED_ROLES = ['tester', 'implementer', 'reviewer'];
 export const ROLES = ['scout', ...GUARDED_ROLES];
 
-/** The folder pi reads, the paths loopwright installs into it, and the CLI run on it. Global runs pass --force to skip the prompt. */
+/** The folder pi reads, the paths Hewpin installs into it, and the CLI run on it. Global runs pass --force to skip the prompt. */
 export function piTarget(mode: (typeof MODES)[number], repo = createTempGitRepo()) {
-  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-home-')));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-pi-home-')));
   const dir = mode === 'repo' ? join(repo, '.pi') : join(home, '.pi/agent');
-  const agentPath = (role: string) => join(dir, `agents/loopwright-${role}.md`);
+  const agentPath = (role: string) => join(dir, `agents/hewpin-${role}.md`);
   const run = (args: string[], input?: string) => {
     const r = runCli(repo, [...args, ...(mode === 'global' ? ['--global', '--force'] : [])], { home, input });
     expect(r.exitCode, r.stderr).toBe(0);
@@ -27,7 +27,7 @@ export function piTarget(mode: (typeof MODES)[number], repo = createTempGitRepo(
     run,
     agentPath,
     agent: (role: string) => readFileSync(agentPath(role), 'utf8'),
-    extension: join(dir, 'extensions/loopwright'),
+    extension: join(dir, 'extensions/hewpin'),
   };
 }
 
@@ -38,10 +38,7 @@ export function installedByEarlierVersion(
   path: string,
   text = '// an earlier version\n',
 ): void {
-  const manifestPath = join(
-    mode === 'repo' ? join(repo, '.loopwright') : join(home, '.config/loopwright'),
-    'manifest.json',
-  );
+  const manifestPath = join(mode === 'repo' ? join(repo, '.hewpin') : join(home, '.config/hewpin'), 'manifest.json');
   const manifest = readJson(manifestPath);
   writeFileSync(path, text);
   const sha256 = createHash('sha256').update(text).digest('hex');

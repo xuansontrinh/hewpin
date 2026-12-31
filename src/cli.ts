@@ -7,14 +7,17 @@ import { PROFILE_NAMES } from './core/profiles.js';
 import { runInit } from './commands/init.js';
 import { runUpdate } from './commands/update.js';
 import { runUninstall } from './commands/uninstall.js';
+import { runMigrate } from './commands/migrate.js';
 
-const HELP = `loopwright - agent workflow installer for Claude Code, Codex (WIP) and pi
+const HELP = `hewpin - agent workflow installer for Claude Code, Codex (WIP) and pi
 
 Usage:
-  loopwright init        Install the workflow into the current repo (or globally)
-  loopwright update      Refresh installed files to the current version and delete
-                         files it no longer ships (reuses init's --no-hook/--no-symlink unless passed again)
-  loopwright uninstall   Remove installed files
+  hewpin init        Install the workflow into the current repo (or globally)
+  hewpin update      Refresh installed files to the current version and delete
+                     files it no longer ships (reuses init's --no-hook/--no-symlink unless passed again)
+  hewpin migrate     Preview and confirm migration from loopwright in all worktrees
+                     (use --global separately for the user installation)
+  hewpin uninstall   Remove installed files
 
 Options:
   --global        Install into the user home instead of the current repo
@@ -25,7 +28,7 @@ Options:
                   Plan chooses a profile for each task; this is the install-time default.
                   update keeps the recorded profile
   --dry-run       Show what would change without writing
-  --force         Overwrite conflicting files without prompting
+  --force         Overwrite conflicting files without prompting (not for migrate)
   -v, --version   Print version
   -h, --help      Show this help
 `;
@@ -74,8 +77,9 @@ export async function main(argv: string[]): Promise<number> {
     console.error(`Unused argument: ${unused.join(' ')}`);
     return 1;
   }
-  if (command === 'uninstall') {
+  if (command === 'uninstall' || command === 'migrate') {
     const given = [
+      command === 'migrate' && values.force && '--force',
       values.profile !== undefined && '--profile',
       values['no-hook'] && '--no-hook',
       values['no-symlink'] && '--no-symlink',
@@ -114,6 +118,8 @@ export async function main(argv: string[]): Promise<number> {
       return runUpdate(opts);
     case 'uninstall':
       return runUninstall(opts);
+    case 'migrate':
+      return runMigrate(opts);
     default:
       console.error(`Unknown command: ${command}\n\n${HELP}`);
       return 1;

@@ -1,5 +1,4 @@
-import type { HookSpec } from './hook-wiring.js';
-import { MANAGED_HOOK_HINT } from './hook-wiring.js';
+import { hookSpecs, type HookSpec } from './hook-wiring.js';
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type JsonObject = { [k: string]: Json };
@@ -25,9 +24,22 @@ function parseObject(text: string, filePath?: string): JsonObject {
   return parsed;
 }
 
-function isManagedGroup(group: Json, hint: string): boolean {
-  if (!isObj(group) || !Array.isArray(group['hooks']) || group['hooks'].length === 0) return false;
-  return group['hooks'].every((h) => isObj(h) && typeof h['command'] === 'string' && h['command'].includes(hint));
+function filterCommand(groups: Json[], spec: HookSpec, command: string, keepFirst: boolean, replacement?: string) {
+  let found = false;
+  const kept = groups.filter((group) => {
+    if (!isObj(group) || group['matcher'] !== spec.matcher || !Array.isArray(group['hooks'])) return true;
+    const entries = group['hooks'];
+    if (!entries.length) return true;
+    group['hooks'] = entries.filter((hook) => {
+      if (!isObj(hook) || hook['type'] !== 'command' || hook['command'] !== command) return true;
+      const keep = keepFirst && !found;
+      if (replacement) hook['command'] = replacement;
+      found = true;
+      return keep;
+    });
+    return group['hooks'].length > 0;
+  });
+  return { kept, found };
 }
 
 function hooksOf(obj: JsonObject, filePath?: string): JsonObject | undefined {
@@ -45,37 +57,60 @@ export function mergeClaudeHooks(
 ): string {
   const settings = parseObject(settingsText, filePath);
   const hooks: JsonObject = { ...(hooksOf(settings, filePath) ?? {}) };
-  // Drop our previous groups for every event we touch, then append fresh ones.
-  const events = [...new Set(specs.map((s) => s.event))];
-  for (const ev of events) {
-    const cur = hooks[ev];
+  for (const spec of specs) {
+    const cur = hooks[spec.event];
     if (cur !== undefined && !Array.isArray(cur)) {
-      throw new SettingsParseError(`expected hooks.${ev} to be an array`, filePath);
+      throw new SettingsParseError(`expected hooks.${spec.event} to be an array`, filePath);
     }
-    hooks[ev] = (cur ?? []).filter((g) => !isManagedGroup(g, MANAGED_HOOK_HINT));
-  }
-  for (const s of specs) {
-    const group: JsonObject = {};
-    if (s.matcher) group['matcher'] = s.matcher;
-    group['hooks'] = [{ type: 'command', command: commandFor(s) }];
-    (hooks[s.event] as Json[]).push(group);
+    const command = commandFor(spec);
+    const { kept, found } = filterCommand(cur ?? [], spec, command, true);
+    if (!found) {
+      const group: JsonObject = {};
+      if (spec.matcher) group['matcher'] = spec.matcher;
+      group['hooks'] = [{ type: 'command', command }];
+      kept.push(group);
+    }
+    hooks[spec.event] = kept;
   }
   return JSON.stringify({ ...settings, hooks }, null, 2) + '\n';
 }
 
-export function removeClaudeHooks(settingsText: string, hint: string, filePath?: string): string {
+export function migrateClaudeHooks(
+  text: string,
+  file: string,
+  old: (s: HookSpec) => string,
+  next: (s: HookSpec) => string,
+) {
+  const settings = parseObject(text, file);
+  const hooks = hooksOf(settings, file);
+  for (const spec of hookSpecs('claude')) {
+    const groups = hooks?.[spec.event];
+    const result = Array.isArray(groups) && filterCommand(groups, spec, old(spec), true, next(spec));
+    if (!hooks || !result || !result.found)
+      throw new Error(`Missing or edited loopwright hook in ${file}: ${spec.script}`);
+    hooks[spec.event] = result.kept;
+  }
+  return JSON.stringify(settings, null, 2) + '\n';
+}
+
+export function removeClaudeHooks(
+  settingsText: string,
+  commandFor: (s: HookSpec) => string,
+  filePath?: string,
+): string {
   const settings = parseObject(settingsText, filePath);
   const hooksIn = hooksOf(settings, filePath);
   if (!hooksIn) return settingsText;
   const hooks: JsonObject = { ...hooksIn };
   let touched = false;
-  for (const [ev, groups] of Object.entries(hooks)) {
+  for (const spec of hookSpecs('claude')) {
+    const groups = hooks[spec.event];
     if (!Array.isArray(groups)) continue;
-    const kept = groups.filter((g) => !isManagedGroup(g, hint));
-    if (kept.length === groups.length) continue;
+    const { kept, found } = filterCommand(groups, spec, commandFor(spec), false);
+    if (!found) continue;
     touched = true;
-    if (kept.length === 0) delete hooks[ev];
-    else hooks[ev] = kept;
+    if (kept.length === 0) delete hooks[spec.event];
+    else hooks[spec.event] = kept;
   }
   if (!touched) return settingsText;
   const next: JsonObject = { ...settings };

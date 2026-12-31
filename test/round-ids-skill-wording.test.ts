@@ -29,7 +29,7 @@ describe('review round numbers never restart after a scope change', () => {
   });
 
   it('enforcement doc says rounds keep counting up after a scope change instead of restarting', () => {
-    const writer = lineStarting(readRepoFile('docs/enforcement.md'), '`lw.mjs add <type>`');
+    const writer = lineStarting(readRepoFile('docs/enforcement.md'), '`hewpin.mjs add <type>`');
     expect(writer).not.toMatch(/restart after the last scope change/);
     expect(writer).toMatch(/never restart|do not restart|not restart|keep counting|keep their numbering/i);
   });

@@ -1,0 +1,17 @@
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="pc" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 19h2"/></symbol>
+<symbol id="hash" viewBox="0 0 24 24"><path stroke-width="2.6" d="M10 3 6 21M18 3l-4 18M4 8h17M3 16h17"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M3 3 22 12 3 21 6 12zM6 12h10"/></symbol>
+<symbol id="return" viewBox="0 0 24 24"><path d="M21 5v10H4m5-5-5 5 5 5"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke-width="2.8"/></symbol>
+<symbol id="playIcon" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+<symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="replayIcon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+<symbol id="face" viewBox="0 0 32 32"><g stroke="none"><rect width="32" height="32" fill="currentColor"/><path fill="#302922" d="M3 32v-4h3v-3h6v-6h9v6h5v3h3v4zM6 18V9h3V6h6V3h9v5h3v6h-3v6H9v-2z"/><path fill="#ffbc8f" d="M12 11h6V8h3v3h3v11h-4v3h-7v-4H9v-5h3z"/><path fill="#302922" d="M15 14h2v3h-2zm6 0h2v3h-2zm-4 5h4v1h-4z"/></g></symbol>
+<symbol id="cat" viewBox="0 0 32 32"><g stroke="none"><rect width="32" height="32" fill="currentColor"/><path fill="#302922" d="M5 32V7h3v3h3v3h10v-3h3V7h3v25z"/><path fill="#fff" d="M10 17h3v4h-3zm9 0h3v4h-3z"/><path fill="#ffb394" d="M14 22h4v2h-4z"/></g></symbol>
+<symbol id="bot" viewBox="0 0 32 32"><g stroke="none"><rect width="32" height="32" fill="currentColor"/><path fill="#302922" d="M4 13h3v-3h8V5h2v5h8v3h3v11h-3v3H7v-3H4z"/><path fill="#c0f1ff" d="M10 15h3v4h-3zm9 0h3v4h-3zm-7 7h8v2h-8z"/></g></symbol>
+<symbol id="eyesIcon" viewBox="0 0 32 24"><g fill="white" stroke="#302922" stroke-width="1.5"><ellipse cx="8" cy="12" rx="6.5" ry="10"/><ellipse cx="24" cy="12" rx="6.5" ry="10"/></g><g fill="#302922" stroke="none"><ellipse cx="6" cy="13" rx="4.2" ry="6"/><ellipse cx="22" cy="13" rx="4.2" ry="6"/></g></symbol>
+</defs></svg>

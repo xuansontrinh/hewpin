@@ -22,7 +22,7 @@ describe('the question about minor findings', () => {
   });
 
   it('is on the workflow doc stop list', () => {
-    expect(lines(section(workflow, 'Where loopwright stops and waits for you'), /^- /, ...question)).not.toEqual([]);
+    expect(lines(section(workflow, 'Where Hewpin stops and waits for you'), /^- /, ...question)).not.toEqual([]);
   });
 
   it('is on the dogfood checklist', () => {

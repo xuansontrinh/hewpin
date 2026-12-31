@@ -4,8 +4,8 @@ import { expect } from 'vitest';
 import { lines } from '../helpers.js';
 import { copiedTask } from './copied-task.js';
 import { makeRepo } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
-import { sectionOf, taskText } from './lw-write-helpers.js';
+import { hp } from './hp-save-helpers.js';
+import { sectionOf, taskText } from './hp-write-helpers.js';
 import { label } from './origin-label-fixtures.js';
 import { HEADING_ICONS, TASK, layoutTask, startedTask } from './task-file-fixtures.js';
 
@@ -19,7 +19,7 @@ export const DETAILS = `${FOLDER}/decisions.md`;
 /** A task the state tool creates, so it has its folder from the start. */
 export function newTask(): string {
   const repo = makeRepo();
-  lw(repo, ['start', TASK], 'Title\n');
+  hp(repo, ['start', TASK], 'Title\n');
   return repo;
 }
 
@@ -33,14 +33,14 @@ function oneFileTask(): string {
       body: sections.map((name) => `## ${HEADING_ICONS[name]} ${name}\n`).join('\n'),
     }),
   );
-  const { worktree, branch, baseCommit } = JSON.parse(lw(repo, ['status']));
-  lw(repo, ['set', 'worktree', `${worktree} (branch ${branch})`]);
-  lw(repo, ['set', 'base commit', baseCommit]);
+  const { worktree, branch, baseCommit } = JSON.parse(hp(repo, ['status']));
+  hp(repo, ['set', 'worktree', `${worktree} (branch ${branch})`]);
+  hp(repo, ['set', 'base commit', baseCommit]);
   return repo;
 }
 
 export const decide = (repo: string, input: string, ...flags: string[]): string =>
-  JSON.parse(lw(repo, ['add', 'decision', '--tag', 'asked', ...flags], input)).id;
+  JSON.parse(hp(repo, ['add', 'decision', '--tag', 'asked', ...flags], input)).id;
 
 /** The sub-lines of the decisions `filled` adds, the first one replaced by the third. */
 const DECISION_DETAILS = {
@@ -62,10 +62,10 @@ function filled(repo: string, passed: boolean): string {
     '- S2 ⬜ [todo] second — AC2',
     '  - W2 ⬜ second-item',
   ].join('\n');
-  lw(repo, ['set', 'tier', 'large']);
-  lw(repo, ['section', 'Goal', '--set'], 'Ship the widget.\n');
-  lw(repo, ['section', 'Acceptance criteria', '--set'], '- AC1 first-behavior\n- AC2 second-behavior\n');
-  lw(repo, ['section', 'Slices', '--set'], passed ? slices.replaceAll('⬜ [todo]', '✅ [passed]') : slices);
+  hp(repo, ['set', 'tier', 'large']);
+  hp(repo, ['section', 'Goal', '--set'], 'Ship the widget.\n');
+  hp(repo, ['section', 'Acceptance criteria', '--set'], '- AC1 first-behavior\n- AC2 second-behavior\n');
+  hp(repo, ['section', 'Slices', '--set'], passed ? slices.replaceAll('⬜ [todo]', '✅ [passed]') : slices);
   decide(repo, 'old-choice\nreason: old-reason\nrejected: old-option, because it is slow\n');
   decide(repo, 'kept-choice\nreason: kept-reason\nrejected: kept-option, because it is slow\n');
   decide(repo, 'new-choice\nreason: new-reason\n', '--replaces', 'D1');
@@ -77,7 +77,7 @@ function filled(repo: string, passed: boolean): string {
 
 /** Leaves the files as a `command` that stopped after its last folder write, before the write of the main file. */
 export function stopBeforeMain(repo: string, command: () => void): void {
-  const file = join(repo, '.loopwright', TASK);
+  const file = join(repo, '.hewpin', TASK);
   const main = readFileSync(file);
   command();
   writeFileSync(file, main);
@@ -89,7 +89,7 @@ export const listed = (text: string, id: string) => lines(text, new RegExp(`^- $
 export const mainDetails = (repo: string) => lines(sectionOf(taskText(repo), 'Decisions')!, /^\s+- /);
 
 function expectDetailsInFolder(repo: string): void {
-  expect(existsSync(join(repo, '.loopwright', DETAILS)), `${DETAILS} exists`).toBe(true);
+  expect(existsSync(join(repo, '.hewpin', DETAILS)), `${DETAILS} exists`).toBe(true);
   expect(mainDetails(repo)).toEqual([]);
   expect(listed(taskText(repo), 'D1')).toEqual([]);
 }
@@ -106,10 +106,10 @@ export const bothLayouts = ({ passed = false } = {}): [folder: string, oneFile: 
   copiedTask(`one-file task ${passed}`, () => filled(oneFileTask(), passed)),
 ];
 
-export const show = (repo: string, ...ids: string[]) => lw(repo, ['show', ...ids]);
+export const show = (repo: string, ...ids: string[]) => hp(repo, ['show', ...ids]);
 
 /** The main file followed by every file of its folder. */
 export const wholeTask = (repo: string): string =>
-  [TASK, ...readdirSync(join(repo, '.loopwright', FOLDER)).map((name) => `${FOLDER}/${name}`)]
-    .map((rel) => readFileSync(join(repo, '.loopwright', rel), 'utf8'))
+  [TASK, ...readdirSync(join(repo, '.hewpin', FOLDER)).map((name) => `${FOLDER}/${name}`)]
+    .map((rel) => readFileSync(join(repo, '.hewpin', rel), 'utf8'))
     .join('\n');

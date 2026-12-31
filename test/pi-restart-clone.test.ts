@@ -5,11 +5,11 @@ import { addWorktree } from './checkout-name-helpers.js';
 import { makeBareRepo } from './hooks/helpers.js';
 import { piTarget, restartLines } from './pi-install-helpers.js';
 
-/** A checkout with the install committed: the files are there, the ignored `.loopwright/` with its manifest is not. */
+/** A checkout with the install committed: the files are there, the ignored `.hewpin/` with its manifest is not. */
 function clone() {
   const target = piTarget('repo');
   target.run(['init']);
-  rmSync(join(target.repo, '.loopwright'), { recursive: true });
+  rmSync(join(target.repo, '.hewpin'), { recursive: true });
   return target;
 }
 

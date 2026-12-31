@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { readSkill } from './helpers.js';
 
-const LW = 'node "{{LW_HOME}}/hooks/lw.mjs"';
+const HEWPIN = 'node "{{HEWPIN_HOME}}/hooks/hewpin.mjs"';
 
 describe('goal intake in flow, plan and fix', () => {
   for (const name of ['flow', 'plan', 'fix']) {
-    describe(`loopwright-${name}`, () => {
-      it('lists open tasks across worktrees with lw.mjs tasks', () => {
-        expect(readSkill(name)).toContain(`${LW} tasks`);
+    describe(`hewpin-${name}`, () => {
+      it('lists open tasks across worktrees with hewpin.mjs tasks', () => {
+        expect(readSkill(name)).toContain(`${HEWPIN} tasks`);
       });
 
       it('never offers to close or shelve an unrelated task', () => {
         expect(readSkill(name)).toMatch(/never (offer to )?(close|shelve)[^\n]*unrelated/i);
       });
 
-      it('offers a new worktree when this one is occupied and creates it with lw.mjs worktree', () => {
+      it('offers a new worktree when this one is occupied and creates it with hewpin.mjs worktree', () => {
         const body = readSkill(name);
         expect(body).toMatch(/occupied/i);
-        expect(body).toContain(`${LW} worktree`);
+        expect(body).toContain(`${HEWPIN} worktree`);
       });
 
       it('prints the start command for each tool', () => {
         const body = readSkill(name);
-        expect(body).toContain('cd <path> && claude "/loopwright-flow"');
-        expect(body).toContain("cd <path> && codex '$loopwright-flow'");
-        expect(body).not.toContain('codex "$loopwright-flow"');
+        expect(body).toContain('cd <path> && claude "/hewpin-flow"');
+        expect(body).toContain("cd <path> && codex '$hewpin-flow'");
+        expect(body).not.toContain('codex "$hewpin-flow"');
       });
 
       it('sends a related task in another worktree to its start command', () => {
@@ -34,24 +34,24 @@ describe('goal intake in flow, plan and fix', () => {
   }
 });
 
-describe('config is read through lw.mjs config', () => {
+describe('config is read through hewpin.mjs config', () => {
   for (const [name, command] of [
     ['plan', 'config'],
     ['review', 'brief reviewer'],
     ['done', 'brief'],
   ]) {
-    it(`loopwright-${name} calls lw.mjs ${command} and does not open <lw>/config.json`, () => {
+    it(`hewpin-${name} calls hewpin.mjs ${command} and does not open <hewpin>/config.json`, () => {
       const body = readSkill(name!);
-      expect(body).toContain(`${LW} ${command}`);
-      expect(body).not.toContain('<lw>/config.json');
+      expect(body).toContain(`${HEWPIN} ${command}`);
+      expect(body).not.toContain('<hewpin>/config.json');
     });
   }
 });
 
 describe('done and park', () => {
-  it('done offers lw.mjs carry for the proposed stubs of a linked worktree', () => {
+  it('done offers hewpin.mjs carry for the proposed stubs of a linked worktree', () => {
     const body = readSkill('done');
-    expect(body).toContain(`${LW} carry`);
+    expect(body).toContain(`${HEWPIN} carry`);
     expect(body).toMatch(/main checkout/i);
   });
 

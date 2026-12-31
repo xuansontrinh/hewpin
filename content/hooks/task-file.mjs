@@ -1,11 +1,11 @@
-// Task-file edits behind the writer commands of lw.mjs. Every function maps the file's text (LF line endings) to its
+// Task-file edits behind the writer commands of hewpin.mjs. Every function maps the file's text (LF line endings) to its
 // next text, or throws a message for the user; icons are written only in a file that has the yaml settings fence, except
 // those that show a state: of a work item, a group line, a replaced entry and a locked test.
 import { ICON_PREFIX, TASK_FILE_ICONS, settingValue } from './lib.mjs';
 
 const { settings: SETTING_ICONS, headings: HEADING_ICONS, tags: TAG_ICONS } = TASK_FILE_ICONS;
 const [TODO, DONE] = [TAG_ICONS.todo, TAG_ICONS.passed];
-// A work item's state is its icon alone: written in every task file, read here and in lw.mjs.
+// A work item's state is its icon alone: written in every task file, read here and in hewpin.mjs.
 export const WORK_ICON = `(?:${TODO}|${DONE})`;
 export const FINISHED_ITEM = new RegExp(`^ *- W\\d+ ${DONE}`);
 // The label of a work item for a picked minor finding inside a locked test, which the tester fixes.
@@ -839,7 +839,12 @@ export function editEntry(t, id, { text, interface: iface, test, tag, slice, rep
 }
 
 /** In the header of a task file whose folder takes its decision details, also before the folder is there. */
-export const FOLDER_MARK = '<!-- loopwright: the folder named after this file holds the rest of this task -->';
+const FOLDER_MARK = '<!-- hewpin: the folder named after this file holds the rest of this task -->';
+
+export function hasFolderMark(t) {
+  const head = header(t);
+  return head.includes(FOLDER_MARK) || head.includes(FOLDER_MARK.replace('hewpin:', 'loopwright:'));
+}
 
 function markFolder(t) {
   const head = header(t);
@@ -848,7 +853,7 @@ function markFolder(t) {
 
 /** A file of an older version in the layout with a folder: marked, and its open questions before the decisions. */
 export function withFolderLayout(t) {
-  if (header(t).includes(FOLDER_MARK)) return t;
+  if (hasFolderMark(t)) return t;
   const marked = markFolder(t);
   const [questions, decisions] = ['Open questions', 'Decisions'].map((name) => headingAt(marked, name)?.index ?? -1);
   if (decisions === -1 || questions < decisions) return marked;
@@ -860,7 +865,7 @@ export function withFolderLayout(t) {
 
 const TARGET_LINES = 250;
 /** The first line of the progress block, and the length warning when one is under it. */
-const UNDER_NOW = /^(<!-- loopwright progress[^\n]*-->\n[^\n]*\n)(?:\n\*\*Too long:\*\*[^\n]*\n)?/m;
+const UNDER_NOW = /^(<!-- (?:hewpin|loopwright) progress[^\n]*-->\n[^\n]*\n)(?:\n\*\*Too long:\*\*[^\n]*\n)?/m;
 
 /** The main file `t` with the length warning under its Now line, or without one when it is short enough. */
 export function withLengthWarning(t) {

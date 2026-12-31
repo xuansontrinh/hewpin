@@ -9,7 +9,7 @@ import { installedByEarlierVersion, piFields, piTarget, ROLES } from './pi-insta
 const DEFAULTS = { scout: 'sol', tester: 'sol', implementer: 'sol', reviewer: 'astra' };
 
 function configFile(models: object): string {
-  const path = join(mkdtempSync(join(tmpdir(), 'lw-pi-config-')), 'config.json');
+  const path = join(mkdtempSync(join(tmpdir(), 'hp-pi-config-')), 'config.json');
   writeFileSync(path, JSON.stringify({ models }));
   return path;
 }
@@ -51,9 +51,9 @@ describe('the model line of a pi agent file', () => {
   function install() {
     const target = piTarget('repo');
     const { repo, run, agent } = target;
-    mkdirSync(join(repo, '.loopwright'));
+    mkdirSync(join(repo, '.hewpin'));
     const after = (command: string, pi: object) => {
-      writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify({ models: { pi } }));
+      writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify({ models: { pi } }));
       run([command]);
       return Object.fromEntries(ROLES.map((role) => [role, piFields(agent(role)).model]));
     };

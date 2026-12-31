@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { context, contextTask, expectParts } from './context-fixtures.js';
 import { copiedTask } from './copied-task.js';
-import { saveEach } from './lw-save-helpers.js';
+import { saveEach } from './hp-save-helpers.js';
 import { run } from './stop-gate-helpers.js';
 
-const MAIN = 'loopwright: active task';
+const MAIN = 'hewpin: active task';
 
 const savedTask = (): string =>
   copiedTask('saved task', () => {
@@ -14,8 +14,8 @@ const savedTask = (): string =>
   });
 
 const STARTS: [string, (role: string) => [agent?: string, tool?: string, env?: Record<string, string>]][] = [
-  ['--agent on Claude Code', (role) => [`loopwright-${role}`]],
-  ['LOOPWRIGHT_ROLE on Codex', (role) => [undefined, 'codex', { LOOPWRIGHT_ROLE: role }]],
+  ['--agent on Claude Code', (role) => [`hewpin-${role}`]],
+  ['HEWPIN_ROLE on Codex', (role) => [undefined, 'codex', { HEWPIN_ROLE: role }]],
 ];
 
 describe.each(STARTS)('context restore in a session started as a role by %s', (_name, start) => {
@@ -51,12 +51,12 @@ describe('context restore and compaction instructions by session', () => {
     ['implementer', 'context implementer instead'],
     ['reviewer', 'context reviewer --pass blind instead'],
   ])('tell the %s to read only its own context after compaction', (role, command) => {
-    const { stdout } = run('precompact-instructions.mjs', savedTask(), 'compact', `loopwright-${role}`);
+    const { stdout } = run('precompact-instructions.mjs', savedTask(), 'compact', `hewpin-${role}`);
     expectParts(stdout, [command], ['context main']);
   });
 
   it('name no context to the scout', () => {
-    const { stdout } = run('precompact-instructions.mjs', savedTask(), 'compact', 'loopwright-scout');
-    expectParts(stdout, ['loopwright task in progress'], ['lw.mjs" context']);
+    const { stdout } = run('precompact-instructions.mjs', savedTask(), 'compact', 'hewpin-scout');
+    expectParts(stdout, ['Hewpin task in progress'], ['hewpin.mjs" context']);
   });
 });

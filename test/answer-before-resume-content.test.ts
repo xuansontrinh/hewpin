@@ -64,7 +64,7 @@ describe('an answer is saved while the task still waits', () => {
 
   it('for a deviation to be fixed', () => {
     const step = item(build, 'Steps', '"deviations in build"')!;
-    const waiting = step.slice(0, step.indexOf('lw.mjs" resume')).split(/\.\s/);
+    const waiting = step.slice(0, step.indexOf('hewpin.mjs" resume')).split(/\.\s/);
     expect(waiting.filter((s) => /\bfix(ed)?\b/.test(s) && /\b(record|save)\b|add work-item/.test(s))).not.toEqual([]);
   });
 

@@ -16,7 +16,7 @@ describe('the label for a one-time step in the decision label rules', () => {
   });
 
   it('is given to a new decision and to a recorded one', () => {
-    const [how = ''] = lines(rules, 'lw.mjs" add decision`', '`edit D<n>');
+    const [how = ''] = lines(rules, 'hewpin.mjs" add decision`', '`edit D<n>');
     expect(how).toContain('--once');
     expect(rules).toMatch(/`edit D<n>[^`]*--once[^`]*<\/dev\/null`/);
   });

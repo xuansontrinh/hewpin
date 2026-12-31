@@ -3,14 +3,14 @@ import { lines, readRepoFile } from './helpers.js';
 
 const section = (file: string, heading: string) => readRepoFile(file).split(`\n## ${heading}`)[1]!.split('\n## ')[0]!;
 
-/** Lines that still say loopwright never pushes, with no word on the user asking for it. */
+/** Lines that still say Hewpin never pushes, with no word on the user asking for it. */
 const neverPushes = (file: string) =>
   lines(readRepoFile(file), /never push(es)?\b/i).filter((l) => !/unless|except|on its own|unasked/i.test(l));
 
 const onRequest = [/\bpush|\bremote\b/i, /\b(you|user) asks?\b/i, /approv|\byes\b/i];
 
 describe.each(['README.md', 'docs/workflow.md', 'docs/installation.md'])('%s on the remote', (file) => {
-  it('says loopwright writes to it only when the user asks and approves', () => {
+  it('says Hewpin writes to it only when the user asks and approves', () => {
     expect(lines(readRepoFile(file), ...onRequest)).not.toEqual([]);
     expect(neverPushes(file)).toEqual([]);
   });
@@ -48,7 +48,7 @@ const question = [/\bpush\b/i, /\bPR\b|pull request/i, /\byes\b|approv/i];
 
 describe('the question before a remote operation', () => {
   it('is on the workflow doc stop list', () => {
-    const stops = section('docs/workflow.md', 'Where loopwright stops and waits for you');
+    const stops = section('docs/workflow.md', 'Where Hewpin stops and waits for you');
     expect(lines(stops, /^- /, ...question)).not.toEqual([]);
   });
 

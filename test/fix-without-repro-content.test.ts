@@ -25,11 +25,11 @@ describe('a fix the user insists on without a repro test', () => {
   it('is recorded as a decision in Test, which hands over to Build', () => {
     const step = lines(readSkill('test'), /repro/i, INSISTS).join('\n');
     expect(step).toMatch(/decision/i);
-    expect(step).toMatch(/loopwright-build|stage build|\bBuild\b/);
+    expect(step).toMatch(/hewpin-build|stage build|\bBuild\b/);
   });
 
   it('goes on in Build when that decision exists, at every tier', () => {
-    const sentBack = lines(readSkill('build'), '`lockedTestCount` 0', '/loopwright-test');
+    const sentBack = lines(readSkill('build'), '`lockedTestCount` 0', '/hewpin-test');
     expect(sentBack).not.toEqual([]);
     expect(sentBack.filter((l) => !/decision/i.test(l))).toEqual([]);
   });

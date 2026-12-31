@@ -1,4 +1,6 @@
 dist/
+demo-site/
+.hewpin/
 .loopwright/
 research/
 .claude/

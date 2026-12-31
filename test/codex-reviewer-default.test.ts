@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/core/config.js';
 import { createTempGitRepo, readContent, readJson, runCli } from './helpers.js';
-import { makeRepo, runLw } from './hooks/helpers.js';
+import { makeRepo, runHp } from './hooks/helpers.js';
 
 describe('crossAgentReview default', () => {
   it('is codex with astra as the Codex reviewer model in DEFAULT_CONFIG', () => {
@@ -18,9 +18,9 @@ describe('crossAgentReview default', () => {
   });
 
   it('is written to config.json by a fresh install', () => {
-    const repo = createTempGitRepo('lw-default-');
+    const repo = createTempGitRepo('hp-default-');
     expect(runCli(repo, ['init']).exitCode).toBe(0);
-    const config = readJson(join(repo, '.loopwright/config.json'));
+    const config = readJson(join(repo, '.hewpin/config.json'));
     expect(config.crossAgentReview).toBe('codex');
     expect(config.models.crossAgentReviewer.codex).toBe('astra');
   });
@@ -28,13 +28,13 @@ describe('crossAgentReview default', () => {
   it('counts as codex in brief when config.json has no crossAgentReview', () => {
     const repo = makeRepo();
     writeFileSync(
-      join(repo, '.loopwright/tasks/t.md'),
+      join(repo, '.hewpin/tasks/t.md'),
       '# T\n\nstatus: active\nstage: plan\nprofile: balanced\n\n## Goal\n\nx\n',
     );
-    expect(runLw(repo, ['start', 'tasks/t.md']).code).toBe(0);
+    expect(runHp(repo, ['start', 'tasks/t.md']).code).toBe(0);
     const { crossAgentReview: _dropped, ...rest } = DEFAULT_CONFIG;
-    writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify(rest));
-    const b = JSON.parse(runLw(repo, ['brief', 'reviewer']).stdout);
+    writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify(rest));
+    const b = JSON.parse(runHp(repo, ['brief', 'reviewer']).stdout);
     expect(b.config.crossAgentReview).toBe('codex');
   });
 });

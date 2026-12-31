@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isolatedEnv, makeRepo, runLw } from './helpers.js';
+import { isolatedEnv, makeRepo, runHp } from './helpers.js';
 import { restore } from './restore-helpers.js';
 
 const PRECOMPACT = resolve(__dirname, '../../content/hooks/precompact-instructions.mjs');
@@ -13,12 +13,12 @@ function activeTask(decisions = 2): string {
   const repo = makeRepo();
   const lines = Array.from({ length: decisions }, (_, i) => `- D${i + 1}: decision number ${i + 1}`);
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     `# T\n\nstatus: active\nstage: plan\n\n## Goal\n\nShip it.\n\n## Decisions\n\n${lines.join('\n')}\n`,
   );
-  runLw(repo, ['start', TASK]);
-  runLw(repo, ['stage', 'test']);
-  runLw(repo, ['stage', 'build']);
+  runHp(repo, ['start', TASK]);
+  runHp(repo, ['stage', 'test']);
+  runHp(repo, ['stage', 'build']);
   return repo;
 }
 
@@ -42,7 +42,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
 
   it('points back to the rules while waiting on the user', () => {
     const repo = activeTask();
-    runLw(repo, ['await-user', 'deviations in build']);
+    runHp(repo, ['await-user', 'deviations in build']);
     const text = restore(repo, tool);
     expect(text).toContain('Waiting on the user: deviations in build');
     expect(rulesLine(text)).toBeDefined();
@@ -50,7 +50,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
 
   it('points back to the rules when the task file is gone', () => {
     const repo = activeTask();
-    rmSync(join(repo, '.loopwright', TASK));
+    rmSync(join(repo, '.hewpin', TASK));
     const text = restore(repo, tool);
     expect(text).toContain('Stage: build');
     expect(rulesLine(text)).toBeDefined();
@@ -59,7 +59,7 @@ describe.each(['claude', 'codex'] as const)('context restore after compaction (%
   it('keeps the rules line, the next step and the hook size limit with many decisions', () => {
     const text = restore(activeTask(600), tool);
     expect(rulesLine(text)).toBeDefined();
-    expect(text).toContain('Continue /loopwright-build; locked tests must not be edited.');
+    expect(text).toContain('Continue /hewpin-build; locked tests must not be edited.');
     expect(Buffer.byteLength(text)).toBeLessThanOrEqual(10_000);
   });
 });
@@ -75,7 +75,7 @@ describe('compaction keep-list', () => {
 
   it('names the rules while waiting on the user', () => {
     const repo = activeTask();
-    runLw(repo, ['await-user', 'deviations in build']);
+    runHp(repo, ['await-user', 'deviations in build']);
     const text = precompact(repo);
     expect(text).toContain('Waiting on the user: deviations in build');
     expect(rulesLine(text)).toBeDefined();

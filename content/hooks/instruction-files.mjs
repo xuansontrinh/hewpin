@@ -1,4 +1,4 @@
-// The report `lw.mjs instructions` prints: the instruction files each tool loads from the repository when a session
+// The report `hewpin.mjs instructions` prints: the instruction files each tool loads from the repository when a session
 // starts, the docs they link, and candidates to look at. It only reads.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, globSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -191,7 +191,7 @@ function npmScripts(root) {
     if (!content || typeof content !== 'object' || Array.isArray(content)) throw new Error('it holds no object');
     return content.scripts ?? {};
   } catch (err) {
-    process.stderr.write(`loopwright: package.json cannot be read, so npm scripts are not checked (${err.message})\n`);
+    process.stderr.write(`hewpin: package.json cannot be read, so npm scripts are not checked (${err.message})\n`);
     return undefined;
   }
 }

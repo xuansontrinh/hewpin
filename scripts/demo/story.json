@@ -1,0 +1,124 @@
+{
+  "command": "/hewpin-flow",
+  "scenes": [
+    {
+      "id": "misfire",
+      "name": "Misfire",
+      "durationMs": 3400,
+      "label": "Before",
+      "channel": "engineering",
+      "manager": "Your manager",
+      "greeting": "Morning, team!",
+      "message": "I quit",
+      "beats": [
+        { "atMs": -100, "durationMs": 100, "characters": 1 },
+        { "atMs": 80, "durationMs": 195, "characters": 2 },
+        { "atMs": 315, "durationMs": 325 }
+      ],
+      "keyMs": 420,
+      "enterMs": 1000,
+      "captionMs": 1470,
+      "caption": "I just wanted a new line.",
+      "typingMs": 1740
+    },
+    {
+      "id": "reminders",
+      "name": "Reminders",
+      "durationMs": 3700,
+      "caption": "Me, reminding my coding agent",
+      "messages": [
+        { "text": "Ask me before you guess.", "atMs": 0, "typeMs": 450 },
+        { "text": "Enter means a new line.", "atMs": 645, "typeMs": 395 },
+        { "text": "Don’t change the test!", "atMs": 1190, "typeMs": 340 },
+        { "text": "We already agreed on this.", "atMs": 1660, "typeMs": 355 }
+      ],
+      "collapseMs": 2330,
+      "questionMs": 2350,
+      "question": "How many times\ndo I have to",
+      "emphasis": "say it?"
+    },
+    {
+      "id": "plan",
+      "name": "Plan",
+      "durationMs": 4300,
+      "label": "This time",
+      "stage": "Plan",
+      "task": "Add multiline chat.",
+      "beats": [
+        { "atMs": 0, "durationMs": 120, "characters": 4 },
+        { "atMs": 120, "durationMs": 280, "characters": 10 },
+        { "atMs": 400, "durationMs": 160 }
+      ],
+      "questionMs": 650,
+      "question": "What should Enter do?",
+      "caption": "It asked before guessing.",
+      "options": ["Send the message", "Insert a new line"],
+      "pointMs": 1080,
+      "selectMs": 2050,
+      "saveMs": 3350,
+      "decision": ["Enter → New line", "Ctrl+Enter → Send"],
+      "saved": "Decision saved."
+    },
+    {
+      "id": "locked",
+      "name": "Locked test",
+      "durationMs": 5100,
+      "label": "Same task",
+      "stage": "Build",
+      "failure": "Test failed",
+      "expected": "new line",
+      "actual": "send",
+      "problem": "Enter still sends.",
+      "editMs": 1400,
+      "caption": "My agent tried to change the test.",
+      "blockMs": 2050,
+      "blocked": "Blocked · test locked",
+      "restoreMs": 2800,
+      "instruction": "Fix the code, not the test.",
+      "passMs": 3800,
+      "success": "✓ Test passed",
+      "result": "Enter inserts a new line.",
+      "fixed": "Code fixed. Same test."
+    },
+    {
+      "id": "fresh",
+      "name": "New chat",
+      "durationMs": 5500,
+      "label": "Later",
+      "stage": "Fresh session",
+      "recap": "Remember, Enter should…",
+      "beats": [
+        { "atMs": 80, "durationMs": 380, "characters": 9 },
+        { "atMs": 645, "durationMs": 230, "characters": 6 },
+        { "atMs": 920, "durationMs": 270 }
+      ],
+      "again": "Here I go again…",
+      "eraseMs": 1480,
+      "resumeMs": 2060,
+      "summaryMs": 2600,
+      "title": "Multiline chat",
+      "progress": "Built · tests passing",
+      "next": "→ Next: Review",
+      "caption": "Pick up exactly where you left off."
+    },
+    {
+      "id": "payoff",
+      "name": "Payoff",
+      "durationMs": 8000,
+      "label": "After the fix",
+      "secondLine": "using tabs. Spaces it is.",
+      "beats": [
+        { "atMs": 1360, "durationMs": 265, "characters": 6 },
+        { "atMs": 1650, "durationMs": 255, "characters": 5 },
+        { "atMs": 2110, "durationMs": 355, "characters": 7 },
+        { "atMs": 2510, "durationMs": 345 }
+      ],
+      "ctrlMs": 2900,
+      "sendMs": 3720,
+      "reactionMs": 4210,
+      "outroMs": 5200,
+      "caption": "Stop repeating yourself",
+      "accent": "to your coding agent."
+    }
+  ]
+}

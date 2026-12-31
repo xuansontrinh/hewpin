@@ -18,7 +18,7 @@ describe('change review in the reviewer procedure', () => {
 
   it('keeps the locked-test check, limits the scope and confirms earlier findings', () => {
     expect(section).toMatch(/Section 0 \(locked tests\) runs first/);
-    expect(section).toContain('lw.mjs" review-diff');
+    expect(section).toContain('hewpin.mjs" review-diff');
     expect(section).toMatch(/Do not review again/);
     expect(section).toMatch(/earlier Blocking finding[^\n]*fixed only in appearance[^\n]*Blocking/);
     expect(section).toMatch(/earlier Undecided finding[^\n]*Still applies[^\n]*Undecided/);

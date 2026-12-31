@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, w
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
-const PREFIX = 'lw-test-run-';
+const PREFIX = 'hp-test-run-';
 
 function isAlive(pid: number): boolean {
   try {
@@ -30,7 +30,7 @@ export function removeDeadRunRoots(dir: string): void {
   }
 }
 
-/** Builds the repository that `makeRepo` and `makeBareRepo` copy, and names it in LW_TEST_TEMPLATE_REPO. */
+/** Builds the repository that `makeRepo` and `makeBareRepo` copy, and names it in HEWPIN_TEST_TEMPLATE_REPO. */
 function buildTemplateRepo(root: string): void {
   // Every repository of the run starts from this git template: only the hooks folder that commit tests write to,
   // without git's sample hooks, info/exclude and description, which no test uses.
@@ -47,7 +47,7 @@ function buildTemplateRepo(root: string): void {
     ['commit', '-q', '-m', 'init'],
   ])
     execFileSync('git', [...identity, ...args], { cwd: repo });
-  process.env['LW_TEST_TEMPLATE_REPO'] = repo;
+  process.env['HEWPIN_TEST_TEMPLATE_REPO'] = repo;
 }
 
 // One root per run: workers and child processes inherit it as their temp dir, so a single removal
@@ -59,7 +59,7 @@ export default function setup(): () => void {
   for (const key of ['TMPDIR', 'TEMP', 'TMP']) process.env[key] = root;
   // A test run started inside a role launch would otherwise inherit its stop gate exemption, and one started from a
   // session would take that session for the one that works on each test's task.
-  for (const name of ['LOOPWRIGHT_ROLE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'])
+  for (const name of ['HEWPIN_ROLE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'])
     delete process.env[name];
   // A codex that always fails comes first on PATH, so no test reaches the real one; tests that need a listing use their own PATH.
   const bin = join(root, 'no-codex');

@@ -15,39 +15,39 @@ const section = (body: string, heading: RegExp) => {
 
 describe('fix skill', () => {
   it('exists with a spec-valid name and a real description', () => {
-    expect(existsSync(contentRoot() + 'skills/loopwright-fix/SKILL.md')).toBe(true);
+    expect(existsSync(contentRoot() + 'skills/hewpin-fix/SKILL.md')).toBe(true);
     const body = readSkill('fix');
     const fm = /^---\n([\s\S]*?)\n---\n/.exec(body)![1]!;
-    expect(fm).toMatch(/^name: loopwright-fix$/m);
+    expect(fm).toMatch(/^name: hewpin-fix$/m);
     const desc = /^description: (.*)$/m.exec(fm)![1]!;
     expect(desc.length).toBeGreaterThan(40);
     expect(desc).not.toContain(': ');
   });
 
-  it('has the standard setup that tolerates a missing .loopwright directory', () => {
+  it('has the standard setup that tolerates a missing .hewpin directory', () => {
     const body = readSkill('fix');
     const setup = section(body, /^## Setup/);
     expect(setup).toContain('cd -P "./$(git rev-parse --show-cdup)"');
-    expect(setup).toContain('node "{{LW_HOME}}/hooks/lw.mjs" dir');
+    expect(setup).toContain('node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" dir');
     expect(setup).toContain('`null` inside a git repo');
-    expect(setup).toContain('creates `.loopwright/`');
-    expect(setup).toContain('Not a git repo → tell the user loopwright must run inside a git repo');
+    expect(setup).toContain('creates `.hewpin/`');
+    expect(setup).toContain('Not a git repo → tell the user Hewpin must run inside a git repo');
   });
 
   it('sets kind: fix and hands the bug report to the plan skill', () => {
     const body = readSkill('fix');
     expect(body).toContain('kind: fix');
-    expect(body).toContain('loopwright-plan');
-    expect(body).toContain('loopwright-flow');
+    expect(body).toContain('hewpin-plan');
+    expect(body).toContain('hewpin-flow');
     expect(body).toMatch(/bug/i);
   });
 
   it('is installed by init into .agents/skills and .claude/skills', () => {
-    const repo = createTempGitRepo('lw-fix-');
+    const repo = createTempGitRepo('hp-fix-');
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const base of ['.agents/skills', '.claude/skills']) {
-      const p = join(repo, base, 'loopwright-fix', 'SKILL.md');
+      const p = join(repo, base, 'hewpin-fix', 'SKILL.md');
       expect(existsSync(p), p).toBe(true);
       const text = readFileSync(p, 'utf8');
       expect(text).not.toContain('{{');
@@ -128,7 +128,7 @@ describe('test, build and flow skills for fixes', () => {
     expect(all).toContain('evidence');
     expect(all).toContain('faulty unit');
     expect(all).toMatch(/stop the task|stop\b/);
-    expect(body).toContain('loopwright-scout');
+    expect(body).toContain('hewpin-scout');
   });
 
   it('test skill never offers to continue without a repro', () => {
@@ -143,14 +143,14 @@ describe('test, build and flow skills for fixes', () => {
   it('build skill sends a fix with no locked tests back to Test', () => {
     const l = linesWith(readSkill('build'), /lockedTestCount/).join('\n');
     expect(l).toMatch(/fix/);
-    expect(l).toContain('/loopwright-test');
+    expect(l).toContain('/hewpin-test');
     expect(l).toMatch(/small/);
   });
 
   it('flow skill runs Test for a fix at every tier', () => {
     const l = linesWith(readSkill('flow'), /fix/i).join('\n');
     expect(l).toMatch(/every tier|any tier|all tiers/i);
-    expect(l).toContain('loopwright-test');
+    expect(l).toContain('hewpin-test');
   });
 
   it('flow skill lists the no-repro and sibling gates', () => {

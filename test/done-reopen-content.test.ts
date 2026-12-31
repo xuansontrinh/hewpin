@@ -12,12 +12,12 @@ const GO_BACK = /go(ing)? back/i;
 
 describe('going back from Done', () => {
   const done = readSkill('done');
-  const reopenLine = done.split('\n').find((l) => /lw\.mjs" reopen/.test(l));
+  const reopenLine = done.split('\n').find((l) => /hewpin\.mjs" reopen/.test(l));
 
   it('done skill runs await-user, resume and reopen in that order and offers Plan, Test or staying in Done', () => {
-    const wait = done.indexOf('lw.mjs" await-user');
-    const resume = done.indexOf('lw.mjs" resume');
-    const reopen = done.search(/lw\.mjs" reopen/);
+    const wait = done.indexOf('hewpin.mjs" await-user');
+    const resume = done.indexOf('hewpin.mjs" resume');
+    const reopen = done.search(/hewpin\.mjs" reopen/);
     expect(wait).toBeGreaterThanOrEqual(0);
     expect(resume).toBeGreaterThan(wait);
     expect(reopen).toBeGreaterThan(resume);
@@ -36,12 +36,12 @@ describe('going back from Done', () => {
   it('done skill logs a scope change before the reopen and records the go-back as an asked decision', () => {
     const scope = done.indexOf('add scope-change');
     expect(scope).toBeGreaterThanOrEqual(0);
-    expect(scope).toBeLessThan(done.search(/lw\.mjs" reopen/));
+    expect(scope).toBeLessThan(done.search(/hewpin\.mjs" reopen/));
     expect(done).toMatch(/add decision --tag asked[^\n]*reason|reason[^\n]*add decision --tag asked/i);
   });
 
   it('done skill offers go-back only before Close, keeps applied edits and recommends Test or Plan by what changes', () => {
-    expect(done).toMatch(/before (Close|`?lw\.mjs" done`?)/);
+    expect(done).toMatch(/before (Close|`?hewpin\.mjs" done`?)/);
     expect(done).toMatch(/AGENTS\.md[^\n]*kept|kept[^\n]*AGENTS\.md/i);
     expect(done).toMatch(/next review/i);
     expect(done).toMatch(/Test[^\n.]*only a test or the code/i);
@@ -58,7 +58,7 @@ describe('going back from Done', () => {
   });
 
   it('docs name going back from Done in the stop list, the enforcement go-back section and the dogfood checklist', () => {
-    const stops = section(readRepoFile('docs/workflow.md'), '## Where loopwright stops and waits for you');
+    const stops = section(readRepoFile('docs/workflow.md'), '## Where Hewpin stops and waits for you');
     expect(stops.split('\n').find((l) => GO_BACK.test(l) && /Done/.test(l))).toBeDefined();
     const enforcement = section(readRepoFile('docs/enforcement.md'), '## Going back after Build began');
     expect(enforcement).toMatch(/Done/);

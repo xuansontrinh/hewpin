@@ -5,7 +5,7 @@ const RESUMES_FIRST =
   /\bafter (the|their|each|all)\b[^.]{0,20}\banswers?\b[^.]{0,20}`[^`]*\bresume\b|answer's `resume`/i;
 
 const oneCall = (command: string) =>
-  new RegExp(`\\bresume(?: && |\` and \`)(?:node "[^"]*lw\\.mjs" )?${command.replace(/[|]/g, '\\$&')}`);
+  new RegExp(`\\bresume(?: && |\` and \`)(?:node "[^"]*hewpin\\.mjs" )?${command.replace(/[|]/g, '\\$&')}`);
 
 /** `save`: the command that saves the answer. `act`: the command that acts on it, in one call with `resume`. */
 export function expectSavedBeforeResume(step: string | undefined, save: RegExp, act?: string): void {

@@ -94,7 +94,7 @@ describe('instructions for any other remote operation', () => {
   });
 
   it('check with the state tool whether the branch is blocked', () => {
-    expect(text()).toContain('lw.mjs" commit --check');
+    expect(text()).toContain('hewpin.mjs" commit --check');
   });
 
   it('do a dangerous one after a yes, without refusing or asking again', () => {

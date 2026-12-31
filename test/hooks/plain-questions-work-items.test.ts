@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blockReason, isolatedEnv, makeRepo, runLw } from './helpers.js';
+import { blockReason, isolatedEnv, makeRepo, runHp } from './helpers.js';
 import { flatBody, slicedBody } from './work-items-fixtures.js';
 
 const HOOK = resolve(__dirname, '../../content/hooks/plain-questions.mjs');
@@ -22,8 +22,8 @@ const taskFiles = {
 
 function ask(taskFile: string, question: string) {
   const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright', TASK), taskFile);
-  expect(runLw(repo, ['start', TASK]).code).toBe(0);
+  writeFileSync(join(repo, '.hewpin', TASK), taskFile);
+  expect(runHp(repo, ['start', TASK]).code).toBe(0);
   const input = JSON.stringify({
     cwd: repo,
     tool_name: 'AskUserQuestion',

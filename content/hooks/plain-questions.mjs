@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PreToolUse hook (Claude Code only): send an AskUserQuestion back for a rewrite when it holds a bare task id;
-// while loopwright waits for the user, save the question that is let through for the starting context.
+// while Hewpin waits for the user, save the question that is let through for the starting context.
 // https://code.claude.com/docs/en/hooks.md (PreToolUse): tool_input.questions[] has question, header, options[].label and .description.
 import { join } from 'node:path';
 import {
@@ -10,7 +10,7 @@ import {
   exitIfHooksOff,
   failOpen,
   hooksAct,
-  loopwrightDir,
+  hewpinDir,
   readState,
   readStdinJson,
   worktreeId,
@@ -31,7 +31,7 @@ try {
   const input = await readStdinJson().catch(() => allow());
   if (input.tool_name !== 'AskUserQuestion') allow();
   const cwd = input.cwd || process.cwd();
-  const dir = loopwrightDir(cwd);
+  const dir = hewpinDir(cwd);
   if (!dir) allow();
   const id = worktreeId(cwd);
   const state = readState(dir, id);
@@ -77,7 +77,7 @@ try {
   deny(
     'PreToolUse',
     [
-      'loopwright: this question was not shown because it names task ids without a plain description:',
+      'hewpin: this question was not shown because it names task ids without a plain description:',
       ...found,
       `Rewrite it so each id is described in plain words first and the id is only a bracketed pointer, as in ${USER_MESSAGES_RULES}. A short header or option label works the same way: put the id in brackets after a plain word ("Design (A1)", not "A1 design"). Then ask again.`,
     ].join('\n'),

@@ -10,7 +10,7 @@ const gitStep = () => steps.findIndex((s) => s.includes('git --exec-path'));
 
 /** Runs the git step the way GitHub runs a `shell: bash` step and returns the folders it puts on PATH. */
 function runGitStep(env: Record<string, string> = {}) {
-  const pathFile = join(mkdtempSync(join(tmpdir(), 'lw-github-path-')), 'path');
+  const pathFile = join(mkdtempSync(join(tmpdir(), 'hp-github-path-')), 'path');
   writeFileSync(pathFile, '');
   const name = /name: (.*)/.exec(steps[gitStep()] ?? '')?.[1] ?? 'git --exec-path';
   // https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsshell
@@ -24,7 +24,7 @@ function runGitStep(env: Record<string, string> = {}) {
 
 /** A Git for Windows folder and a PATH whose `git` reports it. */
 function fakeGitForWindows() {
-  const root = join(mkdtempSync(join(tmpdir(), 'lw-git-for-windows-')), 'Program Files', 'Git', 'ucrt64');
+  const root = join(mkdtempSync(join(tmpdir(), 'hp-git-for-windows-')), 'Program Files', 'Git', 'ucrt64');
   const bin = join(root, 'bin');
   const launcher = join(root, 'launcher');
   mkdirSync(join(root, 'libexec', 'git-core'), { recursive: true });

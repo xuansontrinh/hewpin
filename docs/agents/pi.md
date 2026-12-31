@@ -1,7 +1,7 @@
 # pi
 
 - Tests of the pi extension replay events recorded from the real pi (`test/fixtures/pi/`, `test/hooks/fake-pi.ts`) and need no pi. After a change to `content/pi/`, a hook script or how the pi files are installed, also run `npm run check:pi`: it runs the installed files in the real pi with a scripted model.
-- The installed pi agent files name no model (why: the comment on `renderPiAgent` in `src/generate/agents.ts`). The session passes the model from `lw.mjs brief` or `lw.mjs model` at each start.
+- The installed pi agent files name no model (why: the comment on `renderPiAgent` in `src/generate/agents.ts`). The session passes the model from `hewpin.mjs brief` or `hewpin.mjs model` at each start.
 - The pi helper-file check (`content/pi/helper-files.mjs`) copies how the TaskCrew extension finds and reads agent files (folders, which file wins, frontmatter): a change there needs the same change here, and no test in this repo notices when the two differ.
 - Two loaded copies of the pi extension (global and repo) agree through `pi.events`, never through `globalThis`: a pi reload runs only the entry file again, so `globalThis` and the imported `.mjs` modules keep their old values.
 - Whatever the pi extension puts in `process.env` reaches every process pi starts, also helpers without protections (the scout). pi prepares all tool calls of a reply (`tool_call`) before it runs any, so a value meant for bash commands only is removed when the last waiting bash call has copied it, which its first `tool_execution_update` shows, not when the first one has. Check both with a helper and two bash calls in one reply (`scripts/check-pi.mjs`).

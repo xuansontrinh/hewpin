@@ -7,7 +7,7 @@ describe.each(MODES)('--no-hook in a %s install', (mode) => {
     const { run, agent, extension } = piTarget(mode);
     run(['init', '--no-hook']);
     for (const role of ROLES) {
-      expect(piFields(agent(role)).name).toBe(`loopwright-${role}`);
+      expect(piFields(agent(role)).name).toBe(`hewpin-${role}`);
       expect(piFields(agent(role)), role).not.toHaveProperty('extensions');
     }
     expect(existsSync(extension)).toBe(false);

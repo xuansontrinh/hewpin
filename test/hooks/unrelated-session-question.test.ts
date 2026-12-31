@@ -5,7 +5,7 @@ import {
   buildTaskAs,
   claude,
   ID_QUESTION,
-  lw,
+  hp,
   PLAIN_QUESTION,
   question,
   SILENT,
@@ -16,9 +16,9 @@ import {
 /** A task that waits for the answer to a question its own session asked and saved an answer for. */
 function answeredWait(): string {
   const repo = buildTaskAs(claude('one'));
-  lw(repo, ['await-user', 'deviations in build'], claude('one'));
+  hp(repo, ['await-user', 'deviations in build'], claude('one'));
   expect(ask(repo, 'one', question('Keep the deviation?'))).toEqual(SILENT);
-  lw(repo, ['save', 'answer'], claude('one'), 'Keep it.\n');
+  hp(repo, ['save', 'answer'], claude('one'), 'Keep it.\n');
   expect(state(repo)).toMatchObject({ question: [{ question: 'Keep the deviation?' }], answered: expect.anything() });
   return repo;
 }

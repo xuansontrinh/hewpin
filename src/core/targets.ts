@@ -1,6 +1,6 @@
-import { isAbsolute, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import type { CommandOptions } from './options.js';
-import { gitTopLevel, mainWorktreeRoot } from './git.js';
+import { gitTopLevel, mainWorktreeRoot, WORKTREE_INSTALL } from './git.js';
 
 export class NotAGitRepoError extends Error {
   constructor(cwd: string) {
@@ -8,6 +8,9 @@ export class NotAGitRepoError extends Error {
     this.name = 'NotAGitRepoError';
   }
 }
+
+export const REPO_HOME = '.agents/hewpin';
+export const RETIRED_TOOL = 'junie';
 
 export interface Targets {
   mode: 'repo' | 'global';
@@ -21,24 +24,52 @@ export interface Targets {
   piAgentsDir: string;
   /** https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md (Extension Locations: repo and global) */
   piExtensionDir: string;
-  lwHome: string;
-  lwHomeRef: string;
+  hewpinHome: string;
+  hewpinHomeRef: string;
   claudeSettingsPath: string;
   codexConfigPath: string;
   manifestPath: string;
+  mainManifestPath?: string;
+  configRoot: string;
   configPath: string;
   stateDir: string | null;
 }
 
 /** Manifest keys are relative to the root in repo mode and absolute in global mode. */
+export function manifestKey(targets: Targets, file: string): string {
+  return targets.mode === 'repo' ? relative(targets.root, file).replaceAll(sep, '/') : file;
+}
+
 export function keyToAbs(targets: Targets, key: string): string {
   return isAbsolute(key) ? key : join(targets.root, key);
+}
+
+export function wiringFiles(t: Targets) {
+  return new Map([
+    [t.claudeSettingsPath, 'claude-hooks'],
+    [t.codexConfigPath, 'codex-block'],
+  ] as const);
+}
+
+// Stale files need not be in this release, but must still be in Hewpin's part of each tool's directory.
+export function isInstallFile(t: Targets, file: string): boolean {
+  const parts = relative(t.root, file).split(sep);
+  if (parts.slice(1).some((part) => !/^[\w-]+(?:\.[\w-]+)*$/.test(part))) return false;
+  if (file.startsWith(t.piExtensionDir + sep)) return true;
+  if (file.startsWith(t.hewpinHome + sep)) return dirname(file) !== t.hewpinHome;
+  const skills = t.mode === 'global' ? [t.skillsDir, t.claudeSkillsDir] : [t.skillsDir];
+  if (skills.some((dir) => file.startsWith(dir + sep + 'hewpin-') && dirname(file) !== dir)) return true;
+  const dir = dirname(file);
+  if (dir === t.codexAgentsDir) return /^hewpin-[\w-]+\.toml$/.test(basename(file));
+  if (dir === join(t.root, `.${RETIRED_TOOL}/agents`))
+    return /^hewpin-(scout|tester|implementer|reviewer)\.md$/.test(basename(file));
+  return (dir === t.claudeAgentsDir || dir === t.piAgentsDir) && /^hewpin-[\w-]+\.md$/.test(basename(file));
 }
 
 export function resolveTargets(opts: CommandOptions): Targets {
   if (opts.mode === 'global') {
     const h = opts.home;
-    const lw = join(h, '.config/loopwright');
+    const hewpinHome = join(h, '.config/hewpin');
     return {
       mode: 'global',
       root: h,
@@ -48,13 +79,14 @@ export function resolveTargets(opts: CommandOptions): Targets {
       claudeAgentsDir: join(h, '.claude/agents'),
       codexAgentsDir: join(h, '.codex/agents'),
       piAgentsDir: join(h, '.pi/agent/agents'),
-      piExtensionDir: join(h, '.pi/agent/extensions/loopwright'),
-      lwHome: lw,
-      lwHomeRef: lw,
+      piExtensionDir: join(h, '.pi/agent/extensions/hewpin'),
+      hewpinHome,
+      hewpinHomeRef: hewpinHome,
       claudeSettingsPath: join(h, '.claude/settings.json'),
       codexConfigPath: join(h, '.codex/config.toml'),
-      manifestPath: join(lw, 'manifest.json'),
-      configPath: join(lw, 'config.json'),
+      manifestPath: join(hewpinHome, 'manifest.json'),
+      configRoot: h,
+      configPath: join(hewpinHome, 'config.json'),
       stateDir: null,
     };
   }
@@ -66,7 +98,8 @@ export function resolveTargets(opts: CommandOptions): Targets {
   } catch {
     throw new NotAGitRepoError(opts.cwd);
   }
-  const stateDir = join(main, '.loopwright');
+  const stateDir = join(root, '.hewpin');
+  const linked = root !== main;
   return {
     mode: 'repo',
     root,
@@ -76,13 +109,15 @@ export function resolveTargets(opts: CommandOptions): Targets {
     claudeAgentsDir: join(root, '.claude/agents'),
     codexAgentsDir: join(root, '.codex/agents'),
     piAgentsDir: join(root, '.pi/agents'),
-    piExtensionDir: join(root, '.pi/extensions/loopwright'),
-    lwHome: join(root, '.agents/loopwright'),
-    lwHomeRef: '.agents/loopwright',
+    piExtensionDir: join(root, '.pi/extensions/hewpin'),
+    hewpinHome: join(root, REPO_HOME),
+    hewpinHomeRef: REPO_HOME,
     claudeSettingsPath: join(root, '.claude/settings.json'),
     codexConfigPath: join(root, '.codex/config.toml'),
-    manifestPath: join(stateDir, 'manifest.json'),
-    configPath: join(stateDir, 'config.json'),
+    manifestPath: join(stateDir, linked ? WORKTREE_INSTALL : 'manifest.json'),
+    mainManifestPath: linked ? join(main, '.hewpin/manifest.json') : undefined,
+    configRoot: main,
+    configPath: join(main, '.hewpin/config.json'),
     stateDir,
   };
 }

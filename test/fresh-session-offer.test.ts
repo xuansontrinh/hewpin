@@ -4,7 +4,7 @@ import { lines, readRepoFile, readSkill } from './helpers.js';
 const OFFER = /fresh (session|context)/i;
 const EVERY_STAGE = /\b(every|each|any) stage\b/i;
 const flow = readSkill('flow');
-const offer = flow.split(/\n(?=## )/).find((s) => s.includes('lw.mjs" save note')) ?? '';
+const offer = flow.split(/\n(?=## )/).find((s) => s.includes('hewpin.mjs" save note')) ?? '';
 const section = (text: string, heading: RegExp) =>
   text.split(/\n(?=## )/).find((s) => heading.test(s.split('\n')[0]!))!;
 const workflow = readRepoFile('docs/workflow.md');
@@ -15,16 +15,16 @@ describe('fresh session offer on a large task', () => {
     expect(offer).toMatch(EVERY_STAGE);
     expect(offer).toMatch(/continue here/i);
     expect(offer).toMatch(OFFER);
-    expect(offer).toContain('lw.mjs" await-user');
+    expect(offer).toContain('hewpin.mjs" await-user');
   });
 
   it('saves the handoff note before it waits for the answer', () => {
-    expect(offer.indexOf('lw.mjs" save note')).toBeGreaterThan(-1);
-    expect(offer.indexOf('lw.mjs" save note')).toBeLessThan(offer.indexOf('lw.mjs" await-user'));
+    expect(offer.indexOf('hewpin.mjs" save note')).toBeGreaterThan(-1);
+    expect(offer.indexOf('hewpin.mjs" save note')).toBeLessThan(offer.indexOf('hewpin.mjs" await-user'));
   });
 
   it('moves the task to the next stage so a new session starts there', () => {
-    expect(offer).toContain('lw.mjs" stage ');
+    expect(offer).toContain('hewpin.mjs" stage ');
   });
 
   it.each(['test', 'build', 'review'])('is made when the %s stage ends', (name) => {
@@ -49,7 +49,7 @@ describe('fresh session offer in the gate lists and docs', () => {
     expect(lines(section(flow, /^## Gates/), OFFER, /\blarge\b/i, EVERY_STAGE)).not.toEqual([]);
   });
 
-  it('is listed where the workflow docs say loopwright stops', () => {
+  it('is listed where the workflow docs say Hewpin stops', () => {
     expect(lines(section(workflow, /stops and waits for you/), OFFER, /\blarge\b/i, EVERY_STAGE)).not.toEqual([]);
   });
 

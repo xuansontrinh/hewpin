@@ -10,7 +10,7 @@ describe('review skill after a failed review', () => {
     const order = [
       [/\bdoubt/i, /fix or dismiss/i],
       [/\breplan\b/, /" reopen plan/],
-      [/\/loopwright-build/, /fix-round cap/],
+      [/\/hewpin-build/, /fix-round cap/],
     ].map((needles) => bullets.findIndex((b) => needles.every((n) => n.test(b))));
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));

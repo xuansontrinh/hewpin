@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readContent, readRepoFile, readSkill } from './helpers.js';
 
-const RULES_REF = '{{LW_HOME}}/prompts/commit-and-pr.md';
+const RULES_REF = '{{HEWPIN_HOME}}/prompts/commit-and-pr.md';
 
 const rules = readContent(`prompts/commit-and-pr.md`);
 const done = readSkill('done');
@@ -42,7 +42,7 @@ describe('commit-and-pr rules file', () => {
     expect(rules).toMatch(/stage names/i);
     expect(rules).toMatch(/locked tests/i);
     expect(rules).toMatch(/task ids/i);
-    expect(rules).toContain('A change to loopwright itself still names the feature it changes.');
+    expect(rules).toContain('A change to Hewpin itself still names the feature it changes.');
     expect(rules).not.toMatch(/as in this repo/i);
     expect(rules).toMatch(/in backticks/i);
     expect(rules).toMatch(/soft/i);

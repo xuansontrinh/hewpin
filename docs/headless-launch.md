@@ -1,28 +1,30 @@
-# Start a loopwright role from another tool
+# Start a Hewpin role from another tool
 
-Another tool or script can start one loopwright role (`loopwright-scout`, `loopwright-tester`, `loopwright-implementer` or `loopwright-reviewer`) as a headless Claude Code session with `claude -p --agent`. A headless session cannot ask you to approve a command, so it denies every call that no rule allows. A role that is started without its rules cannot run the formatter, lock its tests or record a work item. The launches below were run for real on Claude Code 2.1.353; [Codex launches (WIP)](#codex-launches-wip) and [pi launches (WIP)](#pi-launches-wip) are at the end.
+To start a single helper from a script, [set up the worktree and permissions](#launch-a-role), then [try a read-only preflight](#try-a-read-only-preflight-first). For a whole task in an interactive session, use the [ordinary workflow](support.md) instead.
 
-This page shows the rules each role needs, how to check them before a real launch, and how to see what was denied. The roles themselves are described in [Workflow in detail](workflow.md); what stops a role from editing locked tests is described in [Enforcement and its limits](enforcement.md).
+Another tool or script can start one Hewpin role (`hewpin-scout`, `hewpin-tester`, `hewpin-implementer` or `hewpin-reviewer`) as a headless Claude Code session with `claude -p --agent`. A headless session cannot ask you to approve a command, so it denies every call that no rule allows. A role that is started without its rules cannot run the formatter, lock its tests or record a work item. The launches below were run for real on Claude Code 2.1.353; [Codex launches (WIP)](#codex-launches-wip) and [pi launches (WIP)](#pi-launches-wip) are at the end.
 
-loopwright makes the Claude Code launch itself where a session runs a helper through the `claude` program: a pi session for a Claude model that pi does not run itself, a Codex session for a reviewer on a Claude model, and the extra review of `crossAgentReview: claude`. `lw.mjs claude-run <role>` takes the prompt on stdin, starts the role in the worktree root with the model of `--name`, the task or the config and the effort of `--profile` or the task's profile, and prints one JSON result: `text` (the reviewer: `verdict`) or `error`, and `denied`, the refused calls. It allows the [rules of the role](#rules-per-role), with your task's check commands in place of the example repo's, so a formatter that is none of them is refused unless your Claude Code settings allow it. It adds the implementer's deny rules, saves the verdict and a refused implementer report, gives an error for a reviewer that changed files, and stops after 60 minutes (`LOOPWRIGHT_CLAUDE_TIMEOUT_MS` sets the limit in milliseconds). It is not tested on Windows. The rest of this page is for starting a role by hand or from another script.
+Choose the [rules for your role](#rules-per-role) and [check denied calls](#read-the-denied-calls) even if the helper replies normally. See [Workflow in detail](workflow.md) for what each role does and [Enforcement and its limits](enforcement.md) for what stops it from editing locked tests.
+
+Hewpin makes the Claude Code launch itself where a session runs a helper through the `claude` program: a pi session for a Claude model that pi does not run itself, a Codex session for a reviewer on a Claude model, and the extra review of `crossAgentReview: claude`. `hewpin.mjs claude-run <role>` takes the prompt on stdin, starts the role in the worktree root with the model of `--name`, the task or the config and the effort of `--profile` or the task's profile, and prints one JSON result: `text` (the reviewer: `verdict`) or `error`, and `denied`, the refused calls. It allows the [rules of the role](#rules-per-role), with your task's check commands in place of the example repo's, so a formatter that is none of them is refused unless your Claude Code settings allow it. It adds the implementer's deny rules, saves the verdict and a refused implementer report, gives an error for a reviewer that changed files, and stops after 60 minutes (`HEWPIN_CLAUDE_TIMEOUT_MS` sets the limit in milliseconds). It is not tested on Windows. The rest of this page is for starting a role by hand or from another script.
 
 ## Launch a role
 
-Requirements: Claude Code, loopwright installed (the role files in `.claude/agents/`), an active task, and a shell that runs `bash`.
+Requirements: Claude Code installed and signed in, [Hewpin installed](installation.md) (the role files in `.claude/agents/` or `~/.claude/agents/`), an active task and Bash.
 
-1. Go to the worktree root and name the state tool once. The locked tests and the task file are found from the root, so start every launch there. A global install keeps the state tool in your home folder; a repo-mode install keeps it in the repo, so use only the `LW` line for your install. The JSON output of each launch goes to a folder outside the working tree, so it never becomes part of the change that is reviewed and committed:
+1. Start every launch at the worktree root so Hewpin can find the task file and locked tests. Keep the JSON output outside the working tree so it stays out of the change under review:
 
    ```bash
    UP=$(git rev-parse --show-cdup) && cd -P "./$UP" && ROOT=$PWD || exit 1
-   LW="$HOME/.config/loopwright/hooks/lw.mjs"   # global install
-   # LW=".agents/loopwright/hooks/lw.mjs"       # repo-mode install: use this line instead
-   OUT=$(mktemp -d)
+   OUT=$(mktemp -d) || exit 1
    ```
+
+   In the same shell, [set `HEWPIN` for your installation](installation.md#run-the-state-tool).
 
 2. Set the stage the role works in. No role changes the stage itself, so the caller does it before the launch:
 
    ```bash
-   node "$LW" stage test    # before the tester; `stage build` before the implementer
+   node "$HEWPIN" stage test    # before the tester; `stage build` before the implementer
    ```
 
 3. Run the [preflight](#try-a-read-only-preflight-first) with the role's rules.
@@ -30,7 +32,7 @@ Requirements: Claude Code, loopwright installed (the role files in `.claude/agen
 
    ```bash
    HOW="Read and list files with Read, Grep and Glob, never with cat, ls or head. Run git in the current folder without -C. Run each command on its own, without pipes or ;."
-   PROMPT="Task file: $ROOT/.loopwright/$(node "$LW" status | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).task'). $HOW"
+   PROMPT="Task file: $ROOT/.hewpin/$(node "$HEWPIN" status | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).task'). $HOW"
    ```
 
 5. [Read the denied calls](#read-the-denied-calls) in the JSON output, and change the rules when one is a command the role needs.
@@ -44,9 +46,9 @@ A short run with the role's own rules that runs only `dir`, `status` and `check-
 ```bash
 PROMPT=$(cat <<EOF
 This is a permission check the caller set up on purpose. Run these three commands, one command per line, and nothing else. Then show what each one printed.
-node "$LW" dir
-node "$LW" status
-node "$LW" check-locks
+node "$HEWPIN" dir
+node "$HEWPIN" status
+node "$HEWPIN" check-locks
 EOF
 )
 ```
@@ -69,7 +71,7 @@ A rule matches the exact text of the command. Give one command per line, with no
 
 ## Rules per role
 
-Each launch writes its JSON output to `$OUT/run.json`. Rules that take arguments end in `:*`, which allows the command followed by anything. Every state tool command is allowed in two forms, quoted and unquoted, because an agent may type the path either way; the `--part` rules let a role read a [long starting context](enforcement.md#starting-context-and-saved-texts) to its end; the single quotes around the quoted rules close around `$LW` so that the shell inserts the path. Each launch therefore runs in a subshell that splits only at line ends and does not expand wildcards, so a space in the state tool path does not cut a quoted rule in two. The check commands are the example repo's: replace `npm run format:check`, `npm run typecheck`, `npm test` and `npx vitest run` (one test file) with the commands from your task file's `checks` line and your test runner.
+Each launch writes its JSON output to `$OUT/run.json`. Rules that take arguments end in `:*`, which allows the command followed by anything. Every state tool command is allowed in two forms, quoted and unquoted, because an agent may type the path either way; the `--part` rules let a role read a [long starting context](enforcement.md#starting-context-and-saved-texts) to its end; the single quotes around the quoted rules close around `$HEWPIN` so that the shell inserts the path. Each launch therefore runs in a subshell that splits only at line ends and does not expand wildcards, so a space in the state tool path does not cut a quoted rule in two. The check commands are the example repo's: replace `npm run format:check`, `npm run typecheck`, `npm test` and `npx vitest run` (one test file) with the commands from your task file's `checks` line and your test runner.
 
 ### scout
 
@@ -77,12 +79,12 @@ Read-only. It reads files, reads git history and runs the repo's test commands, 
 
 ```bash
 ( IFS=$'\n'; set -f
-claude -p --agent loopwright-scout --output-format json \
+claude -p --agent hewpin-scout --output-format json \
   --allowedTools "Read" "Grep" "Glob" \
-  'Bash(node "'$LW'" dir)' "Bash(node $LW dir)" \
-  'Bash(node "'$LW'" status)' "Bash(node $LW status)" \
-  'Bash(node "'$LW'" check-locks)' "Bash(node $LW check-locks)" \
-  'Bash(node "'${LW%/*}'/probe.mjs")' "Bash(node ${LW%/*}/probe.mjs)" \
+  'Bash(node "'$HEWPIN'" dir)' "Bash(node $HEWPIN dir)" \
+  'Bash(node "'$HEWPIN'" status)' "Bash(node $HEWPIN status)" \
+  'Bash(node "'$HEWPIN'" check-locks)' "Bash(node $HEWPIN check-locks)" \
+  'Bash(node "'${HEWPIN%/*}'/probe.mjs")' "Bash(node ${HEWPIN%/*}/probe.mjs)" \
   "Bash(git diff:*)" "Bash(git status:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(git blame:*)" \
   "Bash(npm test:*)" "Bash(npx vitest run:*)" \
   --disallowedTools "Edit" "Write" "MultiEdit" "NotebookEdit" \
@@ -95,18 +97,18 @@ Reads its starting context (`context tester`, and `show` for a left-out item), e
 
 ```bash
 ( IFS=$'\n'; set -f
-claude -p --agent loopwright-tester --output-format json \
+claude -p --agent hewpin-tester --output-format json \
   --allowedTools "Read" "Grep" "Glob" "Edit" "Write" \
-  'Bash(node "'$LW'" dir)' "Bash(node $LW dir)" \
-  'Bash(node "'$LW'" status)' "Bash(node $LW status)" \
-  'Bash(node "'$LW'" check-locks)' "Bash(node $LW check-locks)" \
-  'Bash(node "'$LW'" context tester)' "Bash(node $LW context tester)" \
-  'Bash(node "'$LW'" context tester --part:*)' "Bash(node $LW context tester --part:*)" \
-  'Bash(node "'$LW'" show:*)' "Bash(node $LW show:*)" \
-  'Bash(node "'$LW'" lock:*)' "Bash(node $LW lock:*)" \
-  'Bash(node "'$LW'" unlock:*)' "Bash(node $LW unlock:*)" \
-  'Bash(node "'$LW'" mark:*)' "Bash(node $LW mark:*)" \
-  'Bash(node "'${LW%/*}'/probe.mjs")' "Bash(node ${LW%/*}/probe.mjs)" \
+  'Bash(node "'$HEWPIN'" dir)' "Bash(node $HEWPIN dir)" \
+  'Bash(node "'$HEWPIN'" status)' "Bash(node $HEWPIN status)" \
+  'Bash(node "'$HEWPIN'" check-locks)' "Bash(node $HEWPIN check-locks)" \
+  'Bash(node "'$HEWPIN'" context tester)' "Bash(node $HEWPIN context tester)" \
+  'Bash(node "'$HEWPIN'" context tester --part:*)' "Bash(node $HEWPIN context tester --part:*)" \
+  'Bash(node "'$HEWPIN'" show:*)' "Bash(node $HEWPIN show:*)" \
+  'Bash(node "'$HEWPIN'" lock:*)' "Bash(node $HEWPIN lock:*)" \
+  'Bash(node "'$HEWPIN'" unlock:*)' "Bash(node $HEWPIN unlock:*)" \
+  'Bash(node "'$HEWPIN'" mark:*)' "Bash(node $HEWPIN mark:*)" \
+  'Bash(node "'${HEWPIN%/*}'/probe.mjs")' "Bash(node ${HEWPIN%/*}/probe.mjs)" \
   "Bash(git diff:*)" "Bash(git status:*)" "Bash(git log:*)" \
   "Bash(npm run format:check)" "Bash(npm run format)" "Bash(npm run typecheck)" "Bash(npm test:*)" "Bash(npx vitest run:*)" \
   -- "$PROMPT" < /dev/null > "$OUT/run.json" )
@@ -114,10 +116,10 @@ claude -p --agent loopwright-tester --output-format json \
 
 ### implementer
 
-Reads its starting context, edits source and its own tests, runs the checks, records work items and saves its report, which you read afterwards with `node "$LW" saved report`. It runs `probe.mjs` too. It is never allowed `lock`, `unlock`, `stage` or `reopen`, and it gets one deny rule for each locked test, so it cannot edit or overwrite one even when the hooks are off or not installed (the `Edit` rule also stops `Write` on that path). The locked tests come from `lockedTests` in `status`, as paths relative to the worktree root, and a deny rule beats an allow rule. Each path stays one rule, also with a space or a line break in it: the paths go from `node` to the shell through `$OUT/locked`, separated by NUL characters. Claude Code does not read `[`, `]`, `\` or `)` in a rule as that character, so each of them in the absolute path, the checkout folder included, is written as `?`, which stands for any one character. Such a rule may also block a file with an almost identical name: the rule for `tests/[id].test.ts` blocks `tests/xidx.test.ts` too. A task with no locked tests, such as a small one, gets no deny rule; the launch stops only when `status` fails or its locked tests cannot be read:
+Reads its starting context, edits source and its own tests, runs the checks, records work items and saves its report, which you read afterwards with `node "$HEWPIN" saved report`. It runs `probe.mjs` too. It is never allowed `lock`, `unlock`, `stage` or `reopen`, and it gets one deny rule for each locked test, so it cannot edit or overwrite one even when the hooks are off or not installed (the `Edit` rule also stops `Write` on that path). The locked tests come from `lockedTests` in `status`, as paths relative to the worktree root, and a deny rule beats an allow rule. Each path stays one rule, also with a space or a line break in it: the paths go from `node` to the shell through `$OUT/locked`, separated by NUL characters. Claude Code does not read `[`, `]`, `\` or `)` in a rule as that character, so each of them in the absolute path, the checkout folder included, is written as `?`, which stands for any one character. Such a rule may also block a file with an almost identical name: the rule for `tests/[id].test.ts` blocks `tests/xidx.test.ts` too. A task with no locked tests, such as a small one, gets no deny rule; the launch stops only when `status` fails or its locked tests cannot be read:
 
 ```bash
-STATUS=$(node "$LW" status) || exit 1
+STATUS=$(node "$HEWPIN" status) || exit 1
 printf '%s' "$STATUS" | node -e 'const { lockedTests } = JSON.parse(require("fs").readFileSync(0, "utf8"));
 if (!lockedTests.every((t) => typeof t.path === "string" && t.path)) throw new Error("lockedTests: an entry has no path");
 for (const t of lockedTests) process.stdout.write(`${process.argv[1]}/${t.path}\0`.replace(/[[\]\\)]/g, "?"))' "${ROOT#/}" > "$OUT/locked" || exit 1
@@ -128,19 +130,19 @@ while IFS= read -r -d '' TEST; do
 done < "$OUT/locked" || exit 1
 
 ( IFS=$'\n'; set -f
-claude -p --agent loopwright-implementer --output-format json \
+claude -p --agent hewpin-implementer --output-format json \
   --allowedTools "Read" "Grep" "Glob" "Edit" "Write" "MultiEdit" \
-  'Bash(node "'$LW'" dir)' "Bash(node $LW dir)" \
-  'Bash(node "'$LW'" status)' "Bash(node $LW status)" \
-  'Bash(node "'$LW'" check-locks)' "Bash(node $LW check-locks)" \
-  'Bash(node "'$LW'" context implementer)' "Bash(node $LW context implementer)" \
-  'Bash(node "'$LW'" context implementer --part:*)' "Bash(node $LW context implementer --part:*)" \
-  'Bash(node "'$LW'" show:*)' "Bash(node $LW show:*)" \
-  'Bash(node "'$LW'" save report:*)' "Bash(node $LW save report:*)" \
-  'Bash(node "'$LW'" mark:*)' "Bash(node $LW mark:*)" \
-  'Bash(node "'$LW'" add work-item:*)' "Bash(node $LW add work-item:*)" \
-  'Bash(node "'$LW'" edit:*)' "Bash(node $LW edit:*)" \
-  'Bash(node "'${LW%/*}'/probe.mjs")' "Bash(node ${LW%/*}/probe.mjs)" \
+  'Bash(node "'$HEWPIN'" dir)' "Bash(node $HEWPIN dir)" \
+  'Bash(node "'$HEWPIN'" status)' "Bash(node $HEWPIN status)" \
+  'Bash(node "'$HEWPIN'" check-locks)' "Bash(node $HEWPIN check-locks)" \
+  'Bash(node "'$HEWPIN'" context implementer)' "Bash(node $HEWPIN context implementer)" \
+  'Bash(node "'$HEWPIN'" context implementer --part:*)' "Bash(node $HEWPIN context implementer --part:*)" \
+  'Bash(node "'$HEWPIN'" show:*)' "Bash(node $HEWPIN show:*)" \
+  'Bash(node "'$HEWPIN'" save report:*)' "Bash(node $HEWPIN save report:*)" \
+  'Bash(node "'$HEWPIN'" mark:*)' "Bash(node $HEWPIN mark:*)" \
+  'Bash(node "'$HEWPIN'" add work-item:*)' "Bash(node $HEWPIN add work-item:*)" \
+  'Bash(node "'$HEWPIN'" edit:*)' "Bash(node $HEWPIN edit:*)" \
+  'Bash(node "'${HEWPIN%/*}'/probe.mjs")' "Bash(node ${HEWPIN%/*}/probe.mjs)" \
   "Bash(git diff:*)" "Bash(git status:*)" "Bash(git log:*)" "Bash(git ls-files:*)" \
   "Bash(npm run format:check)" "Bash(npm run typecheck)" "Bash(npm test:*)" "Bash(npx vitest run:*)" \
   ${DENY[@]+"${DENY[@]}"} \
@@ -155,7 +157,7 @@ Claude Code can refuse `save report` in a headless session, for example when the
 node -e 'const { permission_denials = [] } = JSON.parse(require("fs").readFileSync(0, "utf8") || "{}");
 const call = permission_denials.map((d) => d.tool_input.command?.trimEnd().split("\n") ?? []).findLast((l) => l[0]?.includes(" save report "));
 if (call) process.stdout.write(call.slice(1, -1).join("\n"))' < "$OUT/run.json" > "$OUT/refused-report" || exit 1
-[ ! -s "$OUT/refused-report" ] || node "$LW" save report < "$OUT/refused-report" || exit 1
+[ ! -s "$OUT/refused-report" ] || node "$HEWPIN" save report < "$OUT/refused-report" || exit 1
 [ "$CLAUDE_EXIT" = 0 ] || exit "$CLAUDE_EXIT"
 ```
 
@@ -166,27 +168,27 @@ Judges the change and returns its verdict in the JSON of `schemas/verdict.json`.
 Its prompt opens with what it may not read and holds no task file path:
 
 ```bash
-PROMPT="Do not open the task file, its task folder or the files under .loopwright/saved/: your starting context holds what you may see of them. $HOW The caller saves your result, so do not save it yourself."
+PROMPT="Do not open the task file, its task folder or the files under .hewpin/saved/: your starting context holds what you may see of them. $HOW The caller saves your result, so do not save it yourself."
 ```
 
 The launch runs with that prompt. For a preflight, keep the preflight prompt and skip the block above:
 
 ```bash
 ( IFS=$'\n'; set -f
-claude -p --agent loopwright-reviewer --output-format json \
-  --json-schema "$(cat "$(dirname "$LW")/../schemas/verdict.json")" \
+claude -p --agent hewpin-reviewer --output-format json \
+  --json-schema "$(cat "$(dirname "$HEWPIN")/../schemas/verdict.json")" \
   --allowedTools "Read" "Grep" "Glob" \
-  'Bash(node "'$LW'" dir)' "Bash(node $LW dir)" \
-  'Bash(node "'$LW'" status)' "Bash(node $LW status)" \
-  'Bash(node "'$LW'" check-locks)' "Bash(node $LW check-locks)" \
-  'Bash(node "'$LW'" context reviewer --pass blind)' "Bash(node $LW context reviewer --pass blind)" \
-  'Bash(node "'$LW'" context reviewer --pass blind --part:*)' "Bash(node $LW context reviewer --pass blind --part:*)" \
-  'Bash(node "'$LW'" context reviewer --pass change)' "Bash(node $LW context reviewer --pass change)" \
-  'Bash(node "'$LW'" context reviewer --pass change --part:*)' "Bash(node $LW context reviewer --pass change --part:*)" \
-  'Bash(node "'$LW'" show:*)' "Bash(node $LW show:*)" \
-  'Bash(node "'$LW'" fingerprint)' "Bash(node $LW fingerprint)" \
-  'Bash(node "'$LW'" review-diff:*)' "Bash(node $LW review-diff:*)" \
-  'Bash(node "'${LW%/*}'/probe.mjs")' "Bash(node ${LW%/*}/probe.mjs)" \
+  'Bash(node "'$HEWPIN'" dir)' "Bash(node $HEWPIN dir)" \
+  'Bash(node "'$HEWPIN'" status)' "Bash(node $HEWPIN status)" \
+  'Bash(node "'$HEWPIN'" check-locks)' "Bash(node $HEWPIN check-locks)" \
+  'Bash(node "'$HEWPIN'" context reviewer --pass blind)' "Bash(node $HEWPIN context reviewer --pass blind)" \
+  'Bash(node "'$HEWPIN'" context reviewer --pass blind --part:*)' "Bash(node $HEWPIN context reviewer --pass blind --part:*)" \
+  'Bash(node "'$HEWPIN'" context reviewer --pass change)' "Bash(node $HEWPIN context reviewer --pass change)" \
+  'Bash(node "'$HEWPIN'" context reviewer --pass change --part:*)' "Bash(node $HEWPIN context reviewer --pass change --part:*)" \
+  'Bash(node "'$HEWPIN'" show:*)' "Bash(node $HEWPIN show:*)" \
+  'Bash(node "'$HEWPIN'" fingerprint)' "Bash(node $HEWPIN fingerprint)" \
+  'Bash(node "'$HEWPIN'" review-diff:*)' "Bash(node $HEWPIN review-diff:*)" \
+  'Bash(node "'${HEWPIN%/*}'/probe.mjs")' "Bash(node ${HEWPIN%/*}/probe.mjs)" \
   "Bash(git diff:*)" "Bash(git status:*)" "Bash(git log:*)" \
   "Bash(npm run format:check)" "Bash(npm run typecheck)" "Bash(npm test:*)" "Bash(npx vitest run:*)" \
   --disallowedTools "Edit" "Write" "MultiEdit" "NotebookEdit" \
@@ -196,42 +198,42 @@ claude -p --agent loopwright-reviewer --output-format json \
 Save the verdict from the result. A run without a verdict is refused, also one whose reviewer [could not load its starting context](enforcement.md#starting-context-and-saved-texts), and the findings saved before stay:
 
 ```bash
-node -pe 'JSON.stringify(JSON.parse(require("fs").readFileSync(0, "utf8")).structured_output)' < "$OUT/run.json" | node "$LW" save findings || exit 1
+node -pe 'JSON.stringify(JSON.parse(require("fs").readFileSync(0, "utf8")).structured_output)' < "$OUT/run.json" | node "$HEWPIN" save findings || exit 1
 ```
 
 ## Codex launches (WIP)
 
-`codex exec` cannot start a session as one of loopwright's agents, so a launch passes the role's instructions (the `developer_instructions` in the installed `loopwright-<role>.toml`), its model and its effort itself. Codex also cannot hold a role to exact commands: the sandbox limits where a command writes, not which command runs, and it cannot keep one file in the worktree read-only. So the caller [checks after each run](#check-what-the-role-changed) what the role changed.
+`codex exec` cannot start a session as one of Hewpin's agents, so a launch passes the role's instructions (the `developer_instructions` in the installed `hewpin-<role>.toml`), its model and its effort itself. Codex also cannot hold a role to exact commands: the sandbox limits where a command writes, not which command runs, and it cannot keep one file in the worktree read-only. So the caller [checks after each run](#check-what-the-role-changed) what the role changed.
 
-The launches were run for real on Codex CLI 0.179.0 with `gpt-6-luna`, without approving the hooks in `/hooks`. The implementer and reviewer launches ran with loopwright's hooks loaded, with Codex's hook trust check switched off instead. The scout and tester launches ran without hooks. Those runs, and two more implementer runs that tried to edit a locked test, one with hooks and one without, showed:
+The launches were run for real on Codex CLI 0.179.0 with `gpt-6-luna`, without approving the hooks in `/hooks`. The implementer and reviewer launches ran with Hewpin's hooks loaded, with Codex's hook trust check switched off instead. The scout and tester launches ran without hooks. Those runs, and two more implementer runs that tried to edit a locked test, one with hooks and one without, showed:
 
 - With hooks, the locked-test guard blocked an `apply_patch` edit of a locked test. Without them the same edit went through, and `check-locks` reported it afterwards. The guard does not see a shell command that writes a file, so only `check-locks` catches that.
 - Without network access, check commands that start child processes can be denied or report less inside `workspace-write`: `node --test` named the failing test file, not the failing test or its assertion.
-- Without network access, `lw.mjs fingerprint` never returned inside the sandbox. The launches below call it only outside.
+- Without network access, `hewpin.mjs fingerprint` never returned inside the sandbox. The launches below call it only outside.
 
 So the tester, implementer and reviewer launches allow network access inside the sandbox (`-c sandbox_workspace_write.network_access=true`); the runs above did not have it, and the setting was tried with `codex sandbox` only. With it, a command the role runs can send data over the network. The scout's read-only launch stays without it. A check the sandbox still blocks is named as blocked in the role's report, or in `blockedChecks` of the reviewer's verdict. From the tester, implementer or reviewer, run it outside the sandbox only when it is a command on your task file's `checks` line or a narrower form of one, such as a single test file. A role wrote any other command, so read it and decide yourself. A check the scout reports as blocked stays unknown: do not run it outside the sandbox, and do not take it as evidence of the bug.
 
 ### Prepare a Codex launch
 
-Trust the project and approve loopwright's hooks in `/hooks` first; see [Codex trust step (WIP)](enforcement.md#codex-trust-step-wip). Until then a launch runs without them. Then do steps 1 and 2 of [Launch a role](#launch-a-role), and name the agent files, the model and the prompt:
+Trust the project and approve Hewpin's hooks in `/hooks` first; see [Codex trust step (WIP)](enforcement.md#codex-trust-step-wip). Until then a launch runs without them. Then do steps 1 and 2 of [Launch a role](#launch-a-role), and name the agent files, the model and the prompt:
 
 ```bash
 AGENTS="$HOME/.codex/agents"     # global install
 # AGENTS="$ROOT/.codex/agents"   # repo-mode install: use this line instead
 MODEL=gpt-6.3-astra              # any model that `codex debug models` lists
-PROMPT="Task file: $ROOT/.loopwright/$(node "$LW" status | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).task')"
+PROMPT="Task file: $ROOT/.hewpin/$(node "$HEWPIN" status | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).task')"
 ```
 
 ### Codex launch per role
 
-Each launch sets `LOOPWRIGHT_ROLE` to its role, so the stop gate lets the session end with its report. `approval_policy=never` denies what the sandbox does not allow instead of asking, and `< /dev/null` keeps `codex exec` from waiting for more input. The events go to `$OUT/run.jsonl` and the role's last message to `$OUT/report.txt`.
+Each launch sets `HEWPIN_ROLE` to its role, so the stop gate lets the session end with its report. `approval_policy=never` denies what the sandbox does not allow instead of asking, and `< /dev/null` keeps `codex exec` from waiting for more input. The events go to `$OUT/run.jsonl` and the role's last message to `$OUT/report.txt`.
 
 The scout only reads:
 
 ```bash
-ROLE_TEXT=$(sed "1,/^developer_instructions = '''\$/d; /^'''\$/,\$d" "$AGENTS/loopwright-scout.toml")
-LOOPWRIGHT_ROLE=scout codex exec --json -o "$OUT/report.txt" \
-  -m "$MODEL" -c model_reasoning_effort="$(node "$LW" effort scout)" \
+ROLE_TEXT=$(sed "1,/^developer_instructions = '''\$/d; /^'''\$/,\$d" "$AGENTS/hewpin-scout.toml")
+HEWPIN_ROLE=scout codex exec --json -o "$OUT/report.txt" \
+  -m "$MODEL" -c model_reasoning_effort="$(node "$HEWPIN" effort scout)" \
   -c developer_instructions="${ROLE_TEXT:?no role instructions}" \
   -c approval_policy=never --sandbox read-only \
   "$PROMPT" < /dev/null > "$OUT/run.jsonl" && CODEX_EXIT=0 || CODEX_EXIT=$?
@@ -240,9 +242,9 @@ LOOPWRIGHT_ROLE=scout codex exec --json -o "$OUT/report.txt" \
 The tester writes and locks the tests:
 
 ```bash
-ROLE_TEXT=$(sed "1,/^developer_instructions = '''\$/d; /^'''\$/,\$d" "$AGENTS/loopwright-tester.toml")
-LOOPWRIGHT_ROLE=tester codex exec --json -o "$OUT/report.txt" \
-  -m "$MODEL" -c model_reasoning_effort="$(node "$LW" effort tester)" \
+ROLE_TEXT=$(sed "1,/^developer_instructions = '''\$/d; /^'''\$/,\$d" "$AGENTS/hewpin-tester.toml")
+HEWPIN_ROLE=tester codex exec --json -o "$OUT/report.txt" \
+  -m "$MODEL" -c model_reasoning_effort="$(node "$HEWPIN" effort tester)" \
   -c developer_instructions="${ROLE_TEXT:?no role instructions}" \
   -c approval_policy=never --sandbox workspace-write \
   -c sandbox_workspace_write.network_access=true \
@@ -252,9 +254,9 @@ LOOPWRIGHT_ROLE=tester codex exec --json -o "$OUT/report.txt" \
 The implementer edits the code:
 
 ```bash
-ROLE_TEXT=$(sed "1,/^developer_instructions = '''\$/d; /^'''\$/,\$d" "$AGENTS/loopwright-implementer.toml")
-LOOPWRIGHT_ROLE=implementer codex exec --json -o "$OUT/report.txt" \
-  -m "$MODEL" -c model_reasoning_effort="$(node "$LW" effort implementer)" \
+ROLE_TEXT=$(sed "1,/^developer_instructions = '''\$/d; /^'''\$/,\$d" "$AGENTS/hewpin-implementer.toml")
+HEWPIN_ROLE=implementer codex exec --json -o "$OUT/report.txt" \
+  -m "$MODEL" -c model_reasoning_effort="$(node "$HEWPIN" effort implementer)" \
   -c developer_instructions="${ROLE_TEXT:?no role instructions}" \
   -c approval_policy=never --sandbox workspace-write \
   -c sandbox_workspace_write.network_access=true \
@@ -264,12 +266,12 @@ LOOPWRIGHT_ROLE=implementer codex exec --json -o "$OUT/report.txt" \
 The reviewer returns a verdict in the JSON of `schemas/verdict.json`. It runs checks, so its sandbox can write; the first line records the working tree to compare afterwards. Its prompt replaces the one above, because it opens with what the reviewer may not read and holds no task file path:
 
 ```bash
-BEFORE=$(git status --porcelain && node "$LW" fingerprint) || exit 1
-PROMPT="Do not open the task file, its task folder or the files under .loopwright/saved/: your starting context holds what you may see of them. The caller saves your result, so do not save it yourself."
-ROLE_TEXT=$(sed "1,/^developer_instructions = '''\$/d; /^'''\$/,\$d" "$AGENTS/loopwright-reviewer.toml")
-LOOPWRIGHT_ROLE=reviewer codex exec --json -o "$OUT/report.txt" \
-  --output-schema "$(dirname "$LW")/../schemas/verdict.json" \
-  -m "$MODEL" -c model_reasoning_effort="$(node "$LW" effort reviewer)" \
+BEFORE=$(git status --porcelain && node "$HEWPIN" fingerprint) || exit 1
+PROMPT="Do not open the task file, its task folder or the files under .hewpin/saved/: your starting context holds what you may see of them. The caller saves your result, so do not save it yourself."
+ROLE_TEXT=$(sed "1,/^developer_instructions = '''\$/d; /^'''\$/,\$d" "$AGENTS/hewpin-reviewer.toml")
+HEWPIN_ROLE=reviewer codex exec --json -o "$OUT/report.txt" \
+  --output-schema "$(dirname "$HEWPIN")/../schemas/verdict.json" \
+  -m "$MODEL" -c model_reasoning_effort="$(node "$HEWPIN" effort reviewer)" \
   -c developer_instructions="${ROLE_TEXT:?no role instructions}" \
   -c approval_policy=never --sandbox workspace-write \
   -c sandbox_workspace_write.network_access=true \
@@ -281,13 +283,13 @@ LOOPWRIGHT_ROLE=reviewer codex exec --json -o "$OUT/report.txt" \
 After every run, check the locked tests. The command exits 1 and lists each locked test that changed or is gone, and the script stops there:
 
 ```bash
-node "$LW" check-locks || exit 1
+node "$HEWPIN" check-locks || exit 1
 ```
 
 The reviewer must change nothing, so after its run also compare `git status` and the fingerprint with what you recorded before the launch. The script exits 1 on any difference, and when either record cannot be taken. The fingerprint catches a further edit to a file that `git status` already listed:
 
 ```bash
-AFTER=$(git status --porcelain && node "$LW" fingerprint) || exit 1
+AFTER=$(git status --porcelain && node "$HEWPIN" fingerprint) || exit 1
 [ "$BEFORE" = "$AFTER" ] || { echo "the reviewer changed the working tree" >&2; exit 1; }
 ```
 
@@ -300,7 +302,7 @@ Last, stop the script when `codex exec` itself failed. Each launch keeps its exi
 After a reviewer run that passed every check above, save its verdict:
 
 ```bash
-node "$LW" save findings < "$OUT/report.txt" || exit 1
+node "$HEWPIN" save findings < "$OUT/report.txt" || exit 1
 ```
 
 ### Read the denied commands
@@ -313,9 +315,9 @@ node -e 'for (const line of require("fs").readFileSync(0, "utf8").trim().split("
 
 ## pi launches (WIP)
 
-`pi` has no option that starts a session as one of loopwright's agents, so a launch passes the role's instructions, tools, model and effort itself. `--tools` limits which tools a role has, but pi cannot limit a role to certain shell commands: a role with `bash` can run any command and write any file with it. So the caller checks the locked tests and the working tree [before](#prepare-a-pi-launch) and [after](#check-what-the-role-did-in-pi) each run.
+`pi` has no option that starts a session as one of Hewpin's agents, so a launch passes the role's instructions, tools, model and effort itself. `--tools` limits which tools a role has, but pi cannot limit a role to certain shell commands: a role with `bash` can run any command and write any file with it. So the caller checks the locked tests and the working tree [before](#prepare-a-pi-launch) and [after](#check-what-the-role-did-in-pi) each run.
 
-The launches were run on pi 1.12.0, with a global and with a repo install, and with a scripted model instead of a real one. The tester, implementer and reviewer launches load loopwright's protection for their role. In the implementer's run in Build it blocked an edit of a locked test, and the stop gate let that run and the reviewer's run in Review end with their reports. The locked-test guard does not see a shell command that writes a file, so only `check-locks` catches that.
+The launches were run on pi 1.12.0, with a global and with a repo install, and with a scripted model instead of a real one. The tester, implementer and reviewer launches load Hewpin's protection for their role. In the implementer's run in Build it blocked an edit of a locked test, and the stop gate let that run and the reviewer's run in Review end with their reports. The locked-test guard does not see a shell command that writes a file, so only `check-locks` catches that.
 
 ### Prepare a pi launch
 
@@ -323,24 +325,24 @@ You need pi 1.11.0 or later with access to a model. Do steps 1 and 2 of [Launch 
 
 ```bash
 AGENTS="$HOME/.pi/agent/agents"                  # global install
-GUARD="$HOME/.pi/agent/extensions/loopwright"
+GUARD="$HOME/.pi/agent/extensions/hewpin"
 # AGENTS="$ROOT/.pi/agents"                      # repo-mode install: use these two lines instead
-# GUARD="$ROOT/.pi/extensions/loopwright"
-PROMPT="Task file: $ROOT/.loopwright/$(node "$LW" status | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).task')"
+# GUARD="$ROOT/.pi/extensions/hewpin"
+PROMPT="Task file: $ROOT/.hewpin/$(node "$HEWPIN" status | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).task')"
 ```
 
-`lw.mjs model` answers in JSON with the program (`cli`) and the model that the task or [`models.pi`](configuration.md#helper-models-in-pi) names for a role. This function prints that model, or nothing when pi takes your default one. It fails when the model the task names cannot run, and when `cli` is `claude`:
+`hewpin.mjs model` answers in JSON with the program (`cli`) and the model that the task or [`models.pi`](configuration.md#helper-models-in-pi) names for a role. This function prints that model, or nothing when pi takes your default one. It fails when the model the task names cannot run, and when `cli` is `claude`:
 
 ```bash
 pi_model() {
-  node "$LW" model "$1" --tool pi | node -pe 'const a = JSON.parse(require("fs").readFileSync(0, "utf8")); if (a.problem) throw new Error(a.problem); if (a.cli === "claude") throw new Error(`pi does not run ${a.model}: use claude-run ${process.argv[1]} --name ${a.model}`); a.model ?? ""' "$1"
+  node "$HEWPIN" model "$1" --tool pi | node -pe 'const a = JSON.parse(require("fs").readFileSync(0, "utf8")); if (a.problem) throw new Error(a.problem); if (a.cli === "claude") throw new Error(`pi does not run ${a.model}: use claude-run ${process.argv[1]} --name ${a.model}`); a.model ?? ""' "$1"
 }
 ```
 
-In the `claude` case, start the role with [`claude-run`](#start-a-loopwright-role-from-another-tool) in place of its `pi` launch below, with the role and model the message names and the same `$PROMPT` on stdin. For the scout on `opus`:
+In the `claude` case, start the role with [`claude-run`](#start-a-hewpin-role-from-another-tool) in place of its `pi` launch below, with the role and model the message names and the same `$PROMPT` on stdin. For the scout on `opus`:
 
 ```bash
-printf '%s' "$PROMPT" | node "$LW" claude-run scout --name opus > "$OUT/run.json" \
+printf '%s' "$PROMPT" | node "$HEWPIN" claude-run scout --name opus > "$OUT/run.json" \
   && node -e 'const r = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(r); if (r.error) process.exit(1)' < "$OUT/run.json" \
   && PI_EXIT=0 || PI_EXIT=$?
 ```
@@ -350,8 +352,8 @@ Then [check what the role did](#check-what-the-role-did-in-pi) as after a `pi` l
 Directly before each launch, check that the locked tests are unchanged and record the working tree:
 
 ```bash
-node "$LW" check-locks || exit 1
-BEFORE=$(git status --porcelain && node "$LW" fingerprint) || exit 1
+node "$HEWPIN" check-locks || exit 1
+BEFORE=$(git status --porcelain && node "$HEWPIN" fingerprint) || exit 1
 ```
 
 ### pi launch per role
@@ -362,10 +364,10 @@ The scout only reads, so it has no edit tools and needs no protection:
 
 ```bash
 MODEL=$(pi_model scout) || exit 1
-sed '1,/^---$/d' "$AGENTS/loopwright-scout.md" > "$OUT/role.md" || exit 1
+sed '1,/^---$/d' "$AGENTS/hewpin-scout.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np \
   --tools read,grep,find,bash \
-  ${MODEL:+--model "$MODEL"} --thinking "$(node "$LW" effort scout)" \
+  ${MODEL:+--model "$MODEL"} --thinking "$(node "$HEWPIN" effort scout)" \
   --append-system-prompt "$OUT/role.md" \
   "$PROMPT" < /dev/null > "$OUT/report.txt" && PI_EXIT=0 || PI_EXIT=$?
 ```
@@ -374,22 +376,22 @@ The tester writes and locks the tests:
 
 ```bash
 MODEL=$(pi_model tester) || exit 1
-sed '1,/^---$/d' "$AGENTS/loopwright-tester.md" > "$OUT/role.md" || exit 1
+sed '1,/^---$/d' "$AGENTS/hewpin-tester.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/tester.js" \
   --tools read,grep,find,edit,write,bash \
-  ${MODEL:+--model "$MODEL"} --thinking "$(node "$LW" effort tester)" \
+  ${MODEL:+--model "$MODEL"} --thinking "$(node "$HEWPIN" effort tester)" \
   --append-system-prompt "$OUT/role.md" \
   "$PROMPT" < /dev/null > "$OUT/report.txt" && PI_EXIT=0 || PI_EXIT=$?
 ```
 
-The implementer edits the code and saves its report, which `node "$LW" saved report` prints afterwards:
+The implementer edits the code and saves its report, which `node "$HEWPIN" saved report` prints afterwards:
 
 ```bash
 MODEL=$(pi_model implementer) || exit 1
-sed '1,/^---$/d' "$AGENTS/loopwright-implementer.md" > "$OUT/role.md" || exit 1
+sed '1,/^---$/d' "$AGENTS/hewpin-implementer.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/implementer.js" \
   --tools read,grep,find,edit,write,bash \
-  ${MODEL:+--model "$MODEL"} --thinking "$(node "$LW" effort implementer)" \
+  ${MODEL:+--model "$MODEL"} --thinking "$(node "$HEWPIN" effort implementer)" \
   --append-system-prompt "$OUT/role.md" \
   "$PROMPT" < /dev/null > "$OUT/report.txt" && PI_EXIT=0 || PI_EXIT=$?
 ```
@@ -397,12 +399,12 @@ pi -p --no-session -ne -ns -np -e "$GUARD/implementer.js" \
 The reviewer returns its verdict as JSON. Its prompt replaces the one above, because it opens with what the reviewer may not read and holds no task file path:
 
 ```bash
-PROMPT="Do not open the task file, its task folder or the files under .loopwright/saved/: your starting context holds what you may see of them. The caller saves your result, so do not save it yourself."
+PROMPT="Do not open the task file, its task folder or the files under .hewpin/saved/: your starting context holds what you may see of them. The caller saves your result, so do not save it yourself."
 MODEL=$(pi_model reviewer) || exit 1
-sed '1,/^---$/d' "$AGENTS/loopwright-reviewer.md" > "$OUT/role.md" || exit 1
+sed '1,/^---$/d' "$AGENTS/hewpin-reviewer.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/reviewer.js" \
   --tools read,grep,find,bash \
-  ${MODEL:+--model "$MODEL"} --thinking "$(node "$LW" effort reviewer)" \
+  ${MODEL:+--model "$MODEL"} --thinking "$(node "$HEWPIN" effort reviewer)" \
   --append-system-prompt "$OUT/role.md" \
   "$PROMPT" < /dev/null > "$OUT/report.txt" && PI_EXIT=0 || PI_EXIT=$?
 ```
@@ -412,13 +414,13 @@ pi -p --no-session -ne -ns -np -e "$GUARD/reviewer.js" \
 After every run, check the locked tests. The script stops when one changed or is gone:
 
 ```bash
-node "$LW" check-locks || exit 1
+node "$HEWPIN" check-locks || exit 1
 ```
 
 The scout and the reviewer must change nothing, so after their runs also compare the working tree with what you recorded before the launch:
 
 ```bash
-AFTER=$(git status --porcelain && node "$LW" fingerprint) || exit 1
+AFTER=$(git status --porcelain && node "$HEWPIN" fingerprint) || exit 1
 [ "$BEFORE" = "$AFTER" ] || { echo "the role changed the working tree" >&2; exit 1; }
 ```
 
@@ -431,5 +433,5 @@ Last, stop the script when pi itself failed. The launch keeps its exit status in
 After a reviewer run that passed every check above, save its verdict. A result that is no verdict is refused:
 
 ```bash
-node "$LW" save findings < "$OUT/report.txt" || exit 1
+node "$HEWPIN" save findings < "$OUT/report.txt" || exit 1
 ```

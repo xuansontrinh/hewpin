@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /** The arguments of every git program started while `run` runs, by this process or by a command it starts. */
 export function recordGitCalls(run: () => void): string[] {
-  const file = join(mkdtempSync(join(tmpdir(), 'lw-git-trace-')), 'events');
+  const file = join(mkdtempSync(join(tmpdir(), 'hp-git-trace-')), 'events');
   // https://git-scm.com/docs/api-trace2 (The Event Format Target): one JSON object per line, appended to the named file.
   process.env['GIT_TRACE2_EVENT'] = file;
   try {

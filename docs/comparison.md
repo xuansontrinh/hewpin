@@ -1,0 +1,30 @@
+# Which workflow fits your change?
+
+Suppose you ask for multiline chat. Several workflows can get you to “Enter inserts a newline.” The next question is more revealing: **if the test fails, who gets to change it?** And six months later, do you want to find that decision in a test, a design document or a maintained spec?
+
+Checked 2026-12-30 against the [project sources below](#sources). This compares documented feature workflows, not benchmark runs or everything you can configure. The protection row names the check each workflow describes. A review instruction isn't a file lock.
+
+| Question | Hewpin | Superpowers | Spec Kit | OpenSpec | GSD Core |
+|---|---|---|---|---|---|
+| What's unclear? | Plan asks about consequential assumptions and groups smaller ones. | Brainstorm and approve a design. | Specify records assumptions; Clarify asks up to five questions per session. | Explore if unsure, or go straight to a proposal. | Discuss records phase decisions in `CONTEXT.md`. |
+| Who writes tests? | A separate tester writes acceptance tests, except on small features. | The implementer works test first from the plan. | Ask for tests or TDD; the implementation agent runs test tasks before code tasks. | The agent applying the change works through tasks including any requested tests. | Executors follow plan checks; even TDD normally uses one executor for red and green. |
+| What protects the expectation from edits? | A hook blocks supported edits to locked tests during Build. Review checks file hashes. | Red before green, then spec and quality review in the subagent path. | Implement treats requirements checklists as read-only and validates against the spec. | Tasks name how to verify behavior; optional Verify can flag untested scenarios. | A verifier compares results with phase goals, decisions and plans. |
+| How do I resume? | Run the flow again for starting context from the local task file and state. | Resume from the plan ledger and Git history. | Implement reloads feature files including the plan and tasks. | Apply again to continue the named change. | Resume Work restores project context from `.planning/`. |
+| Where's progress? | Stage, work items, locks and review log. | `progress.md` ledger and task list. | Checkboxes in `tasks.md`. | Checked tasks and a completed count. | Progress command, `STATE.md` and phase summaries. |
+| What spec do I keep? | No lasting spec required. Keep or discard the completed record. | The design normally goes into Git; the plan points to it. | Feature spec alongside the technical plan and tasks. | Sync changes into the current specs and archive the change. | Project requirements, roadmap and phase records. |
+| Can I use an existing plan? | Give Plan the path as input and confirm the result. | Hand an implementation plan to the execution skills. | Map it to the feature spec, `plan.md` and tasks. | Turn it into a proposal, spec changes and tasks. | Ingest Docs can build or merge planning files from prior documents. |
+
+## Two ways to choose
+
+- **The shortcut is settled.** Say you already have `docs/chat.md`. Try `/hewpin-flow Use docs/chat.md to implement multiline chat`. This is input, not an automatic import of approvals. If the agreed test expects a newline and the code sends, the implementer fixes the code. A wrong expectation goes back to the tester with your approval. [Shell writes can still bypass the guard](enforcement.md). For a typo, I'd skip the extra questions, tests and review.
+- **The shortcut is a contract across three clients.** I'd prefer OpenSpec if the team wants one current description of each capability, or Spec Kit if it wants to review each feature spec before a technical plan. For a rollout across milestones, GSD's roadmap gives the phases a home. For a detailed plan ready to execute, Superpowers offers both inline and subagent execution. Superpowers and Hewpin both separate implementation from review in their subagent workflows; they put the failing test in different hands.
+
+Defaults matter. GSD's TDD mode is optional. You can also choose different models for the failing test and the implementation. If you're already using Spec Kit in Claude Code, the third-party [speckit-guard plugin](https://github.com/kOlapsis/speckit-guard) also offers a separate test writer, an edit hook and verification against a reference commit. That's an add-on, not the base template.
+
+## Sources
+
+- Hewpin: [workflow](workflow.md), [protections and context restore](enforcement.md) and [tool support](support.md).
+- Superpowers: [brainstorming](https://github.com/obra/superpowers/blob/main/skills/brainstorming/SKILL.md), [writing plans](https://github.com/obra/superpowers/blob/main/skills/writing-plans/SKILL.md), [subagent execution and recovery](https://github.com/obra/superpowers/blob/main/skills/subagent-driven-development/SKILL.md) and [inline execution](https://github.com/obra/superpowers/blob/main/skills/executing-plans/SKILL.md).
+- Spec Kit: the [Specify](https://github.com/github/spec-kit/blob/main/templates/commands/specify.md), [Clarify](https://github.com/github/spec-kit/blob/main/templates/commands/clarify.md), [Tasks](https://github.com/github/spec-kit/blob/main/templates/commands/tasks.md) and [Implement](https://github.com/github/spec-kit/blob/main/templates/commands/implement.md) templates.
+- OpenSpec: [concepts](https://github.com/Fission-AI/OpenSpec/blob/main/docs/concepts.md), [workflows and profiles](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md) and [Apply](https://github.com/Fission-AI/OpenSpec/blob/main/skills/openspec-apply-change/SKILL.md).
+- GSD: the [former repository](https://github.com/gsd-build/get-shit-done) points to GSD Core. See its [phase loop](https://github.com/open-gsd/gsd-core/blob/next/docs/explanation/the-phase-loop.md), [recovery guide](https://github.com/open-gsd/gsd-core/blob/next/docs/how-to/recover-and-troubleshoot.md), [TDD settings](https://github.com/open-gsd/gsd-core/blob/next/docs/CONFIGURATION.md) and [Ingest Docs](https://github.com/open-gsd/gsd-core/blob/next/commands/gsd/ingest-docs.md).

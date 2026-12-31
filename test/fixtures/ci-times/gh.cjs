@@ -36,7 +36,7 @@ function options(args, spec) {
 const string = (short) => ({ type: 'string', ...(short && { short }) });
 const strings = (short) => ({ ...string(short), multiple: true });
 
-const URL = 'https://github.com/octo/loopwright';
+const URL = 'https://github.com/octo/hewpin';
 const at = (runId, seconds = 0) => new Date(Date.UTC(2026, 0, 1, 0, 0, 0) + runId * 3_600_000 + seconds * 1000);
 const iso = (date) => date.toISOString().replace('.000Z', 'Z');
 

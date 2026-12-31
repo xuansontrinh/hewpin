@@ -7,7 +7,7 @@ import {
   edit,
   GOAL,
   LOCKED,
-  lw,
+  hp,
   piShell,
   restore,
   SILENT,
@@ -98,8 +98,8 @@ it.each([
   const repo = buildTaskAs(shell('one'));
   const before = snapshot(repo);
 
-  lw(repo, ['await-user', '--aside', 'tidying the instruction files'], shell('two'));
-  lw(repo, ['resume'], shell('two'));
+  hp(repo, ['await-user', '--aside', 'tidying the instruction files'], shell('two'));
+  hp(repo, ['resume'], shell('two'));
 
   expect(snapshot(repo)).toEqual(before);
 });

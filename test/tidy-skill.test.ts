@@ -11,29 +11,29 @@ const afterSetup = () =>
     .slice(1)
     .join('\n');
 
-describe('loopwright-tidy', () => {
+describe('hewpin-tidy', () => {
   it('is installed by init, with the shared prompt it points to', () => {
-    const repo = createTempGitRepo('lw-tidy-');
+    const repo = createTempGitRepo('hp-tidy-');
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const base of ['.agents/skills', '.claude/skills']) {
-      const path = join(repo, base, 'loopwright-tidy/SKILL.md');
+      const path = join(repo, base, 'hewpin-tidy/SKILL.md');
       expect(existsSync(path), path).toBe(true);
       const text = readFileSync(path, 'utf8');
-      expect(text).toMatch(/^name: loopwright-tidy$/m);
+      expect(text).toMatch(/^name: hewpin-tidy$/m);
       expect(text).not.toContain('{{');
-      expect(text).toContain('.agents/loopwright/prompts/instruction-files.md');
+      expect(text).toContain('.agents/hewpin/prompts/instruction-files.md');
     }
-    expect(existsSync(join(repo, '.agents/loopwright/prompts/instruction-files.md'))).toBe(true);
+    expect(existsSync(join(repo, '.agents/hewpin/prompts/instruction-files.md'))).toBe(true);
   });
 
   it('runs without a task and starts none', () => {
     expect(skill()).toMatch(/\bwithout (a|an active) task\b/i);
-    expect(skill()).not.toMatch(/lw\.mjs" (start|stage)\b/);
+    expect(skill()).not.toMatch(/hewpin\.mjs" (start|stage)\b/);
   });
 
   it('runs the checks that need no model before it asks the four questions', () => {
-    const report = afterSetup().indexOf('node "{{LW_HOME}}/hooks/lw.mjs" instructions');
+    const report = afterSetup().indexOf('node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" instructions');
     expect(report).toBeGreaterThan(-1);
     expect(afterSetup().search(/\bfour questions\b/i)).toBeGreaterThan(report);
     expect(afterSetup()).toContain('`candidates`');

@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
 import { catalog, codexEnv, doctor, okChecks, startedRepo, validVerdict } from './fake-codex.js';
-import { runLw } from './helpers.js';
+import { runHp } from './helpers.js';
 
 /** A codex stand-in whose `exec` runs `exec`, with `out` the -o file and `a` the arguments. */
 export function codexWith(exec: string) {
@@ -26,7 +26,7 @@ export const WRITE_VERDICT = `fs.writeFileSync(out, ${JSON.stringify(JSON.string
 export function review(exec: string, prepare: (repo: string) => void = () => {}) {
   const repo = startedRepo({ codexModel: 'inherit' });
   prepare(repo);
-  const r = runLw(repo, ['codex-review'], 'Blind pass.\n', { PATH: codexWith(`${exec}\n${WRITE_VERDICT}`) });
+  const r = runHp(repo, ['codex-review'], 'Blind pass.\n', { PATH: codexWith(`${exec}\n${WRITE_VERDICT}`) });
   expect(r.stdout, r.stderr).not.toBe('');
   return JSON.parse(r.stdout);
 }

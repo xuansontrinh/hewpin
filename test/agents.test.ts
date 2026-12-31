@@ -23,7 +23,7 @@ describe('agent generation', () => {
     expect(out).toBe(readRepoFile('test/fixtures/agents/reviewer.codex.toml'));
     const t = parse(out);
     expect(Object.keys(t).sort()).toEqual(['description', 'developer_instructions', 'name']);
-    expect(t.name).toBe('loopwright-reviewer');
+    expect(t.name).toBe('hewpin-reviewer');
   });
 
   it("body containing ''' round-trips through smol-toml", () => {
@@ -39,7 +39,7 @@ describe('agent generation', () => {
 });
 
 describe('readConfig', () => {
-  const tmp = () => mkdtempSync(join(tmpdir(), 'lw-cfg-'));
+  const tmp = () => mkdtempSync(join(tmpdir(), 'hp-cfg-'));
 
   it('returns default when missing', () => {
     const c = readConfig(join(tmp(), 'nope.json'));

@@ -11,13 +11,13 @@ export function writeFiles(root: string, files: Record<string, string>): void {
   }
 }
 
-/** The fewest files the cost check measures, with a state tool that runs only the code `lw`. */
-export const measuredFiles = (lw: string): Record<string, string> => ({
+/** The fewest files the cost check measures, with a state tool that runs only the code `hp`. */
+export const measuredFiles = (hp: string): Record<string, string> => ({
   'CLAUDE.md': 'x\n',
   'content/skills/a/SKILL.md': 'x\n',
   'content/agents/a.md': 'x\n',
   'content/prompts/a.md': 'x\n',
-  'content/hooks/lw.mjs': lw,
+  'content/hooks/hewpin.mjs': hp,
 });
 
 export function commitFiles(repo: string, files: Record<string, string>): void {

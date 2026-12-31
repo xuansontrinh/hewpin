@@ -11,7 +11,7 @@ const vitestBin = join(root, 'node_modules', 'vitest', 'vitest.mjs');
 let sandbox: string;
 
 beforeEach(() => {
-  sandbox = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-cleanup-sandbox-')));
+  sandbox = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-cleanup-sandbox-')));
 });
 
 afterEach(() => {
@@ -22,7 +22,7 @@ function runVitest(files: string[], probeEnv = true) {
   const env: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(process.env)) if (!k.startsWith('VITEST')) env[k] = v;
   Object.assign(env, { TMPDIR: sandbox, TEMP: sandbox, TMP: sandbox });
-  if (probeEnv) env.LW_TEMP_CLEANUP_PROBE = '1';
+  if (probeEnv) env.HEWPIN_TEMP_CLEANUP_PROBE = '1';
   return spawnSync('node', [vitestBin, 'run', ...files.map((f) => `test/fixtures/temp-leak/${f}`)], {
     cwd: root,
     encoding: 'utf8',
@@ -57,8 +57,8 @@ describe('temp dirs created by a test run', () => {
 
 describe('run folders of dead processes', () => {
   function seed(): { dead: string; live: string } {
-    const dead = join(sandbox, `lw-test-run-${exitedPid()}-x`);
-    const live = join(sandbox, `lw-test-run-${process.pid}-y`);
+    const dead = join(sandbox, `hp-test-run-${exitedPid()}-x`);
+    const live = join(sandbox, `hp-test-run-${process.pid}-y`);
     for (const d of [dead, live]) mkdirSync(join(d, 'nested'), { recursive: true });
     return { dead, live };
   }

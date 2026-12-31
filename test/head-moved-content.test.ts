@@ -14,7 +14,7 @@ function headMovedStep(skill: string): string {
 describe.each([
   ['build', '## Steps'],
   ['review', '## Passes'],
-])('loopwright-%s asks once about a moved branch', (name, nextSection) => {
+])('hewpin-%s asks once about a moved branch', (name, nextSection) => {
   const skill = readSkill(name);
   const step = headMovedStep(skill);
 
@@ -37,12 +37,12 @@ describe.each([
   });
 
   it('records the answer as an asked decision', () => {
-    expect(step).toContain("add decision --tag asked <<'LW_TEXT'");
+    expect(step).toContain("add decision --tag asked <<'HEWPIN_TEXT'");
   });
 
   it('pulled moves the base with start --force --base HEAD and sets the stage back', () => {
-    expect(step).toMatch(/lw\.mjs" start <task> --force --base HEAD/);
-    expect(step).toMatch(/lw\.mjs" stage /);
+    expect(step).toMatch(/hewpin\.mjs" start <task> --force --base HEAD/);
+    expect(step).toMatch(/hewpin\.mjs" stage /);
   });
 
   it('pulled accepts the restart with the decision as the reason and updates the header base commit', () => {
@@ -52,7 +52,7 @@ describe.each([
   });
 
   it('own commits, or a branch holding both kinds, runs keep-base', () => {
-    expect(step).toMatch(/lw\.mjs" keep-base --reason/);
+    expect(step).toMatch(/hewpin\.mjs" keep-base --reason/);
     expect(step).toMatch(/both kinds|holds both/i);
   });
 

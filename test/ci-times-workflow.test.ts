@@ -67,7 +67,7 @@ describe('CI time report workflow', () => {
     const contexts = {
       github: {
         token: 'stand-in',
-        repository: 'octo/loopwright',
+        repository: 'octo/hewpin',
         server_url: 'https://github.com',
         run_id: 99,
         event_name: 'workflow_run',
@@ -86,7 +86,7 @@ describe('CI time report workflow', () => {
       }
     }
     // What the checkout gives the job.
-    const checkout = mkdtempSync(join(tmpdir(), 'lw-checkout-'));
+    const checkout = mkdtempSync(join(tmpdir(), 'hp-checkout-'));
     for (const path of ['scripts', 'package.json']) cpSync(join(ROOT, path), join(checkout, path), { recursive: true });
 
     const scripts = reportScripts(yml);

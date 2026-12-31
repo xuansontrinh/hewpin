@@ -7,7 +7,7 @@ const goBackCalls = listContent('skills').flatMap((file) =>
     .split('\n')
     .flatMap((line, i) =>
       line
-        .split('lw.mjs" ')
+        .split('hewpin.mjs" ')
         .slice(1)
         .filter((call) => call.startsWith('reopen '))
         .map((call) => ({ where: `${file}:${i + 1}`, call })),

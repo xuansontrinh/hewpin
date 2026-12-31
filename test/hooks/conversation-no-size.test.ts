@@ -11,7 +11,7 @@ describe('a size or a limit that is no number is unknown, with the reason', () =
   it.each(['{}', '{"tokens":"many","limit":400000}', '{"tokens":10,"limit":null}', '{"tokens":10,"limit":-6000}'])(
     'when pi reports %s',
     (reported) => {
-      const env = { ...NO_CONVERSATION, PI_SESSION_ID: 'pi-1', LOOPWRIGHT_PI_CONVERSATION: reported };
+      const env = { ...NO_CONVERSATION, PI_SESSION_ID: 'pi-1', HEWPIN_PI_CONVERSATION: reported };
       expect(conversation(repo, env)).toEqual({ unknown: expect.stringContaining('no number') });
     },
   );

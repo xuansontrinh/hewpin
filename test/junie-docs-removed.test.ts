@@ -14,7 +14,7 @@ const mentions = (files: string[], wanted: RegExp) =>
   files.flatMap((file) => lines(readRepoFile(file), wanted).map((line) => `${file}: ${line}`));
 
 describe('the repository without Junie support', () => {
-  it('no source file, shipped file, doc page or project file mentions Junie or the --experimental option', () => {
+  it('only the stale file allowlist mentions Junie and nothing advertises the --experimental option', () => {
     const files = [
       ...filesUnder('src'),
       ...filesUnder('content'),
@@ -24,7 +24,9 @@ describe('the repository without Junie support', () => {
       'package.json',
       '.prettierignore',
     ];
-    expect(mentions(files, /junie|--experimental/i)).toEqual([]);
+    expect(mentions(files, /junie|--experimental/i)).toEqual([
+      `${join('src', 'core', 'targets.ts')}: export const RETIRED_TOOL = 'junie';`,
+    ]);
   });
 
   it('the README and the configuration page have no section or link for experimental features', () => {

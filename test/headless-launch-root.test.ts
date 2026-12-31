@@ -28,7 +28,7 @@ describe.skipIf(process.platform === 'win32')('headless launch setup lines', () 
     );
 
     it('exits non-zero outside a git repo', () => {
-      const r = run(flags, mkdtempSync(join(tmpdir(), 'lw-no-git-')));
+      const r = run(flags, mkdtempSync(join(tmpdir(), 'hp-no-git-')));
       expect(r.status).not.toBe(0);
       expect(r.stdout).toBe('');
     });

@@ -6,7 +6,7 @@ const tester = readContent(`agents/tester.md`);
 const enforcement = readRepoFile('docs/enforcement.md');
 
 describe('unlock in the tester instructions', () => {
-  const text = linesAbout(tester, /lw\.mjs\W+unlock/).join('\n');
+  const text = linesAbout(tester, /hewpin\.mjs\W+unlock/).join('\n');
 
   it('tells the tester to unlock a locked test file it deletes', () => {
     expect(text).toMatch(/delet/i);
@@ -18,9 +18,9 @@ describe('unlock in the tester instructions', () => {
 });
 
 describe('unlock in the enforcement docs', () => {
-  const text = linesAbout(enforcement, /lw\.mjs unlock/).join('\n');
+  const text = linesAbout(enforcement, /hewpin\.mjs unlock/).join('\n');
 
-  it('describes lw.mjs unlock', () => {
+  it('describes hewpin.mjs unlock', () => {
     expect(text).not.toBe('');
   });
 

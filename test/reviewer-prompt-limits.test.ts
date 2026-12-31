@@ -52,16 +52,16 @@ function promptOf(...blocks: string[]) {
   const agents = join(root, '.codex/agents');
   mkdirSync(agents, { recursive: true });
   writeFileSync(
-    join(agents, 'loopwright-reviewer.toml'),
-    "name = 'loopwright-reviewer'\ndeveloper_instructions = '''\nReview.\n'''\n",
+    join(agents, 'hewpin-reviewer.toml'),
+    "name = 'hewpin-reviewer'\ndeveloper_instructions = '''\nReview.\n'''\n",
   );
-  const tool = join(root, 'lw.mjs');
+  const tool = join(root, 'hewpin.mjs');
   writeFileSync(tool, `console.log('{"task":"tasks/the-task.md","lockedTests":[]}');\n`);
   const standIn = 'last() { printf %s "${@: -1}" > "$OUT/prompt"; }\nclaude() { last "$@"; }\ncodex() { last "$@"; }';
   const run = spawnSync('bash', ['-c', [standIn, ...blocks].join('\n')], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, HOME: root, ROOT: root, LW: tool, OUT: root },
+    env: { ...process.env, HOME: root, ROOT: root, HEWPIN: tool, OUT: root },
   });
   expect(run.status, run.stderr).toBe(0);
   return readFileSync(join(root, 'prompt'), 'utf8');
@@ -80,7 +80,7 @@ describe.skipIf(process.platform === 'win32')('prompts of the headless reviewer 
       'Codex',
       [
         ...settingPrompt('### Prepare a Codex launch'),
-        ...bashBlocks(under('### Codex launch per role')).filter((b) => b.includes('LOOPWRIGHT_ROLE=reviewer')),
+        ...bashBlocks(under('### Codex launch per role')).filter((b) => b.includes('HEWPIN_ROLE=reviewer')),
       ],
     ],
   ])('open with the reading limits and hold no task file path: %s', (_tool, blocks) => {

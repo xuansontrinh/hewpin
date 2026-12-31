@@ -18,7 +18,7 @@ describe('the review skill question about new minor findings', () => {
   });
 
   it('takes the findings the user has not been asked about from log new-minor', () => {
-    expect(lines(outcome, /lw\.mjs" log new-minor/)).not.toEqual([]);
+    expect(lines(outcome, /hewpin\.mjs" log new-minor/)).not.toEqual([]);
   });
 
   it('shares one prompt with the siblings of a fix', () => {

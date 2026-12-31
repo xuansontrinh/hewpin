@@ -9,7 +9,7 @@ import {
   failOpen,
   gitTopLevel,
   hooksAct,
-  loopwrightDir,
+  hewpinDir,
   realpathLoose,
   readState,
   readStdinJson,
@@ -47,7 +47,7 @@ function ownerTop(abs) {
  * and the guard acts on it in the session of `input`.
  */
 function lockedTests(top, input) {
-  const dir = loopwrightDir(top);
+  const dir = hewpinDir(top);
   const state = dir && readState(dir, worktreeId(top));
   if (!state || state.stage !== 'build' || !Array.isArray(state.lockedTests) || !hooksAct(state, input))
     return new Set();
@@ -71,7 +71,7 @@ try {
       if (locked.size === 0) continue;
       const rel = repoRelative(top, abs);
       if (locked.has(rel))
-        deny('PreToolUse', `loopwright: ${rel} is a locked acceptance test. Ask the user before changing it.`);
+        deny('PreToolUse', `hewpin: ${rel} is a locked acceptance test. Ask the user before changing it.`);
     }
   }
   allow();

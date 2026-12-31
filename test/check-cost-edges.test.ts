@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CHECK_COST, commitFiles, measuredFiles } from './check-cost-helpers.js';
+import { CHECK_COST, commitFiles, measuredFiles, writeFiles } from './check-cost-helpers.js';
 import { git, isolatedEnv, makeBareRepo } from './hooks/helpers.js';
 
 // The script is plain .mjs without types, so load it untyped.
@@ -65,17 +65,35 @@ describe('check:cost base commit', () => {
   });
 });
 
+it('compares renamed skills against a pre-rename main and runs the new tool in the working tree', () => {
+  const repo = makeBareRepo();
+  const { 'content/hooks/hewpin.mjs': tool, ...files } = measuredFiles('');
+  commitFiles(repo, {
+    ...files,
+    'content/hooks/lw.mjs': tool!,
+    'content/skills/loopwright-flow/SKILL.md': 'old',
+  });
+  renameSync(join(repo, 'content/skills/loopwright-flow'), join(repo, 'content/skills/hewpin-flow'));
+  writeFiles(repo, {
+    'content/skills/hewpin-flow/SKILL.md': 'longer',
+    'content/hooks/hewpin.mjs': "console.error('new tool'); process.exit(1);",
+  });
+  const r = spawnSync(process.execPath, [CHECK_COST], { cwd: repo, encoding: 'utf8', env: isolatedEnv() });
+  expect(r.stdout).toContain(row('skills/hewpin-flow/SKILL.md', 3, 6));
+  expect(r.stderr).toContain('start tasks/cost.md failed: new tool');
+});
+
 describe('check:cost when the state tool fails', () => {
   it('names the failed command, keeps the settings of the user out and removes its temporary folder', () => {
     const repo = makeBareRepo();
     commitFiles(
       repo,
       measuredFiles(
-        'console.error(`broken, hooks ${process.env.LOOPWRIGHT_HOOKS}, home ${process.env.HOME}`);\nprocess.exit(3);\n',
+        'console.error(`broken, hooks ${process.env.HEWPIN_HOOKS}, home ${process.env.HOME}`);\nprocess.exit(3);\n',
       ),
     );
-    const temp = mkdtempSync(join(tmpdir(), 'lw-cost-temp-'));
-    const env = isolatedEnv({ TMPDIR: temp, TEMP: temp, TMP: temp, LOOPWRIGHT_HOOKS: 'off' });
+    const temp = mkdtempSync(join(tmpdir(), 'hp-cost-temp-'));
+    const env = isolatedEnv({ TMPDIR: temp, TEMP: temp, TMP: temp, HEWPIN_HOOKS: 'off' });
     // From a subfolder, as a maintainer may start it.
     const r = spawnSync(process.execPath, [CHECK_COST], { cwd: join(repo, 'content'), encoding: 'utf8', env });
 

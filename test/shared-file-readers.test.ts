@@ -9,8 +9,8 @@ const fromRepo = (rel: string) => readFileSync(join(repo, rel), 'utf8');
 
 describe('shared file readers', () => {
   it('readSkill returns the skill file for a short skill name', () => {
-    expect(readSkill('review')).toBe(fromRepo('content/skills/loopwright-review/SKILL.md'));
-    expect(readSkill('flow')).toBe(fromRepo('content/skills/loopwright-flow/SKILL.md'));
+    expect(readSkill('review')).toBe(fromRepo('content/skills/hewpin-review/SKILL.md'));
+    expect(readSkill('flow')).toBe(fromRepo('content/skills/hewpin-flow/SKILL.md'));
     expect(readSkill('review')).not.toBe(readSkill('flow'));
   });
 
@@ -110,7 +110,7 @@ const flaggedReads = (src: string): string[] => {
 
 const glossaryByteReads = new Set(['ROOT_GLOSSARY', 'SHIPPED_GLOSSARY']);
 
-describe('test files read loopwright files through the shared readers', () => {
+describe('test files read Hewpin files through the shared readers', () => {
   const self = fileURLToPath(import.meta.url);
   const helpers = join(repo, 'test', 'helpers.ts');
   const files = testFiles(join(repo, 'test')).filter((f) => f !== self && f !== helpers);

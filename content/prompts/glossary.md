@@ -1,4 +1,4 @@
-# loopwright glossary
+# Hewpin glossary
 
 Use one term for each idea, in every skill, agent file, prompt, doc and message to the user. A second word for the same thing reads as a second thing. Each entry gives the term, a one-line definition, and the phrases not to use for it; a test fails when a `Not:` phrase appears in the shipped files or docs. A new term goes into both copies of this file (`GLOSSARY.md` and `content/prompts/glossary.md`).
 
@@ -20,7 +20,7 @@ Use one term for each idea, in every skill, agent file, prompt, doc and message 
 - **replaced entry**: a work item, decision or criterion that a newer one took over from; it is kept with a red cross (❌), its text struck through and the id of the newer one (a decision in the task folder), and it no longer applies.
 - **main file**: the task file itself, which shows what is being worked on now, as opposed to the files in the task folder.
 - **task folder**: the folder next to the main file with the same name; it holds the details of decisions and everything about finished work, and the state tool reads it together with the main file.
-- **working session**: a session whose loopwright command started the task, loaded its starting context to continue it, moved it on, or found uncommitted changes when pausing it; the hooks act only in working sessions and in helpers.
+- **working session**: a session whose Hewpin command started the task, loaded its starting context to continue it, moved it on, or found uncommitted changes when pausing it; the hooks act only in working sessions and in helpers.
 - **stop gate**: a check that keeps the agent from ending its turn while a build or review is unfinished.
 - **fix round**: one pass of fixing what a review found, followed by another review; each task has a limit, which starts fresh after the task goes back to Plan with a scope change.
   Not: repair round, repair rounds, repair attempt, repair attempts
@@ -39,16 +39,16 @@ Use one term for each idea, in every skill, agent file, prompt, doc and message 
   Not: Plan step, Test step, Review step, Done step, Build step
 - **context restore**: what runs after compaction to print the session's starting context again.
   Not: context reinjection
-- **starting context**: what a role needs from its task, printed by the state tool (`lw.mjs context`) instead of the whole task file; a long one comes in parts, each read with its own command.
+- **starting context**: what a role needs from its task, printed by the state tool (`hewpin.mjs context`) instead of the whole task file; a long one comes in parts, each read with its own command.
 - **handoff note**: a short saved note, replaced each time, with what cannot be found elsewhere: work in progress, failed attempts, environment quirks.
 - **saved answer**: your answer to a question, kept on disk until the task has acted on it, so a session that ends in between does not lose it.
 - **fresh session**: a new conversation that picks the task up from disk, so the old conversation is not re-read.
   Not: fresh context, fresh-context
 - **go back**: return to an earlier stage after Build began, by `reopen`, only on your choice.
-- **state tool**: the script (`lw.mjs`) that records the stage, history and locked tests and edits the task file; name the file only in brackets or in commands.
+- **state tool**: the script (`hewpin.mjs`) that records the stage, history and locked tests and edits the task file; name the file only in brackets or in commands.
 - **stub**: a short task file saved for later by Park, with a goal and nothing decided.
   Not: proposed task, proposed tasks
 - **park**: save a stub for later instead of working on it now.
 - **pause**: set the task in progress aside, only when you ask, so its folder is free; continuing it brings it back at the same place.
 - **follow-up**: a change found while working that belongs in its own later task, not in this one.
-- **override**: doing what a loopwright rule refuses because you insist on it, after one warning and your yes; it covers that one case only.
+- **override**: doing what a Hewpin rule refuses because you insist on it, after one warning and your yes; it covers that one case only.

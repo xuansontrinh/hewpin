@@ -45,6 +45,6 @@ it.each(['claude', 'codex'] as const)(
   (tool) => {
     const text = restore(taskWith(MANY_DECISIONS.length), tool);
     expect(Buffer.byteLength(text)).toBeLessThanOrEqual(HOOK_LIMIT);
-    expectParts(text, [GOAL[0]!, 'lw.mjs" context main']);
+    expectParts(text, [GOAL[0]!, 'hewpin.mjs" context main']);
   },
 );

@@ -36,7 +36,7 @@ describe('benchmarking doc: change review on Sonnet', () => {
   });
 
   it('names the Sonnet runs in the method and their limits', () => {
-    expect(section).not.toContain('All replays ran the real `loopwright-reviewer` subagent on Opus 5.5.');
+    expect(section).not.toContain('All replays ran the real `hewpin-reviewer` subagent on Opus 5.5.');
     expect(section).toContain('except the Sonnet runs');
     expect(section).toContain('one run per model on four states');
   });

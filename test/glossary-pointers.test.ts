@@ -10,7 +10,7 @@ describe('glossary pointers', () => {
   const skills = readdirSync(join(root, 'content/skills'));
 
   it.each(skills)('%s reads the glossary in its Setup', (skill) => {
-    const text = readSkill(skill.replace('loopwright-', ''));
+    const text = readSkill(skill.replace('hewpin-', ''));
     const setup = text.split(/^## /m).find((s) => s.startsWith('Setup')) ?? '';
     expect(setup).toContain(GLOSSARY_PATH);
   });

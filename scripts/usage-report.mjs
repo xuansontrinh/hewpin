@@ -116,16 +116,17 @@ export function summarize(messages) {
   return s;
 }
 
-// `node <lw.mjs path or $VAR> stage <name>`. Anchoring on `node` skips text that only quotes a stage call
+// Saved transcripts can predate the rename. Anchoring on `node` skips text that only quotes a stage call
 // (a heredoc body, a sed script), and `$VAR` covers calls made through a shell variable like `node $L stage test`.
-const STAGE_CALL = /\bnode\s+(?:"[^"]*lw\.mjs"|'[^']*lw\.mjs'|\S*lw\.mjs|\$\{?\w+\}?)\s+stage\s+["']?([\w-]+)/;
+const STAGE_CALL =
+  /\bnode\s+(?:"(?:[^"]*[/\\])?(?:hewpin|lw)\.mjs"|'(?:[^']*[/\\])?(?:hewpin|lw)\.mjs'|(?:\S*[/\\])?(?:hewpin|lw)\.mjs|("?)\$(?:\w+|\{\w+\})\1)\s+stage\s+["']?(?<stage>[\w-]+)/;
 
-// The stage a message starts, from a `lw.mjs stage <name>` Bash call; the last one wins.
+// The last Bash call that starts a stage wins.
 function stageStarted(msg) {
   let stage = null;
   for (const t of msg.tools) {
     const hit = t.name === 'Bash' && t.command ? STAGE_CALL.exec(t.command) : null;
-    if (hit) stage = hit[1];
+    if (hit) stage = hit.groups.stage;
   }
   return stage;
 }

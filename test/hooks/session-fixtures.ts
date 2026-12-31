@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, onTestFinished, vi } from 'vitest';
-import { isolatedEnv, loadFixture, LW, makeRepo } from './helpers.js';
+import { isolatedEnv, loadFixture, HEWPIN, makeRepo } from './helpers.js';
 
 const HOOKS = resolve(__dirname, '../../content/hooks');
 const FIX = resolve(__dirname, '../fixtures/hooks');
@@ -12,7 +12,7 @@ const NO_SESSION: NodeJS.ProcessEnv = {
   CLAUDE_CODE_SESSION_ID: undefined,
   CODEX_SESSION_ID: undefined,
   PI_SESSION_ID: undefined,
-  LOOPWRIGHT_ROLE: undefined,
+  HEWPIN_ROLE: undefined,
 };
 
 /** Drops them from this process too, which a pi session of the test inherits. */
@@ -30,7 +30,7 @@ export const LOCKED = 'test/t.test.ts';
 export const GOAL = 'Ship the widget.';
 export const SILENT = { code: 0, stdout: '', stderr: '' };
 
-function node(script: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input: string | undefined) {
+export function node(script: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input: string | undefined) {
   const r = spawnSync('node', [script, ...args], {
     cwd,
     input,
@@ -41,8 +41,8 @@ function node(script: string, args: string[], cwd: string, env: NodeJS.ProcessEn
 }
 
 /** A state tool command run by the shell of the session `env` names; no session id when it names none. */
-export function lw(repo: string, args: string[], env: NodeJS.ProcessEnv = {}, input?: string) {
-  const r = node(LW, args, repo, env, input);
+export function hp(repo: string, args: string[], env: NodeJS.ProcessEnv = {}, input?: string) {
+  const r = node(HEWPIN, args, repo, env, input);
   expect(r.code, r.stderr).toBe(0);
   return r;
 }
@@ -108,22 +108,22 @@ export const ask = (repo: string, session: string, asked: object) =>
 
 /** A task the commands of `env`'s session started and took to build, with LOCKED locked. */
 export function buildTaskAs(env: NodeJS.ProcessEnv, repo = makeRepo()): string {
-  mkdirSync(join(repo, '.loopwright/tasks'), { recursive: true });
+  mkdirSync(join(repo, '.hewpin/tasks'), { recursive: true });
   writeFileSync(
-    join(repo, '.loopwright', TASK),
+    join(repo, '.hewpin', TASK),
     `# T\n\n## Goal\n\n${GOAL}\n\n## Decisions\n\n- D1 [asked] first choice\n`,
   );
-  lw(repo, ['start', TASK], env);
-  lw(repo, ['stage', 'test'], env);
+  hp(repo, ['start', TASK], env);
+  hp(repo, ['stage', 'test'], env);
   mkdirSync(join(repo, 'test'), { recursive: true });
   writeFileSync(join(repo, LOCKED), 'x');
-  lw(repo, ['lock', LOCKED], env);
-  lw(repo, ['stage', 'build'], env);
+  hp(repo, ['lock', LOCKED], env);
+  hp(repo, ['stage', 'build'], env);
   return repo;
 }
 
 export function statePath(repo: string): string {
-  const dir = join(repo, '.loopwright/state');
+  const dir = join(repo, '.hewpin/state');
   return join(
     dir,
     readdirSync(dir).find((name) => name.endsWith('.json'))!,
@@ -135,5 +135,5 @@ export const state = (repo: string) => JSON.parse(readFileSync(statePath(repo), 
 /** The state file and the task file as they are on disk, to show that nothing changed them. */
 export const snapshot = (repo: string) => ({
   state: readFileSync(statePath(repo), 'utf8'),
-  task: readFileSync(join(repo, '.loopwright', TASK), 'utf8'),
+  task: readFileSync(join(repo, '.hewpin', TASK), 'utf8'),
 });

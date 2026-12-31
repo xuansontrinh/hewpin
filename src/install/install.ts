@@ -3,9 +3,11 @@ import { basename, dirname, join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { CommandOptions } from '../core/options.js';
 import type { Targets } from '../core/targets.js';
-import type { LoopwrightConfig, Role } from '../core/config.js';
+import type { HewpinConfig, Role } from '../core/config.js';
 import type { InstallWriter } from '../core/writer.js';
 import { listContent, readContent, renderTemplate } from '../core/content.js';
+import { inspectInstallFile } from '../core/legacy.js';
+import { scaffoldHewpinDir } from './hewpin-dir.js';
 import { parseAgentSource, renderClaudeAgent, renderCodexAgent, renderPiAgent } from '../generate/agents.js';
 import { hookCommand, hookSpecs } from './hook-wiring.js';
 import { mergeClaudeHooks } from './claude-settings.js';
@@ -58,7 +60,7 @@ export function planWiring(targets: Targets, opts: CommandOptions): WiringPlan[]
 const relativeTo = (from: string, to: string): string => relative(from, to).replaceAll(sep, '/');
 
 export const restartPiWarning = (extension: 'old' | 'removed', verb: 'replace' | 'unload'): string =>
-  `If pi is running, quit it and start it again: it still runs the ${extension} loopwright extension, and \`/new\` and \`/reload\` do not ${verb} it.`;
+  `If pi is running, quit it and start it again: it still runs the ${extension} Hewpin extension, and \`/new\` and \`/reload\` do not ${verb} it.`;
 
 export const inPiExtension = (targets: Targets, abs: string): boolean => abs.startsWith(targets.piExtensionDir + sep);
 
@@ -69,30 +71,12 @@ export const inPiExtension = (targets: Targets, abs: string): boolean => abs.sta
 export async function installAll(
   targets: Targets,
   writer: InstallWriter,
-  config: LoopwrightConfig,
+  config: HewpinConfig,
   opts: CommandOptions,
   link: LinkAction = 'skip',
 ): Promise<{ changed: boolean; piReplaced: boolean }> {
   const wiring = planWiring(targets, opts);
   let changed = false;
-  const vars = { LW_HOME: targets.lwHomeRef };
-
-  const put = async (abs: string, content: string): Promise<boolean> => {
-    const outcome = await writer.writeFile(abs, content);
-    if (outcome === 'created' || outcome === 'updated') {
-      changed = true;
-      log.dim(`  ${opts.dryRun ? 'Would ' : ''}${outcome === 'created' ? 'create' : 'update'} ${abs}`);
-      return true;
-    }
-    if (outcome === 'kept') log.warn(`Kept your modified ${abs}`);
-    return false;
-  };
-
-  for (const f of listContent('skills')) {
-    const text = renderTemplate(readContent(`skills/${f}`), vars);
-    await put(join(targets.skillsDir, f), text);
-    if (targets.claudeSkillsMode === 'copy') await put(join(targets.claudeSkillsDir, f), text);
-  }
 
   // All or none, since the files import each other; without hooks only an install that has them keeps them.
   const shippedPi = listContent('pi');
@@ -104,41 +88,19 @@ export async function installAll(
     return existsSync(abs) || (targets.mode === 'global' && writer.isRecorded(abs));
   });
 
-  for (const f of listContent('agents')) {
-    if (!f.endsWith('.md')) continue;
-    const role = basename(f, '.md') as Role;
-    const src = parseAgentSource(role, renderTemplate(readContent(`agents/${f}`), vars));
-    await put(
-      join(targets.claudeAgentsDir, `${src.name}.md`),
-      renderClaudeAgent(src, config.models.claude[role] ?? 'inherit', config.models.claude.effort?.[role]),
-    );
-    await put(join(targets.codexAgentsDir, `${src.name}.toml`), renderCodexAgent(src));
-    await put(
-      join(targets.piAgentsDir, `${src.name}.md`),
-      renderPiAgent(
-        src,
-        config.models.pi.effort?.[role],
-        piFiles.includes(`${role}.js`)
-          ? relativeTo(targets.piAgentsDir, join(targets.piExtensionDir, `${role}.js`))
-          : undefined,
-      ),
-    );
-  }
+  const files = renderFiles(targets, config, piFiles);
+  for (const file of files.keys()) inspectInstallFile(targets, file);
+  if (!opts.dryRun && targets.stateDir) scaffoldHewpinDir(targets.stateDir, targets.configPath);
 
-  // Relative in a repo, which can be checked out anywhere; absolute in the home folder, where ~/.pi may be a link.
-  const hooks = join(targets.lwHome, 'hooks');
-  const piHooks = targets.mode === 'repo' ? relativeTo(targets.piExtensionDir, hooks) : pathToFileURL(hooks).href;
   let piWritten = false;
-  for (const f of piFiles) {
-    const text = readContent(`pi/${f}`).replace("'../hooks/'", () => JSON.stringify(`${piHooks}/`));
-    if (await put(join(targets.piExtensionDir, f), text)) piWritten = true;
-  }
-
-  for (const sub of ['hooks', 'prompts', 'schemas']) {
-    for (const f of listContent(sub)) {
-      const raw = readContent(`${sub}/${f}`);
-      await put(join(targets.lwHome, sub, f), sub === 'hooks' ? raw : renderTemplate(raw, vars));
+  for (const [abs, content] of files) {
+    const outcome = await writer.writeFile(abs, content);
+    if (outcome === 'created' || outcome === 'updated') {
+      changed = true;
+      if (inPiExtension(targets, abs)) piWritten = true;
+      log.dim(`  ${opts.dryRun ? 'Would ' : ''}${outcome === 'created' ? 'create' : 'update'} ${abs}`);
     }
+    if (outcome === 'kept') log.warn(`Kept your modified ${abs}`);
   }
 
   const stale = await writer.removeStale();
@@ -170,4 +132,51 @@ export async function installAll(
   }
   const piReplaced = (piPresent && piWritten) || stale.removed.some((p) => inPiExtension(targets, p));
   return { changed, piReplaced };
+}
+
+export function renderFiles(targets: Targets, config: HewpinConfig, piFiles: string[]) {
+  const vars = { HEWPIN_HOME: targets.hewpinHomeRef };
+  const files = new Map<string, string>();
+  for (const f of listContent('skills')) {
+    const text = renderTemplate(readContent(`skills/${f}`), vars);
+    files.set(join(targets.skillsDir, f), text);
+    if (targets.claudeSkillsMode === 'copy') files.set(join(targets.claudeSkillsDir, f), text);
+  }
+
+  for (const f of listContent('agents')) {
+    if (!f.endsWith('.md')) continue;
+    const role = basename(f, '.md') as Role;
+    const src = parseAgentSource(role, renderTemplate(readContent(`agents/${f}`), vars));
+    files.set(
+      join(targets.claudeAgentsDir, `${src.name}.md`),
+      renderClaudeAgent(src, config.models.claude[role] ?? 'inherit', config.models.claude.effort?.[role]),
+    );
+    files.set(join(targets.codexAgentsDir, `${src.name}.toml`), renderCodexAgent(src));
+    files.set(
+      join(targets.piAgentsDir, `${src.name}.md`),
+      renderPiAgent(
+        src,
+        config.models.pi.effort?.[role],
+        piFiles.includes(`${role}.js`)
+          ? relativeTo(targets.piAgentsDir, join(targets.piExtensionDir, `${role}.js`))
+          : undefined,
+      ),
+    );
+  }
+
+  // Relative in a repo, which can be checked out anywhere; absolute in the home folder, where ~/.pi may be a link.
+  const hooks = join(targets.hewpinHome, 'hooks');
+  const piHooks = targets.mode === 'repo' ? relativeTo(targets.piExtensionDir, hooks) : pathToFileURL(hooks).href;
+  for (const f of piFiles) {
+    const text = readContent(`pi/${f}`).replace("'../hooks/'", () => JSON.stringify(`${piHooks}/`));
+    files.set(join(targets.piExtensionDir, f), text);
+  }
+
+  for (const sub of ['hooks', 'prompts', 'schemas']) {
+    for (const f of listContent(sub)) {
+      const raw = readContent(`${sub}/${f}`);
+      files.set(join(targets.hewpinHome, sub, f), sub === 'hooks' ? raw : renderTemplate(raw, vars));
+    }
+  }
+  return files;
 }

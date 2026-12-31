@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { lines } from '../helpers.js';
 import { copiedTask } from './copied-task.js';
 import { git, isolatedEnv } from './helpers.js';
-import { lw } from './lw-save-helpers.js';
+import { hp } from './hp-save-helpers.js';
 import { TASK, layoutTask, startedTask } from './task-file-fixtures.js';
 
 export const GOAL = ['Ship the widget to every reader.', 'It must also work offline.', '- keep the old links'];
@@ -108,14 +108,14 @@ ${[...DECISIONS, ...extraDecisions].join('\n')}
   const content = layoutTask({ settings, body });
   const repo = copiedTask(`context task ${stage} ${content}`, () => {
     const task = startedTask(content);
-    lw(task.repo, ['set', 'base commit', git(task.repo, ['rev-parse', 'HEAD']).trim()]);
-    for (const step of STAGES.slice(1, STAGES.indexOf(stage) + 1)) lw(task.repo, ['stage', step]);
+    hp(task.repo, ['set', 'base commit', git(task.repo, ['rev-parse', 'HEAD']).trim()]);
+    for (const step of STAGES.slice(1, STAGES.indexOf(stage) + 1)) hp(task.repo, ['stage', step]);
     return task.repo;
   });
-  return { repo, file: join(repo, '.loopwright', TASK) };
+  return { repo, file: join(repo, '.hewpin', TASK) };
 }
 
-export const context = (repo: string, ...args: string[]) => lw(repo, ['context', ...args]);
+export const context = (repo: string, ...args: string[]) => hp(repo, ['context', ...args]);
 
 export const nextStep = (repo: string) => context(repo, 'main').split('\n')[2];
 

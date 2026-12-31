@@ -20,7 +20,7 @@ describe('shipped Codex model defaults', () => {
     const repo = startedRepo();
     const { codex: _dropped, ...reviewer } = DEFAULT_CONFIG.models.crossAgentReviewer;
     const config = { ...DEFAULT_CONFIG, models: { ...DEFAULT_CONFIG.models, crossAgentReviewer: reviewer } };
-    writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify(config));
+    writeFileSync(join(repo, '.hewpin/config.json'), JSON.stringify(config));
     const { PATH } = codexEnv(true);
     const env = {
       PATH,

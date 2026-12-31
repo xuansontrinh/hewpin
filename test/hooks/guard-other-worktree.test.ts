@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blockReason, git, isolatedEnv, loadFixture, makeRepo, runLw } from './helpers.js';
+import { blockReason, git, isolatedEnv, loadFixture, makeRepo, runHp } from './helpers.js';
 
 const HOOKS = resolve(__dirname, '../../content/hooks');
 const FIX = resolve(__dirname, '../fixtures/hooks');
@@ -13,14 +13,14 @@ const TOOLS = ['claude', 'codex'] as const;
 /** Main checkout with no task, plus a linked worktree in build with test/t.test.ts locked. */
 function setup(): { repo: string; wt: string } {
   const repo = makeRepo();
-  const wt = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-wt-'))), 'wt');
+  const wt = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-wt-'))), 'wt');
   git(repo, ['worktree', 'add', '-q', '-b', 'feat', wt]);
-  expect(runLw(wt, ['start', TASK]).code).toBe(0);
-  expect(runLw(wt, ['stage', 'test']).code).toBe(0);
+  expect(runHp(wt, ['start', TASK]).code).toBe(0);
+  expect(runHp(wt, ['stage', 'test']).code).toBe(0);
   mkdirSync(join(wt, 'test'));
   writeFileSync(join(wt, 'test/t.test.ts'), 'x');
-  expect(runLw(wt, ['lock', 'test/t.test.ts']).code).toBe(0);
-  expect(runLw(wt, ['stage', 'build']).code).toBe(0);
+  expect(runHp(wt, ['lock', 'test/t.test.ts']).code).toBe(0);
+  expect(runHp(wt, ['stage', 'build']).code).toBe(0);
   return { repo, wt };
 }
 

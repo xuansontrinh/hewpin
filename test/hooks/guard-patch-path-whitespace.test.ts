@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { blockReason, makeRepo, runGuard, runLw } from './helpers.js';
+import { blockReason, makeRepo, runGuard, runHp } from './helpers.js';
 
 const INDENTS = [
   ['spaces', '  '],
@@ -26,7 +26,7 @@ beforeAll(() => {
     ['lock', 'x.txt', ' y.txt'],
     ['stage', 'build'],
   ]) {
-    const r = runLw(repo, args);
+    const r = runHp(repo, args);
     expect(r.code, r.stderr).toBe(0);
   }
 });
@@ -35,7 +35,7 @@ describe('guard-locked-tests apply_patch paths (codex)', () => {
   const guard = (lines: string[]) =>
     runGuard(repo, 'codex', { command: ['*** Begin Patch', ...lines, '*** End Patch', ''].join('\n') });
 
-  const denial = (path: string) => `loopwright: ${path} is a locked acceptance test.`;
+  const denial = (path: string) => `hewpin: ${path} is a locked acceptance test.`;
 
   describe.each(FILE_LINES)('%s line', (_, lines) => {
     it.each(INDENTS)('indented with %s is denied for a locked test', (_, indent) => {

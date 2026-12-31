@@ -68,9 +68,9 @@ describe('workflow doc', () => {
 });
 
 describe('installation doc', () => {
-  const written = readRepoFile('docs/installation.md')
+  const written = section(readRepoFile('docs/installation.md'), /^## What gets written$/)
     .split('\n')
-    .find((l) => l.includes('.agents/loopwright/') && l.includes('hooks/'));
+    .find((l) => l.includes('.agents/hewpin/') && l.includes('hooks/'));
 
   it.each(listContent('prompts'))('the repo install list names prompts/%s', (file) => {
     expect(written).toContain(`prompts/${file}`);

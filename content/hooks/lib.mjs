@@ -1,4 +1,4 @@
-// Loopwright hook runtime library. Only node:* imports.
+// Hewpin hook runtime library. Only node:* imports.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -33,7 +33,7 @@ export const PROFILES = {
 
 /**
  * Icons in the task file: settings keys, section headings, tags, and progress marks. The plan skill's template uses
- * the same ones (a test pins them equal); `lw.mjs` repairs a missing or wrong icon on the lines it knows.
+ * the same ones (a test pins them equal); `hewpin.mjs` repairs a missing or wrong icon on the lines it knows.
  * Some carry a variation selector (U+FE0F): compare exact code points.
  */
 export const TASK_FILE_ICONS = {
@@ -101,17 +101,17 @@ export const settingValue = (text, key) => new RegExp(`^${ICON_PREFIX}${key}:[ \
 export const shellSessions = () =>
   ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'].flatMap((name) => process.env[name] || []);
 
-/** Hooks sit in `<loopwright home>/hooks`, the prompts beside them. */
+/** Hooks sit in `<Hewpin home>/hooks`, the prompts beside them. */
 export const promptFile = (name) => fileURLToPath(new URL(`../prompts/${name}.md`, import.meta.url));
 export const USER_MESSAGES_RULES = promptFile('user-messages');
 
-export const LW_PATH = fileURLToPath(new URL('./lw.mjs', import.meta.url));
-export const LW_COMMAND = `node "${LW_PATH}"`;
+export const HEWPIN_PATH = fileURLToPath(new URL('./hewpin.mjs', import.meta.url));
+export const HEWPIN_COMMAND = `node "${HEWPIN_PATH}"`;
 
 /** The `await-user` reason the Review skill gives while a review program runs: a wait for a background task, not for the user. */
 export const CODEX_REVIEW_WAIT = 'codex review running';
 export const CODEX_REVIEW_WAIT_NOTE =
-  'A background review (lw.mjs codex-review or claude-run) is running: no user answer is pending. Resume when its completion notice arrives (run lw.mjs resume).';
+  'A background review (hewpin.mjs codex-review or claude-run) is running: no user answer is pending. Resume when its completion notice arrives (run hewpin.mjs resume).';
 
 export const GOAL_INTAKE_WAIT = 'handing a new goal to a new worktree';
 export const TIDY_WAIT = 'tidying the instruction files';
@@ -218,31 +218,36 @@ export function gitTopLevel(cwd) {
 
 export function mainWorktreeRoot(cwd) {
   const common = git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  if (basename(common) === '.git') return resolve(dirname(common));
-  return gitTopLevel(cwd);
+  const root = gitTopLevel(cwd);
+  const main = resolve(dirname(common));
+  if (basename(common) !== '.git' || root === main) return root;
+  // Bare storage can itself be named .git. Its parent isn't a checkout with shared settings.
+  return git(cwd, ['--git-dir', common, 'rev-parse', '--is-bare-repository']) === 'true' ? root : main;
 }
 
-/** This worktree's .loopwright path (tasks and state live per worktree; whether or not it exists); null outside git. */
-export function loopwrightPath(cwd) {
+/** This worktree's .hewpin path (tasks and state live per worktree; whether or not it exists); null outside git. */
+export function hewpinPath(cwd) {
   try {
-    return join(gitTopLevel(cwd), '.loopwright');
+    return join(gitTopLevel(cwd), '.hewpin');
   } catch {
     return null;
   }
 }
 
-/** The main checkout's .loopwright path, where config.json and manifest.json live once; null outside git. */
-export function mainLoopwrightPath(cwd) {
+export const WORKTREE_INSTALL = 'worktree-install.json';
+
+/** The main checkout's .hewpin path, where config.json and manifest.json live once; null outside git. */
+export function mainHewpinPath(cwd) {
   try {
-    return join(mainWorktreeRoot(cwd), '.loopwright');
+    return join(mainWorktreeRoot(cwd), '.hewpin');
   } catch {
     return null;
   }
 }
 
-/** This worktree's .loopwright directory if it exists; null outside git or if absent. */
-export function loopwrightDir(cwd) {
-  const dir = loopwrightPath(cwd);
+/** This worktree's .hewpin directory if it exists; null outside git or if absent. */
+export function hewpinDir(cwd) {
+  const dir = hewpinPath(cwd);
   return dir && existsSync(dir) ? dir : null;
 }
 
@@ -265,7 +270,7 @@ export function readState(dir, id) {
   try {
     return JSON.parse(raw);
   } catch {
-    process.stderr.write(`loopwright: ignoring corrupt state file ${path}\n`);
+    process.stderr.write(`hewpin: ignoring corrupt state file ${path}\n`);
     return null;
   }
 }
@@ -612,7 +617,7 @@ export function foldersLeftOut(cwd) {
 function flatTree(dir, rev, ctx) {
   const own = objectsDir(dir);
   if (own !== ctx.target) ctx.dirs.add(own);
-  const tmp = mkdtempSync(join(tmpdir(), 'lw-index-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'hewpin-index-'));
   const index = join(tmp, 'index');
   const run = (args) =>
     execFileSync('git', args, {
@@ -678,9 +683,9 @@ function flatTree(dir, rev, ctx) {
   }
 }
 
-/** Hooks call this first: LOOPWRIGHT_HOOKS=off (e.g. the Codex review) disables them silently. */
+/** Hooks call this first: HEWPIN_HOOKS=off (e.g. the Codex review) disables them silently. */
 export function exitIfHooksOff() {
-  if (process.env.LOOPWRIGHT_HOOKS === 'off') process.exit(0);
+  if (process.env.HEWPIN_HOOKS === 'off') process.exit(0);
 }
 
 export async function readStdinJson() {
@@ -702,14 +707,14 @@ const onClaude = () => {
 const ROLES = ['implementer', 'tester', 'reviewer', 'scout'];
 
 /**
- * The loopwright role a hook's session was started as, else undefined: any other value or agent name, such as a user's
- * own main agent, is a main session. A launcher names the role in LOOPWRIGHT_ROLE; Claude Code puts the --agent name
- * (`claude -p --agent loopwright-implementer`) in every hook's `agent_type`:
+ * The Hewpin role a hook's session was started as, else undefined: any other value or agent name, such as a user's
+ * own main agent, is a main session. A launcher names the role in HEWPIN_ROLE; Claude Code puts the --agent name
+ * (`claude -p --agent hewpin-implementer`) in every hook's `agent_type`:
  * https://code.claude.com/docs/en/hooks (Common input fields).
  */
 export function sessionRole(input) {
-  if (ROLES.includes(process.env.LOOPWRIGHT_ROLE)) return process.env.LOOPWRIGHT_ROLE;
-  return onClaude() ? ROLES.find((role) => input.agent_type === `loopwright-${role}`) : undefined;
+  if (ROLES.includes(process.env.HEWPIN_ROLE)) return process.env.HEWPIN_ROLE;
+  return onClaude() ? ROLES.find((role) => input.agent_type === `hewpin-${role}`) : undefined;
 }
 
 /**
@@ -723,7 +728,7 @@ export const hooksAct = (state, input) =>
   sessionRole(input) !== undefined || worksOn(state, input.session_id ? [input.session_id] : []);
 
 /**
- * The `lw.mjs context` arguments for a hook's session; none for the scout, which has no starting context. The hook
+ * The `hewpin.mjs context` arguments for a hook's session; none for the scout, which has no starting context. The hook
  * cannot tell which pass a reviewer runs, so it gets the one that shows no other role's texts.
  */
 export function contextArgs(input) {
@@ -736,7 +741,7 @@ export function contextArgs(input) {
 // (https://code.claude.com/docs/en/hooks.md: PreToolUse permissionDecision, Stop decision control).
 // Codex and pi block via stderr reason + exit 2; Codex ignores exit 2 with empty stderr, so the reason is never empty.
 export function deny(event, reason) {
-  const text = String(reason ?? '').trim() || 'loopwright: blocked';
+  const text = String(reason ?? '').trim() || 'hewpin: blocked';
   if (onClaude()) {
     process.stdout.write(
       JSON.stringify(
@@ -755,7 +760,7 @@ export function deny(event, reason) {
 
 export function failOpen(err) {
   const msg = err instanceof Error ? err.message : String(err);
-  process.stderr.write(`loopwright hook error: ${msg}\n`);
+  process.stderr.write(`hewpin: hook error: ${msg}\n`);
   process.exit(0);
 }
 

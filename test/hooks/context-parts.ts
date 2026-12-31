@@ -7,7 +7,7 @@ export const PART_LIMIT = 30_000;
 
 /** The command `text` names for part `n`, as it stands there. */
 const commandFor = (text: string, n: number) =>
-  new RegExp(`node "[^"\\n]*lw\\.mjs" context [a-z][a-z -]* --part ${n}\\b`).exec(text)?.[0];
+  new RegExp(`node "[^"\\n]*hewpin\\.mjs" context [a-z][a-z -]* --part ${n}\\b`).exec(text)?.[0];
 
 /** All parts of a starting context, each after the first printed by the command the part before it names. */
 export function contextParts(repo: string, ...args: string[]): string[] {

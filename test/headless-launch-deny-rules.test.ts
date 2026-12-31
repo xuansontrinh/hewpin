@@ -31,14 +31,14 @@ const printing = (out: string, exit = 0) =>
   `process.stdout.write(${JSON.stringify(out)});\nprocess.exitCode = ${exit};\n`;
 
 function runLaunch(flags: string[], status: { out: string; exit?: number }, rootName = 'repo', claude = '') {
-  const dir = mkdtempSync(join(tmpdir(), 'lw-launch-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hp-launch-'));
   const root = join(dir, rootName);
   const argsFile = join(dir, 'claude-args.json');
   const savedFile = join(dir, 'saved.txt');
   mkdirSync(root);
   writeFileSync(join(dir, 'launch.sh'), launch);
   writeFileSync(
-    join(dir, 'lw.mjs'),
+    join(dir, 'hewpin.mjs'),
     `import { readFileSync, writeFileSync } from 'node:fs';
 if (process.argv[2] === 'save') writeFileSync(process.env.SAVED, readFileSync(0));
 else {
@@ -60,7 +60,7 @@ else {
       ...process.env,
       PATH: `${dir}${delimiter}${process.env['PATH']}`,
       ROOT: root,
-      LW: join(dir, 'lw.mjs'),
+      HEWPIN: join(dir, 'hewpin.mjs'),
       OUT: dir,
       PROMPT: 'Task file: task.md',
       STATUS_OUT: status.out,
@@ -123,7 +123,7 @@ describe.skipIf(process.platform === 'win32')('implementer launch deny rules', (
     it('starts claude without --disallowedTools when no test is locked', () => {
       const { args, exitCode, stderr } = runLaunch(flags, statusWith([]));
       expect(exitCode, stderr).toBe(0);
-      expect(args).toContain('loopwright-implementer');
+      expect(args).toContain('hewpin-implementer');
       expect(args).not.toContain('--disallowedTools');
       expect(args).not.toContain('');
     });
@@ -143,7 +143,7 @@ describe.skipIf(process.platform === 'win32')('implementer launch deny rules', (
 describe.skipIf(process.platform === 'win32').each(SHELLS)('implementer launch result under $shell', ({ flags }) => {
   it('saves a report Claude Code refused to save, word for word, from the denied calls', () => {
     const report = 'returns {"a":1} now\n\n- it\'s $x';
-    const denied = resultWith('git push', `node lw.mjs save report <<'LW_TEXT'\n${report}\nLW_TEXT`);
+    const denied = resultWith('git push', `node hewpin.mjs save report <<'HEWPIN_TEXT'\n${report}\nHEWPIN_TEXT`);
     const { saved, exitCode, stderr } = runLaunch(flags, statusWith([]), 'repo', printing(denied));
     expect(exitCode, stderr).toBe(0);
     expect(saved).toBe(report);

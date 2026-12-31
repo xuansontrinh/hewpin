@@ -7,7 +7,7 @@ import { DEFAULT_CONFIG, readConfig } from '../src/core/config.js';
 import { readContent } from './helpers.js';
 
 const cfg = (obj: unknown) => {
-  const p = join(mkdtempSync(join(tmpdir(), 'lw-prof-')), 'config.json');
+  const p = join(mkdtempSync(join(tmpdir(), 'hp-prof-')), 'config.json');
   writeFileSync(p, JSON.stringify(obj));
   return p;
 };

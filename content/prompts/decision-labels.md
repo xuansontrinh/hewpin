@@ -11,7 +11,7 @@ The starting context prints every unlabeled decision for every role in every sli
 
 The state tool crosses the replaced decision out (❌) once it applies nowhere: replaced without `--slice`, or in the one slice its own label names. A decision that is already crossed out cannot be replaced again: replace the one its line names.
 
-`node "{{LW_HOME}}/hooks/lw.mjs" add decision` takes the flags when you record it; `edit D<n> --slice S<n> --replaces D<m> </dev/null`, with one flag or both, or `edit D<n> --once </dev/null` labels a recorded one.
+`node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" add decision` takes the flags when you record it; `edit D<n> --slice S<n> --replaces D<m> </dev/null`, with one flag or both, or `edit D<n> --once </dev/null` labels a recorded one.
 
 `--tag agent-decided` records a choice you made without asking the user. In any stage, use it only for a small detail that follows from the goal, an earlier decision or the code. Anything that changes what users see, a name others use or the scope is asked, and so is anything you are unsure about: the tag never replaces a question or Plan's low-impact batch.
 

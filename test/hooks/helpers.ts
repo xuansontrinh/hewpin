@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect } from 'vitest';
 
-export const LW = resolve(__dirname, '../../content/hooks/lw.mjs');
+export const HEWPIN = resolve(__dirname, '../../content/hooks/hewpin.mjs');
 const HOOKS = resolve(__dirname, '../../content/hooks');
 const lib = await import(pathToFileURL(resolve(__dirname, '../../content/hooks/lib.mjs')).href);
 
@@ -26,16 +26,16 @@ export function git(cwd: string, args: string[]): string {
   return lib.git(cwd, ['-c', 'user.name=Test', '-c', 'user.email=t@example.com', ...args]);
 }
 
-/** A committed repo with no .loopwright/ (fresh clone / global install). */
+/** A committed repo with no .hewpin/ (fresh clone / global install). */
 export function makeBareRepo(): string {
-  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-hooks-')));
-  cpSync(process.env['LW_TEST_TEMPLATE_REPO']!, dir, { recursive: true });
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-hooks-')));
+  cpSync(process.env['HEWPIN_TEST_TEMPLATE_REPO']!, dir, { recursive: true });
   return dir;
 }
 
 export function makeRepo(): string {
   const dir = makeBareRepo();
-  scaffoldLoopwright(dir);
+  scaffoldHewpin(dir);
   return dir;
 }
 
@@ -50,38 +50,38 @@ export function nestedRepo(path: string, file: string, commit = true): void {
   }
 }
 
-export function scaffoldLoopwright(dir: string): void {
-  const lw = join(dir, '.loopwright');
-  mkdirSync(join(lw, 'state'), { recursive: true });
-  mkdirSync(join(lw, 'tasks'), { recursive: true });
-  writeFileSync(join(lw, '.gitignore'), '*\n');
+export function scaffoldHewpin(dir: string): void {
+  const hp = join(dir, '.hewpin');
+  mkdirSync(join(hp, 'state'), { recursive: true });
+  mkdirSync(join(hp, 'tasks'), { recursive: true });
+  writeFileSync(join(hp, '.gitignore'), '*\n');
 }
 
 /** Starts a task whose stage is review, with the profile balanced, in `repo`. */
 export function startReviewTask(repo: string): void {
   writeFileSync(
-    join(repo, '.loopwright/tasks/t.md'),
+    join(repo, '.hewpin/tasks/t.md'),
     '# T\n\nstatus: active\nstage: review\nprofile: balanced\n\n## Goal\n\nx\n',
   );
-  expect(runLw(repo, ['start', 'tasks/t.md']).code).toBe(0);
+  expect(runHp(repo, ['start', 'tasks/t.md']).code).toBe(0);
 }
 
 /** Process env with HOME, USERPROFILE and CODEX_HOME pointing into a fresh temp dir, so hooks never read or write the real home or Codex config. */
 export function isolatedEnv(env?: Record<string, string>): NodeJS.ProcessEnv {
-  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-home-')));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'hp-home-')));
   return { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex'), ...env };
 }
 
-export function runLw(cwd: string, args: string[], input?: string, env?: Record<string, string>) {
-  const r = spawnSync('node', [LW, ...args], { cwd, encoding: 'utf8', input, env: isolatedEnv(env) });
+export function runHp(cwd: string, args: string[], input?: string, env?: Record<string, string>) {
+  const r = spawnSync('node', [HEWPIN, ...args], { cwd, encoding: 'utf8', input, env: isolatedEnv(env) });
   return { code: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
 export function expectNoSnapshot(repo: string, role?: string) {
-  expect(JSON.parse(runLw(repo, role ? ['brief', role] : ['brief']).stdout).reviewed).toBeUndefined();
-  const r = runLw(repo, ['review-diff']);
+  expect(JSON.parse(runHp(repo, role ? ['brief', role] : ['brief']).stdout).reviewed).toBeUndefined();
+  const r = runHp(repo, ['review-diff']);
   expect(r.code).toBe(1);
-  expect(r.stderr).toContain('loopwright: no reviewed snapshot; run a full review');
+  expect(r.stderr).toContain('hewpin: no reviewed snapshot; run a full review');
 }
 
 /** Runs the hook `script` in `cwd` with `input` on stdin. */

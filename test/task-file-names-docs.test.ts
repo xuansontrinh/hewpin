@@ -6,7 +6,7 @@ const plan = readSkill('plan');
 describe('task file names in the docs', () => {
   it('the plan skill creates the task with only the title on stdin', () => {
     const create = plan.slice(plan.indexOf('Then create the task file with `start`'));
-    const command = create.match(/lw\.mjs" start ([^\n]*)\n/)![1]!;
+    const command = create.match(/hewpin\.mjs" start ([^\n]*)\n/)![1]!;
     expect(command).not.toMatch(/tasks\//);
     expect(command).toMatch(/^--profile <chosen profile>/);
   });

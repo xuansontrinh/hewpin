@@ -1,4 +1,4 @@
-// What `lw.mjs claude-run` needs to run one helper through the `claude` program: whether claude can run it, its command
+// What `hewpin.mjs claude-run` needs to run one helper through the `claude` program: whether claude can run it, its command
 // line with the role's permission rules, and what its output holds.
 // https://code.claude.com/docs/en/cli-reference (`claude auth status`, -p, --agent, --output-format, --json-schema,
 // --allowedTools, --disallowedTools) and https://code.claude.com/docs/en/permissions (Bash and Edit rules)
@@ -23,7 +23,7 @@ export function claudeNotReady(cwd) {
 
 /** Why `claude --agent` would not find the helper `role` from the worktree root `top`, or null. */
 export function agentMissing(top, role) {
-  const file = `loopwright-${role}.md`;
+  const file = `hewpin-${role}.md`;
   const folders = [join(top, '.claude'), process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude')].map((home) =>
     join(home, 'agents'),
   );
@@ -77,15 +77,15 @@ function lockRule(top, path) {
 }
 
 /**
- * The arguments of the `claude` run of `role`; the prompt goes on stdin. `lw` is the state tool as the agent files type
+ * The arguments of the `claude` run of `role`; the prompt goes on stdin. `hewpin` is the state tool as the agent files type
  * it, `checks` the task's check commands and `locked` the locked tests the run must not edit, under `top`.
  */
-export function claudeArgs(role, { model, effort, schema, lw, checks, top, locked }) {
+export function claudeArgs(role, { model, effort, schema, hewpin, checks, top, locked }) {
   const { tools, state, git } = ROLE_RULES[role];
-  const probe = `${dirname(lw)}/probe.mjs`;
+  const probe = `${dirname(hewpin)}/probe.mjs`;
   // An agent may type the state tool's path quoted or unquoted.
   const commands = [
-    ...[...EVERY_ROLE, ...state].flatMap((command) => [`node "${lw}" ${command}`, `node ${lw} ${command}`]),
+    ...[...EVERY_ROLE, ...state].flatMap((command) => [`node "${hewpin}" ${command}`, `node ${hewpin} ${command}`]),
     `node "${probe}"`,
     `node ${probe}`,
     ...git.map((command) => `git ${command}:*`),
@@ -95,7 +95,7 @@ export function claudeArgs(role, { model, effort, schema, lw, checks, top, locke
   return [
     '-p',
     '--agent',
-    `loopwright-${role}`,
+    `hewpin-${role}`,
     '--output-format',
     'json',
     ...(model ? ['--model', model] : []),

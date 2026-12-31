@@ -74,7 +74,7 @@ describe('the size of a Claude Code conversation', () => {
   });
 
   it('does not come from a value a pi session left in the environment', () => {
-    const env = { ...claudeSession().at(100_000), LOOPWRIGHT_PI_CONVERSATION: '{"tokens":5,"limit":10}' };
+    const env = { ...claudeSession().at(100_000), HEWPIN_PI_CONVERSATION: '{"tokens":5,"limit":10}' };
     expect(conversation(repo, env)).toMatchObject({ currentTokensUsed: 100_000, compactsAt: 400_000 });
   });
 });

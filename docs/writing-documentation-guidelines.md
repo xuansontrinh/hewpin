@@ -1,8 +1,8 @@
 # Writing documentation guidelines
 
-How to write loopwright's user-facing docs (`README.md`, `docs/*.md`). Read this before changing any of them. `docs/agents/wording-and-docs.md` links here.
+How to write Hewpin's user-facing docs (`README.md`, `docs/*.md`). Read this before changing any of them. `docs/agents/wording-and-docs.md` links here.
 
-The reader is a developer who wants to *use* loopwright's skills in their own repo. They skim, they are mid-task, and they leave if the first screen does not answer "what is this, and how do I try it?". Maintainer material (releasing, supply chain) is not for them and must not sit in their way.
+The reader is a developer who wants to *use* Hewpin's skills in their own repo. They skim, they are mid-task, and they leave if the first screen does not answer "what is this, and how do I try it?". Maintainer material (releasing, supply chain) is not for them and must not sit in their way.
 
 ## Principles
 
@@ -22,15 +22,15 @@ The reader is a developer who wants to *use* loopwright's skills in their own re
 
 ## Structure of the README
 
-In this order, for a reader who has never heard of loopwright:
+In this order, for a reader who has never heard of Hewpin:
 
-1. Title, then one line of badges: npm version, CI status, license.
-2. Opening: two sentences that say what loopwright is and what the reader gets.
-3. Demo: the recording of an example session, called one, with the same session as text in a fold-out below it.
-4. Why: one table of 4 or 5 problems of an agent left alone, each with loopwright's answer.
-5. Quick start: requirements, 2 to 4 commands, what the reader will see next, what the install changes and how to undo it.
+1. Title, then one line of badges: CI status, license. No package badge before publication.
+2. Opening: name the developer's problem and what Hewpin does about it.
+3. Demo: label the story fictional, link the interactive version and include matching text below the GIF.
+4. Why: pair common reminders with Hewpin's answers. Keep verified examples separate from the fictional demo.
+5. Quick start: requirements, local setup, one task, how to check the result, what the install changes and how to undo it.
 6. How it works: the five stages as short numbered steps, then the commands table. The charts live in `docs/workflow.md`.
-7. How it compares: what loopwright is built around, with links to the comparable tools. Make claims about loopwright only, and never send the reader to another tool.
+7. How it compares: what Hewpin is built around. Keep the comparison short; back claims with sources.
 8. FAQ: the questions a reader asks before installing, each answered in a few lines.
 9. Support: the status of each coding tool in one line, with a link to the table in `docs/support.md`.
 10. Learn more: links to `docs/` pages, one line each saying what is in it.
@@ -38,21 +38,24 @@ In this order, for a reader who has never heard of loopwright:
 
 ## Recording the demo
 
-The demo replays `docs/assets/demo-session.txt`, an example session written by hand. When a message it shows changes, or to show something else:
+Edit `scripts/demo/story.json`, not the rendered files. Each scene has a `durationMs` and a caption. Action times and typing beats are relative to its start. Keep the total at 30,000 ms. `timeline.mjs` calculates chapter boundaries, `render.mjs` draws a moment in the film, `player.mjs` controls playback and `transcript.mjs` describes the action. Style the scenes in `film.css` and the controls in `player.css` in the same folder.
 
-1. Edit the file: at most 40 lines of 80 characters, a line the user types begins with `> `. Check each line against the skills and hooks in `content/`.
-2. Copy the text into the fold-out in `README.md`; a test keeps the two equal.
-3. Record it again, with [agg](https://github.com/asciinema/agg) on your PATH or its path as the argument:
+From the checkout, with Node 22.14 or later:
 
-   ```bash
-   node scripts/record-demo.mjs
-   ```
+1. Run `node scripts/demo-preview.mjs` and open `research/hewpin-demo.html` for the desktop and phone layouts. Run `node scripts/demo-pages.mjs` for the standalone `demo-site/index.html`. Both work offline; neither updates public files.
+2. To regenerate `docs/assets/demo.gif` and `docs/assets/demo-session.txt`, install Firefox, [geckodriver](https://github.com/mozilla/geckodriver/releases) and [FFmpeg](https://ffmpeg.org/download.html) (including `ffprobe`) on PATH. Run `node scripts/record-demo.mjs`. It seeks the same player in headless Firefox and checks the frame count, duration and 2,000,000-byte limit before replacing the assets. Browser, fonts and encoder versions can affect the bytes. On failure check the reported tool or reduce encoding cost in `scripts/record-demo.mjs`; don't trim the story.
+3. Copy the generated text verbatim into the README fold-out. Run `npm test` to check the committed GIF, transcript and README against the story. Watch a full loop of the GIF and the page at phone and desktop widths. Check all six chapters start playing, Enter sends too soon, the locked test survives, the new chat recovers the decision, and the two-line punchline and closing title are readable. Try pause, replay, seek, keyboard navigation and reduced motion (starts paused). Compare the page transcript with the text file.
+4. To check a change in isolation, copy `scripts/` and `README.md` to a scratch folder. Change a caption and shift time between two scenes there, rebuild all three outputs and check the new text and chapter boundary in each. Never commit generated HTML or scratch files.
 
-4. Watch `docs/assets/demo.gif` once: every line must be readable, and the file at most 2 MB.
+### Publish the demo only with approval
+
+Keep the README linked to local viewing instructions until the live page has been verified. After the repository rename, update the local repository link in `scripts/demo-pages.mjs`. With separate approval for each remote step, select **Settings → Pages → Build and deployment → GitHub Actions**, then run **Publish the Hewpin demo** manually from the approved revision. The [workflow](../.github/workflows/pages.yml) supplies the GitHub repository for both links and uploads only `demo-site/`, which should contain just `index.html`. It never runs on push.
+
+Open `https://xuansontrinh.github.io/hewpin/` in a private window. Repeat the playback and transcript checks, follow GitHub to the repository and Install Hewpin to its Quick start, and check for failed requests. Only then replace the local README link with the verified URL.
 
 ## Writing style
 
-- Second person, active voice, present tense: "Run `npx loopwright init`", not "The init command may be run".
+- Second person, active voice, present tense: "Run `hewpin init`", not "The init command may be run".
 - Short sentences, one idea each. Cut filler ("simply", "just", "please note").
 - Descriptive headings that name the task or the thing ("Install into your repo"), so the table of contents or a skim works as navigation.
 - Prefer lists and tables to paragraphs for options, flags and steps. Prefer a paragraph to a list when explaining a reason.

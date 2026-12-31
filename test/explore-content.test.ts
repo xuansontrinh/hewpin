@@ -11,23 +11,23 @@ const section = (body: string, heading: RegExp) => {
 
 describe('explore skill', () => {
   it('exists with a spec-valid name and a real description', () => {
-    expect(existsSync(contentRoot() + 'skills/loopwright-explore/SKILL.md')).toBe(true);
+    expect(existsSync(contentRoot() + 'skills/hewpin-explore/SKILL.md')).toBe(true);
     const fm = /^---\n([\s\S]*?)\n---\n/.exec(readSkill('explore'))![1]!;
-    expect(fm).toMatch(/^name: loopwright-explore$/m);
+    expect(fm).toMatch(/^name: hewpin-explore$/m);
     const desc = /^description: (.*)$/m.exec(fm)![1]!;
     expect(desc.length).toBeGreaterThan(40);
     expect(desc).not.toContain(': ');
   });
 
-  it('has the standard setup and uses lw.mjs explore', () => {
+  it('has the standard setup and uses hewpin.mjs explore', () => {
     const body = readSkill('explore');
     const setup = section(body, /^## Setup/);
     expect(setup).toContain('cd -P "./$(git rev-parse --show-cdup)"');
-    expect(setup).toContain('node "{{LW_HOME}}/hooks/lw.mjs" dir');
+    expect(setup).toContain('node "{{HEWPIN_HOME}}/hooks/hewpin.mjs" dir');
     expect(setup).toContain('`null` inside a git repo');
-    expect(setup).toContain('creates `.loopwright/`');
-    expect(setup).toContain('Not a git repo → tell the user loopwright must run inside a git repo');
-    expect(body).toContain('lw.mjs" explore');
+    expect(setup).toContain('creates `.hewpin/`');
+    expect(setup).toContain('Not a git repo → tell the user Hewpin must run inside a git repo');
+    expect(body).toContain('hewpin.mjs" explore');
     expect(body).toContain('--new');
   });
 
@@ -92,8 +92,8 @@ describe('explore skill', () => {
     expect(body).toMatch(/mermaid/i);
   });
 
-  it('flow names loopwright-explore', () => {
-    expect(readSkill('flow')).toContain('loopwright-explore');
+  it('flow names hewpin-explore', () => {
+    expect(readSkill('flow')).toContain('hewpin-explore');
   });
 });
 
@@ -123,11 +123,11 @@ describe('scout explore tasks', () => {
 
 describe('explore install', () => {
   it('init installs the explore skill into a temp repo', () => {
-    const repo = createTempGitRepo('lw-explore-');
+    const repo = createTempGitRepo('hp-explore-');
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const base of ['.agents/skills', '.claude/skills']) {
-      const p = join(repo, base, 'loopwright-explore', 'SKILL.md');
+      const p = join(repo, base, 'hewpin-explore', 'SKILL.md');
       expect(existsSync(p), p).toBe(true);
       expect(readFileSync(p, 'utf8')).not.toContain('{{');
     }

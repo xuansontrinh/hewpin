@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lines, readSkill } from './helpers.js';
 
-const POINTER = '{{LW_HOME}}/prompts/user-overrides.md';
+const POINTER = '{{HEWPIN_HOME}}/prompts/user-overrides.md';
 const ASKED = /\b(user asks|asks for|insists?)\b/i;
 const EXCEPTION = /\b(unless|except|user asks|insists?|overr\w+)\b/i;
 const section = (skill: string, heading: string) => readSkill(skill).split(`\n## ${heading}`)[1]!.split('\n## ')[0]!;

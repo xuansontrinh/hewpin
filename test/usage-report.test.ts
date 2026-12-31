@@ -55,7 +55,7 @@ function jsonValues(text: string): any[] {
 }
 
 function run(args: string[], home?: string) {
-  const h = home ?? mkdtempSync(join(tmpdir(), 'lw-usage-home-'));
+  const h = home ?? mkdtempSync(join(tmpdir(), 'hp-usage-home-'));
   return spawnSync(process.execPath, [script, ...args], {
     encoding: 'utf8',
     env: { ...process.env, HOME: h, USERPROFILE: h },
@@ -78,10 +78,10 @@ describe('parseTranscript', () => {
   it('collects tools from every line of one API message', () => {
     const { messages } = parseTranscript(main);
     expect(messages[0].tools.map((t: any) => t.name)).toEqual(['Read', 'Bash']);
-    expect(messages[0].tools[1].command).toBe('node "/x/hooks/lw.mjs" status');
+    expect(messages[0].tools[1].command).toBe('node "/x/hooks/hewpin.mjs" status');
     expect(messages[1].tools[0]).toMatchObject({
       name: 'Bash',
-      command: 'node "/x/hooks/lw.mjs" stage test',
+      command: 'node "/x/hooks/hewpin.mjs" stage test',
     });
     expect(messages[3].tools).toEqual([]);
   });
@@ -128,7 +128,7 @@ describe('summarize', () => {
 });
 
 describe('splitByStage', () => {
-  it('splits the main thread at lw.mjs stage calls', () => {
+  it('splits the main thread at hewpin.mjs stage calls', () => {
     const parts = splitByStage(parseTranscript(main).messages);
     expect(parts.map((p: any) => p.stage)).toEqual(['(before first stage)', 'test', 'build']);
   });
@@ -141,9 +141,9 @@ describe('splitByStage', () => {
     expect(parts[2].summary.input).toBe(70);
   });
 
-  it('does not split on other lw.mjs commands or other Bash calls', () => {
+  it('does not split on other hewpin.mjs commands or other Bash calls', () => {
     const parts = splitByStage([
-      msg({ id: 'a', tools: [{ name: 'Bash', command: 'node "/x/hooks/lw.mjs" status' }] }),
+      msg({ id: 'a', tools: [{ name: 'Bash', command: 'node "/x/hooks/hewpin.mjs" status' }] }),
       msg({ id: 'b', tools: [{ name: 'Bash', command: 'git status' }] }),
     ]);
     expect(parts.map((p: any) => p.stage)).toEqual(['(before first stage)']);
@@ -214,26 +214,26 @@ describe('reportSession', () => {
 
   it('groups subagents by role and names a run without a meta file unknown', () => {
     const r = reportSession(mainPath);
-    expect(Object.keys(r.roles).sort()).toEqual(['loopwright-reviewer', 'unknown']);
-    expect(r.roles['loopwright-reviewer'].runs).toBe(2);
+    expect(Object.keys(r.roles).sort()).toEqual(['hewpin-reviewer', 'unknown']);
+    expect(r.roles['hewpin-reviewer'].runs).toBe(2);
     expect(r.roles.unknown.runs).toBe(1);
   });
 
   it('adds up the runs of one role and prices them', () => {
     const r = reportSession(mainPath);
-    expect(r.roles['loopwright-reviewer']).toMatchObject({
+    expect(r.roles['hewpin-reviewer']).toMatchObject({
       turns: 3,
       input: 18,
       cacheWrite: 180,
       cacheRead: 1800,
       output: 24,
     });
-    expect(typeof r.roles['loopwright-reviewer'].costUsd).toBe('number');
+    expect(typeof r.roles['hewpin-reviewer'].costUsd).toBe('number');
     expect(r.roles.unknown).toMatchObject({ turns: 1, input: 1, cacheRead: 100, output: 3 });
   });
 
   it('reports no roles for a session without subagents', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'lw-usage-solo-'));
+    const dir = mkdtempSync(join(tmpdir(), 'hp-usage-solo-'));
     cpSync(mainPath, join(dir, 'solo.jsonl'));
     const r = reportSession(join(dir, 'solo.jsonl'));
     expect(r.session).toBe('solo');
@@ -248,7 +248,7 @@ describe('usage-report CLI', () => {
     expect(r.stdout).toContain('2 lines skipped');
     expect(r.stdout).toContain('main');
     expect(r.stdout).toContain('build');
-    expect(r.stdout).toContain('loopwright-reviewer');
+    expect(r.stdout).toContain('hewpin-reviewer');
     expect(r.stdout).toContain('unknown');
   });
 
@@ -261,7 +261,7 @@ describe('usage-report CLI', () => {
   });
 
   it('reports every transcript in a folder and nothing else', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'lw-usage-folder-'));
+    const dir = mkdtempSync(join(tmpdir(), 'hp-usage-folder-'));
     mkdirSync(join(dir, 'sub'));
     cpSync(fixtures, dir, { recursive: true });
     cpSync(mainPath, join(dir, 'other.jsonl'));
@@ -275,7 +275,7 @@ describe('usage-report CLI', () => {
   });
 
   it('finds a session by id under ~/.claude/projects', () => {
-    const home = mkdtempSync(join(tmpdir(), 'lw-usage-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'hp-usage-home-'));
     const proj = join(home, '.claude', 'projects', '-some-project');
     mkdirSync(proj, { recursive: true });
     cpSync(mainPath, join(proj, 'sess-123.jsonl'));

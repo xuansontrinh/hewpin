@@ -7,7 +7,7 @@ const FIRST_TODO = 'first `S<n> [todo]`';
 describe('the skills take the current slice from brief', () => {
   it('test lists `slice` in the brief fields, no longer picks the first todo slice, and has no step that re-marks a slice tested without the tester', () => {
     const body = readSkill('test');
-    expect(lines(body, /lw\.mjs" brief tester/)[0]).toContain('`slice`');
+    expect(lines(body, /hewpin\.mjs" brief tester/)[0]).toContain('`slice`');
     expect(body).not.toContain(FIRST_TODO);
     expect(body).not.toMatch(/without spawning the[^.]*tester/);
     expect(body).not.toMatch(/re-mark[^.]*without[^.]*tester/);
@@ -16,7 +16,7 @@ describe('the skills take the current slice from brief', () => {
 
   it('build lists `slice` in the brief fields and no longer picks the first tested slice', () => {
     const body = readSkill('build');
-    expect(lines(body, /lw\.mjs" brief implementer/)[0]).toContain('`slice`');
+    expect(lines(body, /hewpin\.mjs" brief implementer/)[0]).toContain('`slice`');
     expect(body).not.toContain(FIRST_TESTED);
   });
 

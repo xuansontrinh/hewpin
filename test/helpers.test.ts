@@ -16,7 +16,7 @@ vi.mock('node:child_process', async (orig) => {
 });
 
 import { createTempGitRepo, docPages, runCli } from './helpers.js';
-import { makeBareRepo, runLw } from './hooks/helpers.js';
+import { makeBareRepo, runHp } from './hooks/helpers.js';
 
 const last = () => spawned.envs[spawned.envs.length - 1];
 
@@ -34,8 +34,8 @@ describe('test helpers home isolation', () => {
   });
 
   it('runCli sets HOME and USERPROFILE to the same isolated home', () => {
-    const repo = createTempGitRepo('lw-h-');
-    const realish = mkdtempSync(join(tmpdir(), 'lw-real-'));
+    const repo = createTempGitRepo('hp-h-');
+    const realish = mkdtempSync(join(tmpdir(), 'hp-real-'));
     process.env.HOME = realish;
     process.env.USERPROFILE = realish;
     runCli(repo, ['--help']);
@@ -46,16 +46,16 @@ describe('test helpers home isolation', () => {
   });
 
   it('runCli honors opts.home for both variables', () => {
-    const repo = createTempGitRepo('lw-h-');
-    const home = mkdtempSync(join(tmpdir(), 'lw-given-'));
+    const repo = createTempGitRepo('hp-h-');
+    const home = mkdtempSync(join(tmpdir(), 'hp-given-'));
     runCli(repo, ['--help'], { home });
     expect(last().HOME).toBe(home);
     expect(last().USERPROFILE).toBe(home);
   });
 
   it('init --global leaves the real home untouched', () => {
-    const repo = createTempGitRepo('lw-h-');
-    const realish = mkdtempSync(join(tmpdir(), 'lw-real-'));
+    const repo = createTempGitRepo('hp-h-');
+    const realish = mkdtempSync(join(tmpdir(), 'hp-real-'));
     process.env.HOME = realish;
     process.env.USERPROFILE = realish;
     runCli(repo, ['init', '--global']);
@@ -63,22 +63,22 @@ describe('test helpers home isolation', () => {
     expect(last().USERPROFILE).not.toBe(realish);
   });
 
-  it('runLw without env gets an isolated HOME and USERPROFILE', () => {
+  it('runHp without env gets an isolated HOME and USERPROFILE', () => {
     const repo = makeBareRepo();
-    const realish = mkdtempSync(join(tmpdir(), 'lw-real-'));
+    const realish = mkdtempSync(join(tmpdir(), 'hp-real-'));
     process.env.HOME = realish;
     process.env.USERPROFILE = realish;
-    runLw(repo, ['status']);
+    runHp(repo, ['status']);
     const env = last();
     expect(env.HOME).toBeTruthy();
     expect(env.USERPROFILE).toBe(env.HOME);
     expect(env.HOME).not.toBe(realish);
   });
 
-  it('runLw keeps explicitly passed env values', () => {
+  it('runHp keeps explicitly passed env values', () => {
     const repo = makeBareRepo();
-    const home = mkdtempSync(join(tmpdir(), 'lw-given-'));
-    runLw(repo, ['status'], undefined, { HOME: home, USERPROFILE: home });
+    const home = mkdtempSync(join(tmpdir(), 'hp-given-'));
+    runHp(repo, ['status'], undefined, { HOME: home, USERPROFILE: home });
     expect(last().HOME).toBe(home);
     expect(last().USERPROFILE).toBe(home);
   });

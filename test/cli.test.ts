@@ -9,7 +9,7 @@ describe('cli', () => {
     const r = runCli(createTempGitRepo(), ['--help']);
     expect(r.exitCode).toBe(0);
     for (const s of [
-      'loopwright init',
+      'hewpin init',
       'update',
       'uninstall',
       '--global',

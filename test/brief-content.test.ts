@@ -7,15 +7,15 @@ import { readSkill } from './helpers.js';
 const skillsDir = join(contentRoot(), 'skills');
 const allSkills = readdirSync(skillsDir).map((d) => ({
   name: d,
-  text: readSkill(d.replace('loopwright-', '')),
+  text: readSkill(d.replace('hewpin-', '')),
 }));
 const setupOf = (name: string) => readSkill(name).split('## Setup')[1]!.split('\n## ')[0]!;
 
 describe('stage skills read their state with one brief call', () => {
   it.each(['test', 'build', 'review', 'done'])('%s setup calls brief once and not dir, status or config', (stage) => {
     const setup = setupOf(stage);
-    expect(setup.split('lw.mjs" brief').length - 1).toBe(1);
-    expect(setup).not.toMatch(/lw\.mjs" (dir|status|config)\b/);
+    expect(setup.split('hewpin.mjs" brief').length - 1).toBe(1);
+    expect(setup).not.toMatch(/hewpin\.mjs" (dir|status|config)\b/);
   });
 
   it.each([
@@ -23,11 +23,11 @@ describe('stage skills read their state with one brief call', () => {
     ['build', 'implementer'],
     ['review', 'reviewer'],
   ])('%s setup passes its own role to brief', (stage, role) => {
-    expect(setupOf(stage)).toContain(`lw.mjs" brief ${role}`);
+    expect(setupOf(stage)).toContain(`hewpin.mjs" brief ${role}`);
   });
 });
 
-describe('stage skills leave the task header stage to lw.mjs', () => {
+describe('stage skills leave the task header stage to hewpin.mjs', () => {
   it.each(allSkills)('$name does not tell the agent to set the stage line by hand', ({ text }) => {
     expect(text).not.toMatch(/set `stage: [^`]*`/);
     expect(text).not.toContain('`stage: <plan|test>`');
@@ -44,13 +44,13 @@ describe('stage skills leave the task header stage to lw.mjs', () => {
 
 describe('subagent spawns take effort from brief', () => {
   it('build, test and review no longer call the effort command for their spawn', () => {
-    expect(readSkill('build')).not.toMatch(/lw\.mjs" effort implementer/);
-    expect(readSkill('test')).not.toMatch(/lw\.mjs" effort tester/);
+    expect(readSkill('build')).not.toMatch(/hewpin\.mjs" effort implementer/);
+    expect(readSkill('test')).not.toMatch(/hewpin\.mjs" effort tester/);
     const spawn = readSkill('review')
       .split('\n')
       .find((l) => l.includes('Blind pass.**'))!;
     expect(spawn).toContain('`effort`');
-    expect(spawn).not.toMatch(/lw\.mjs" effort reviewer/);
+    expect(spawn).not.toMatch(/hewpin\.mjs" effort reviewer/);
   });
 
   it('build, test and review still fall back to spawning without effort', () => {

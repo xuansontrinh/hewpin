@@ -28,12 +28,12 @@ describe('safe points in the skills', () => {
   });
 
   it('makes the offer after a large slice review and moves the task to the stage that comes next', () => {
-    expect(reviewAfterPass).toContain('"Fresh session offer" in `loopwright-flow`');
-    expect(reviewAfterPass).toContain('lw.mjs" stage test');
+    expect(reviewAfterPass).toContain('"Fresh session offer" in `hewpin-flow`');
+    expect(reviewAfterPass).toContain('hewpin.mjs" stage test');
   });
 
   it('advances to Test before the turn ends', () => {
-    expect(planConfirm).toContain('lw.mjs" stage test');
+    expect(planConfirm).toContain('hewpin.mjs" stage test');
   });
 
   it('writes Notes for Done before a reset and Done reads them', () => {
@@ -46,7 +46,7 @@ describe('safe points in the skills', () => {
   it('writes the notes before the stage is advanced', () => {
     for (const s of [planConfirm, flowOffer]) {
       expect(s.indexOf('section "Notes for Done"')).toBeGreaterThan(-1);
-      expect(s.indexOf('section "Notes for Done"')).toBeLessThan(s.indexOf('lw.mjs" stage '));
+      expect(s.indexOf('section "Notes for Done"')).toBeLessThan(s.indexOf('hewpin.mjs" stage '));
     }
   });
 
@@ -67,17 +67,17 @@ describe('safe points in the skills', () => {
 
   it('sends tests that Review returned after a pull back to Review, not to Build', () => {
     const marker = 'then back to Review';
-    expect(review).toContain(`lw.mjs" reopen test "<the pull decision in words>; ${marker}"`);
+    expect(review).toContain(`hewpin.mjs" reopen test "<the pull decision in words>; ${marker}"`);
     expect(readSkill('test')).toMatch(new RegExp(`${marker}[^\\n]*the next stage is Review`));
     expect(flowOffer).toContain('Build after Test (Review, when Review sent the tests there after a pull)');
   });
 
   it('tells the user what to type', () => {
-    for (const s of [planConfirm, flowOffer]) expect(s).toContain('`/clear`, then `/loopwright-flow`');
+    for (const s of [planConfirm, flowOffer]) expect(s).toContain('`/clear`, then `/hewpin-flow`');
   });
 
   it('carries on in the same session if the user does not clear', () => {
-    expect(planConfirm).toMatch(/same session[^\n]*continue with `\/loopwright-test`/);
+    expect(planConfirm).toMatch(/same session[^\n]*continue with `\/hewpin-test`/);
     expect(flowOffer).toMatch(/same session[^\n]*continue with the next stage/);
   });
 

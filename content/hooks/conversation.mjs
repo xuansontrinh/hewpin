@@ -14,7 +14,7 @@ export function readConversation(cwd) {
     if (shellSessions().length > 1) return { unknown: 'the command has the session ids of more than one tool' };
     if (claude) return claudeConversation(claude, cwd);
     if (pi) return piConversation(pi);
-    return { unknown: `loopwright cannot read the size of a conversation in ${codex ? 'Codex' : 'this tool'}` };
+    return { unknown: `Hewpin cannot read the size of a conversation in ${codex ? 'Codex' : 'this tool'}` };
   } catch (error) {
     return { unknown: error.message };
   }
@@ -22,11 +22,11 @@ export function readConversation(cwd) {
 
 /** pi's extension puts what pi reports in the environment of its bash commands (`pi/protections.mjs`). */
 function piConversation(session) {
-  const reported = process.env.LOOPWRIGHT_PI_CONVERSATION;
+  const reported = process.env.HEWPIN_PI_CONVERSATION;
   if (!reported)
     return {
       unknown:
-        "loopwright's pi extension reports no size in this session; if loopwright was updated while pi was open, quit pi and start it again (`/new` and `/reload` are not enough)",
+        "Hewpin's pi extension reports no size in this session; if Hewpin was updated while pi was open, quit pi and start it again (`/new` and `/reload` are not enough)",
     };
   const { tokens, limit, compactions } = JSON.parse(reported);
   if (tokens === null) return { unknown: 'pi does not know the size until the model replies again' };
@@ -66,8 +66,7 @@ function claudeConversation(session, cwd) {
 
   const { input_tokens, cache_creation_input_tokens, cache_read_input_tokens } = reply.usage ?? {};
   const tokens = input_tokens + cache_creation_input_tokens + cache_read_input_tokens;
-  if (!Number.isInteger(tokens))
-    return { unknown: 'the session file holds no token counts where loopwright reads them' };
+  if (!Number.isInteger(tokens)) return { unknown: 'the session file holds no token counts where Hewpin reads them' };
   return { tokens, limit: claudeLimit(reply.model, cwd), session, compactions };
 }
 

@@ -8,7 +8,7 @@ import { createTempGitRepo, readContent, runCli } from './helpers.js';
 
 const reviewer = () => parseAgentSource('reviewer', readContent('agents/reviewer.md'));
 const cfg = (obj: unknown) => {
-  const p = join(mkdtempSync(join(tmpdir(), 'lw-eff-')), 'config.json');
+  const p = join(mkdtempSync(join(tmpdir(), 'hp-eff-')), 'config.json');
   writeFileSync(p, JSON.stringify(obj));
   return p;
 };
@@ -58,9 +58,9 @@ describe('readConfig ignores per-role effort keys', () => {
 
 describe('init/update write effort', () => {
   const agentFile = (repo: string, role: string) =>
-    readFileSync(join(repo, `.claude/agents/loopwright-${role}.md`), 'utf8');
+    readFileSync(join(repo, `.claude/agents/hewpin-${role}.md`), 'utf8');
   it('init writes default effort into Claude agents', () => {
-    const repo = createTempGitRepo('lw-eff-');
+    const repo = createTempGitRepo('hp-eff-');
     const r = runCli(repo, ['init']);
     expect(r.exitCode, r.stderr).toBe(0);
     for (const role of ['scout', 'tester', 'implementer'])
@@ -68,12 +68,12 @@ describe('init/update write effort', () => {
     expect(frontmatter(agentFile(repo, 'reviewer'))).toMatch(/^effort: high$/m);
   });
   it('update ignores effort keys in config.json', () => {
-    const repo = createTempGitRepo('lw-eff-');
-    const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
+    const repo = createTempGitRepo('hp-eff-');
+    const home = mkdtempSync(join(tmpdir(), 'hp-h-'));
     expect(runCli(repo, ['init'], { home }).exitCode).toBe(0);
-    mkdirSync(join(repo, '.loopwright'), { recursive: true });
+    mkdirSync(join(repo, '.hewpin'), { recursive: true });
     writeFileSync(
-      join(repo, '.loopwright/config.json'),
+      join(repo, '.hewpin/config.json'),
       JSON.stringify({ models: { claude: { effort: { scout: 'max', reviewer: '' } } } }),
     );
     const r = runCli(repo, ['update'], { home });

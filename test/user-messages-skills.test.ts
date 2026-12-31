@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createTempGitRepo, readSkill, runCli } from './helpers.js';
 
 const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'triage', 'test', 'build', 'review', 'done'];
-const RULES_REF = '{{LW_HOME}}/prompts/user-messages.md';
+const RULES_REF = '{{HEWPIN_HOME}}/prompts/user-messages.md';
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
@@ -32,7 +32,7 @@ function expectPlainWordsFollowingRules(text: string): void {
   expect(text).toMatch(/rules file|user-messages?|writing rules/i);
 }
 
-describe.each(SKILLS)('loopwright-%s rules file pointer', (name) => {
+describe.each(SKILLS)('hewpin-%s rules file pointer', (name) => {
   it('tells the agent to read the rules file unless it already read it in this conversation', () => {
     const line = readSkill(name)
       .split('\n')
@@ -140,29 +140,29 @@ describe('Flow stage update', () => {
 
 describe('init installs the rules file', () => {
   it('repo mode writes the file and points every skill at the installed copy', () => {
-    const repo = createTempGitRepo('lw-um-');
-    const r = runCli(repo, ['init'], { home: mkdtempSync(join(tmpdir(), 'lw-h-')) });
+    const repo = createTempGitRepo('hp-um-');
+    const r = runCli(repo, ['init'], { home: mkdtempSync(join(tmpdir(), 'hp-h-')) });
     expect(r.exitCode, r.stderr).toBe(0);
-    const installed = join(repo, '.agents/loopwright/prompts/user-messages.md');
+    const installed = join(repo, '.agents/hewpin/prompts/user-messages.md');
     expect(existsSync(installed)).toBe(true);
     expect(readFileSync(installed, 'utf8')).not.toContain('{{');
     for (const name of SKILLS) {
-      const text = readFileSync(join(repo, `.agents/skills/loopwright-${name}/SKILL.md`), 'utf8');
-      expect(text, name).toContain('.agents/loopwright/prompts/user-messages.md');
+      const text = readFileSync(join(repo, `.agents/skills/hewpin-${name}/SKILL.md`), 'utf8');
+      expect(text, name).toContain('.agents/hewpin/prompts/user-messages.md');
       expect(text, name).not.toContain('{{');
     }
   });
 
   it('global mode writes the file under the home config and points every skill at it', () => {
-    const home = mkdtempSync(join(tmpdir(), 'lw-h-'));
-    const r = runCli(createTempGitRepo('lw-um-'), ['init', '--global', '--force'], { home });
+    const home = mkdtempSync(join(tmpdir(), 'hp-h-'));
+    const r = runCli(createTempGitRepo('hp-um-'), ['init', '--global', '--force'], { home });
     expect(r.exitCode, r.stderr).toBe(0);
-    const installed = join(home, '.config/loopwright/prompts/user-messages.md');
+    const installed = join(home, '.config/hewpin/prompts/user-messages.md');
     expect(existsSync(installed)).toBe(true);
     expect(readFileSync(installed, 'utf8')).not.toContain('{{');
-    const pointer = `${join(home, '.config/loopwright')}/prompts/user-messages.md`;
+    const pointer = `${join(home, '.config/hewpin')}/prompts/user-messages.md`;
     for (const name of SKILLS) {
-      const text = readFileSync(join(home, `.agents/skills/loopwright-${name}/SKILL.md`), 'utf8');
+      const text = readFileSync(join(home, `.agents/skills/hewpin-${name}/SKILL.md`), 'utf8');
       expect(text, name).toContain(pointer);
     }
   });

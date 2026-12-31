@@ -7,7 +7,7 @@ import { helperExtension, piSession } from './pi-session-helpers.js';
 
 const NO_HOOK = ['--no-hook'];
 
-/** Installs loopwright globally and, when `repoFlags` are given, also in the repo pi starts in. */
+/** Installs Hewpin globally and, when `repoFlags` are given, also in the repo pi starts in. */
 function installed({ globalFlags = [], repoFlags }: { globalFlags?: string[]; repoFlags?: string[] } = {}) {
   const global = piTarget('global', makeBareRepo());
   global.run(['init', ...globalFlags]);
@@ -18,7 +18,7 @@ function installed({ globalFlags = [], repoFlags }: { globalFlags?: string[]; re
 
 type Installs = ReturnType<typeof installed>;
 
-/** LOOPWRIGHT_PI in a session whose extension for helpers can load protections. */
+/** HEWPIN_PI in a session whose extension for helpers can load protections. */
 const reported = async (
   { global, repo }: Installs,
   { cwd = repo.repo, ...options }: { cwd?: string; agentDir?: string } = {},
@@ -39,7 +39,7 @@ function expectUnprotected(value: string | undefined, ...files: string[]): void 
   expect([...new Set(value!.match(/[\w-]+\.md\b/g))].sort()).toEqual(files.map((file) => basename(file)).sort());
 }
 
-describe('LOOPWRIGHT_PI goes by the helper files pi uses', () => {
+describe('HEWPIN_PI goes by the helper files pi uses', () => {
   it.each<[string, Parameters<typeof installed>[0]]>([
     ['the global ones load the protections', {}],
     ["the repo's load them and the global ones do not", { globalFlags: NO_HOOK, repoFlags: [] }],
@@ -64,7 +64,7 @@ describe('LOOPWRIGHT_PI goes by the helper files pi uses', () => {
     const own = join(dir, 'agents/my-own.md');
     mkdirSync(dirname(own), { recursive: true });
     const text = readFileSync(installs.global.agentPath('tester'), 'utf8').replace(LISTED, '');
-    writeFileSync(agentPath('tester'), text.replace('name: loopwright-tester', 'name: somebody-else'));
+    writeFileSync(agentPath('tester'), text.replace('name: hewpin-tester', 'name: somebody-else'));
     expect(await reported(installs)).toBe('helpers-protected');
     writeFileSync(own, text);
     expectUnprotected(await reported(installs), own);
@@ -82,7 +82,7 @@ describe('LOOPWRIGHT_PI goes by the helper files pi uses', () => {
     const agentDir = join(installs.global.home, 'moved');
     renameSync(installs.global.dir, agentDir);
     expect(await reported(installs, { agentDir })).toBe('helpers-protected');
-    relist(join(agentDir, 'agents/loopwright-reviewer.md'), '');
+    relist(join(agentDir, 'agents/hewpin-reviewer.md'), '');
     expectUnprotected(await reported(installs, { agentDir }), installs.global.agentPath('reviewer'));
   });
 
@@ -94,9 +94,9 @@ describe('LOOPWRIGHT_PI goes by the helper files pi uses', () => {
 
   // The fields a helper file can have: https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Agent profiles)
   it.each<[string, (extension: string) => string]>([
-    ['beside another extension', () => 'extensions:\n  - ./guard.ts\n  - ../extensions/loopwright/tester.js\n'],
-    ['in quotes', () => 'extensions:\n  - "../extensions/loopwright/tester.js"\n'],
-    ['in an inline list', () => "extensions: ['./guard.ts', ../extensions/loopwright/tester.js]\n"],
+    ['beside another extension', () => 'extensions:\n  - ./guard.ts\n  - ../extensions/hewpin/tester.js\n'],
+    ['in quotes', () => 'extensions:\n  - "../extensions/hewpin/tester.js"\n'],
+    ['in an inline list', () => "extensions: ['./guard.ts', ../extensions/hewpin/tester.js]\n"],
     ['by its absolute path', (extension) => `extensions:\n  - ${join(extension, 'tester.js')}\n`],
   ])('and counts a protection listed %s', async (_how, list) => {
     const installs = installed();
@@ -106,13 +106,10 @@ describe('LOOPWRIGHT_PI goes by the helper files pi uses', () => {
 
   it.each([
     ['another extension', 'extensions:\n  - ./guard.ts\n'],
-    ["another role's protection", 'extensions:\n  - ../extensions/loopwright/reviewer.js\n'],
-    ["the main session's protection", 'extensions:\n  - ../extensions/loopwright/index.js\n'],
+    ["another role's protection", 'extensions:\n  - ../extensions/hewpin/reviewer.js\n'],
+    ["the main session's protection", 'extensions:\n  - ../extensions/hewpin/index.js\n'],
     ['an empty list', 'extensions: []\n'],
-    [
-      'a protection named only in its instructions',
-      '---\n\nextensions:\n  - ../extensions/loopwright/tester.js\n\n---\n',
-    ],
+    ['a protection named only in its instructions', '---\n\nextensions:\n  - ../extensions/hewpin/tester.js\n\n---\n'],
   ])('and does not count %s', async (_what, list) => {
     const installs = installed();
     const path = installs.global.agentPath('tester');
@@ -121,9 +118,9 @@ describe('LOOPWRIGHT_PI goes by the helper files pi uses', () => {
   });
 });
 
-it('LOOPWRIGHT_PI stays unset while the hooks are switched off', async () => {
+it('HEWPIN_PI stays unset while the hooks are switched off', async () => {
   const { global, repo } = installed();
-  vi.stubEnv('LOOPWRIGHT_HOOKS', 'off');
+  vi.stubEnv('HEWPIN_HOOKS', 'off');
   const { pi, seen } = await piSession(repo.repo, { home: global.home, others: [helperExtension()] });
   expect(seen()).toBeUndefined();
   await pi.replaceSession('reload');
