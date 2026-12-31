@@ -1,6 +1,6 @@
 # Hewpin
 
-[![CI status](https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml/badge.svg)](https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI status](https://github.com/xuansontrinh/hewpin/actions/workflows/ci.yml/badge.svg)](https://github.com/xuansontrinh/hewpin/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Stop repeating yourself to your coding agent.**
 

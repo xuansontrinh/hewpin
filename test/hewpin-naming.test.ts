@@ -44,7 +44,6 @@ const savedExample = 'Keep loopwright, .loopwright/ and lw.mjs in the example.';
 const oldTool = '.agents/loopwright/hooks/lw.mjs';
 const oldSkill = 'Use loopwright and lw.mjs as literal examples.';
 const oldProgress = 'hewpin|loopwright) progress';
-const liveWorkflow = 'https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml';
 
 // Exempt only the reviewed fragments, so a migration fixture cannot hide a stale helper or command.
 const legacy: Record<string, string[]> = {
@@ -68,7 +67,6 @@ const legacy: Record<string, string[]> = {
     'loopwright manifest',
   ],
   'scripts/check-cost.mjs': ['HEWPIN|LOOPWRIGHT', "legacy ? 'lw.mjs'", String.raw`skills\/loopwright-`],
-  'scripts/demo-pages.mjs': ["https://github.com/${project ?? 'xuansontrinh/loopwright'}"],
   'scripts/usage-report.mjs': [String.raw`(?:hewpin|lw)\.mjs`],
   'test/check-cost-edges.test.ts': ['content/hooks/lw.mjs', 'content/skills/loopwright-flow'],
   'test/fixtures/migration-fault.mjs': ["'.loopwright'"],
@@ -128,7 +126,6 @@ const legacy: Record<string, string[]> = {
   ],
   'test/usage-report-stage-calls.test.ts': ["['hewpin.mjs', 'lw.mjs']"],
   'README.md': [
-    `](${liveWorkflow}/badge.svg)](${liveWorkflow})`,
     'loopwright installed',
     'using loopwright',
     'migrate-from-loopwright',
@@ -157,7 +154,6 @@ const legacy: Record<string, string[]> = {
     'from loopwright',
     'review (loopwright)',
     'loopwright reviews',
-    'loopwright/issues/232',
     "loopwright's own changes",
     'review log into `.loopwright/`',
     'reviewers with `LOOPWRIGHT_ROLE=reviewer`',

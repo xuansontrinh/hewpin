@@ -8,12 +8,13 @@ const readme = readRepoFile('README.md');
 describe('README opening', () => {
   const [title, badges = ''] = readme.split('\n').filter((line) => line.trim() !== '');
 
-  it('has CI and license badges without pointing at an unpublished package', () => {
+  it('links directly to CI and has a license badge without pointing at an unpublished package', () => {
     expect(title).toBe('# Hewpin');
     expect(badges).toMatch(/^(?:\[!\[[^\]]+\]\([^)]+\)\]\([^)]+\)\s*){2}$/);
-    const [ci, license] = [...badges.matchAll(/!\[([^\]]+)\]\(([^)]+)\)/g)];
+    const [, license] = [...badges.matchAll(/!\[([^\]]+)\]\(([^)]+)\)/g)];
     expect(readme).not.toMatch(/npmjs\.com\/package\/hewpin|npx hewpin/);
-    expect(ci![2]).toContain('actions/workflows/ci.yml/badge.svg');
+    const workflow = 'https://github.com/xuansontrinh/hewpin/actions/workflows/ci.yml';
+    expect(badges).toContain(`[![CI status](${workflow}/badge.svg)](${workflow})`);
     expect(license![1]).toMatch(/license/i);
   });
 
