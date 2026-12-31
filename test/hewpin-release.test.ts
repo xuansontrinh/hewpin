@@ -1,12 +1,19 @@
+import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
-import { docSection } from './docs-text.js';
-import { lines, readRepoFile } from './helpers.js';
+import { docSection, fencedBlocks } from './docs-text.js';
+import { lines, readRepoFile, repoPath } from './helpers.js';
+import { git, makeBareRepo } from './hooks/helpers.js';
+import { cloneOfNewOrigin } from './hooks/origin-helpers.js';
 import { itemsOf } from './skill-text.js';
 
 const release = readRepoFile('docs/releasing.md');
 const migration = docSection('docs/installation.md', 'Migrate from loopwright');
 const workflow = readRepoFile('.github/workflows/publish.yml').replace(/ *#.*$/gm, '');
 const stage = workflow.indexOf('npm stage publish --access public');
+const notesModule = pathToFileURL(repoPath('scripts/release-notes.mjs')).href;
 
 it('records the same Hewpin release version in the package and lockfile', () => {
   const pkg = JSON.parse(readRepoFile('package.json'));
@@ -29,7 +36,7 @@ it('uses staging-only trust without approving, publishing or changing dist-tags'
   expect(stage).toBeGreaterThan(-1);
   expect(workflow).not.toMatch(/\bnpm (?:publish|deprecate|unpublish|dist-tag|stage (?:approve|reject))\b/);
   expect(workflow).not.toMatch(/^ +environment:/m);
-  expect(lines(workflow, /: write$/)).toEqual(['  id-token: write']);
+  expect(lines(workflow, /: write$/)).toEqual(['      id-token: write', '      contents: write']);
   expect(
     lines(release, /publish\.yml/, /staging only/, /no environment/, /no direct publishing or dist-tag/),
   ).not.toEqual([]);
@@ -54,15 +61,143 @@ it('checks out the push or dispatch commit and requires version selection, CI an
   const selection = workflow.indexOf('name: Select staging version');
   const ci = workflow.indexOf('name: Require passing CI for this commit');
   const registry = workflow.indexOf('name: Detect unreleased version');
+  const notes = workflow.indexOf('name: Validate release notes');
+  const build = workflow.indexOf('name: Build and stage on npm');
   expect(selection).toBeGreaterThan(-1);
   expect(ci).toBeGreaterThan(selection);
   expect(registry).toBeGreaterThan(ci);
-  expect(stage).toBeGreaterThan(registry);
-  for (const step of [workflow.slice(ci, registry), workflow.slice(registry, stage)]) {
+  expect(notes).toBeGreaterThan(registry);
+  expect(build).toBeGreaterThan(notes);
+  expect(stage).toBeGreaterThan(build);
+  for (const step of [workflow.slice(ci, registry), workflow.slice(registry, notes)]) {
     expect(step).toContain("if: steps.candidate.outputs.version != ''");
   }
-  expect(workflow.slice(registry, stage)).toContain('npm view hewpin@latest');
-  expect(workflow.slice(registry, stage)).toContain("if: steps.check.outputs.release == 'true'");
+  expect(workflow.slice(registry, notes)).toContain('npm view hewpin@latest');
+  for (const step of [workflow.slice(notes, build), workflow.slice(build, stage)]) {
+    expect(step).toContain("if: steps.check.outputs.release == 'true'");
+  }
+});
+
+it('takes the notes from the release PR and retries a tag failure without staging again', () => {
+  expect(lines(release, /Open one maintainer release PR/, /CHANGELOG\.md/, /## <version>/)).not.toEqual([]);
+  expect(lines(release, /releases\/generate-notes/)).not.toEqual([]);
+  expect(lines(release, /Re-run job/, /Tag staged version/, /original successful staging result/)).not.toEqual([]);
+});
+
+function releaseNotesCommand() {
+  const instructions = docSection('docs/releasing.md', 'Verify availability before switching users');
+  const command = fencedBlocks(instructions.replace(/^ {2}/gm, '')).find(({ language }) => language === 'bash');
+  expect(command, 'release checklist includes a command to read the tagged changelog').toBeDefined();
+  return command!.body;
+}
+
+it.each(['no local tag', 'a conflicting local tag'])('runs the release checklist with %s', (localTag) => {
+  const version = '0.2.1';
+  const ref = `refs/tags/v${version}`;
+  const notes = `## ${version}\n\nStaged notes.\n`;
+  const source = makeBareRepo();
+  const changelog = join(source, 'CHANGELOG.md');
+  writeFileSync(changelog, notes);
+  git(source, ['add', 'CHANGELOG.md']);
+  git(source, ['commit', '-qm', 'staged']);
+  const stagedSha = git(source, ['rev-parse', 'HEAD']);
+  writeFileSync(changelog, '## 0.2.2\n\nDifferent main tip.\n');
+  git(source, ['commit', '-qam', 'later']);
+  const checkout = cloneOfNewOrigin(source);
+  git(source, ['-c', 'tag.gpgsign=false', 'tag', '-am', 'release', `v${version}`, stagedSha]);
+  git(source, ['-c', 'tag.gpgsign=false', 'tag', 'other-tag', stagedSha]);
+  git(source, ['push', '-q', 'origin', ref, 'refs/tags/other-tag']);
+  const conflict = localTag === 'a conflicting local tag';
+  if (conflict) git(checkout, ['-c', 'tag.gpgsign=false', 'tag', `v${version}`]);
+  expect(git(checkout, ['tag', '--list'])).toBe(conflict ? `v${version}` : '');
+
+  const run = spawnSync('bash', ['-c', releaseNotesCommand()], {
+    cwd: checkout,
+    encoding: 'utf8',
+    env: { ...process.env, version, staged_sha: stagedSha, GIT_ALLOW_PROTOCOL: 'file', LC_ALL: 'C' },
+  });
+  expect(run.error).toBeUndefined();
+  expect(run.status, run.stderr).toBe(conflict ? 1 : 0);
+  expect(run.stdout).toBe(conflict ? '' : notes);
+  expect(git(checkout, ['tag', '--list'])).toBe(`v${version}`);
+  expect(git(checkout, ['rev-parse', `${ref}^{commit}`])).toBe(
+    conflict ? git(checkout, ['rev-parse', 'HEAD']) : stagedSha,
+  );
+  if (conflict) expect(run.stderr).toContain('would clobber existing tag');
+});
+
+it.each([
+  { failure: 'fetch', calls: ['fetch'] },
+  { failure: 'rev-parse', calls: ['fetch', 'rev-parse'] },
+  { failure: 'mismatch', calls: ['fetch', 'rev-parse'] },
+  { failure: 'show', calls: ['fetch', 'rev-parse', 'show'] },
+])('stops the release checklist on $failure under bash and bash -e', ({ failure, calls }) => {
+  const script = `
+    git() {
+      printf 'git %s\\n' "$1" >&2
+      if [ "$1" = "$failure" ]; then return 7; fi
+      if [ "$1" = rev-parse ]; then printf '%s\\n' "$tagged_sha_fixture"; fi
+    }
+    ${releaseNotesCommand()}
+    echo continued
+  `;
+  for (const flags of [[], ['-e']]) {
+    const run = spawnSync('bash', [...flags, '-c', script], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        version: '0.2.1',
+        staged_sha: 'abc',
+        tagged_sha_fixture: failure === 'mismatch' ? 'def' : 'abc',
+        failure,
+      },
+    });
+    expect(run.error).toBeUndefined();
+    expect(run.status, run.stderr).toBe(1);
+    expect(run.stdout).toBe('');
+    expect(lines(run.stderr, /^git /)).toEqual(calls.map((call) => `git ${call}`));
+    if (failure === 'mismatch') expect(run.stderr).toContain('not staged commit abc');
+  }
+});
+
+it('keeps all generated sections in the documented changelog example without taking the next version', async () => {
+  const { releaseNotesFor } = await import(notesModule);
+  const instructions = docSection('docs/releasing.md', 'Prepare the release PR').replace(/^ {3}/gm, '');
+  const example = fencedBlocks(instructions).find(({ language }) => language === 'markdown');
+  expect(example, 'release PR instructions include a changelog example').toBeDefined();
+  const [heading, , ...body] = example!.body.trimEnd().split('\n');
+  expect(heading).toMatch(/^## \d+\.\d+\.\d+$/);
+  expect(releaseNotesFor(`${example!.body}\n## 0.1.19\n\nOlder notes.\n`, heading!.slice(3))).toBe(body.join('\n'));
+});
+
+it.each(['```', '~~~~'])('preserves fenced and indented Markdown with CRLF changelog entries (%s)', async (fence) => {
+  const { releaseNotesFor } = await import(notesModule);
+  const notes = `    $ hewpin init\n\n${fence}md\n<!--\n## 0.2.1\n### Heading in the example\n${fence}`;
+  const changelog = `# Changelog\n\n## 0.2.1\n\n${notes}\n\n## 0.1.19\n\nOlder notes.\n`;
+  expect(releaseNotesFor(changelog.replaceAll('\n', '\r\n'), '0.2.1')).toBe(notes);
+});
+
+it.each([
+  ['a backtick code span', '```hewpin init```\n\nMore notes.'],
+  ['headings and fences in an HTML comment', '<!--\n## Draft heading\n```\n-->\n\nMore notes.'],
+  ['notes after an HTML comment ends on the same line', '<!-- Draft\n--> Released.'],
+  ['literal comment text in an inline code span', '`<!-- example -->`'],
+  ['literal comment text in an indented code block', '    <!-- example -->'],
+  ['literal comment text in a fenced code block', '```html\n<!-- example -->\n```'],
+])('preserves %s without including the next version', async (_case, notes) => {
+  const { releaseNotesFor } = await import(notesModule);
+  const changelog = `## 0.2.1\n\n${notes}\n\n## 0.1.19\n\nOlder notes.\n`;
+  expect(releaseNotesFor(changelog, '0.2.1')).toBe(notes);
+});
+
+it.each([
+  ['the version heading is inside a comment', '<!--\n## 0.2.1\n\nDraft notes.\n-->'],
+  ['the body contains only one comment', '## 0.2.1\n\n<!--\n## 0.2.1\n\nDraft notes.\n-->'],
+  ['the body contains only adjacent comments', '## 0.2.1\n\n <!-- Draft --> <!--\n\nMore draft notes.\n-->'],
+])('rejects a version entry when %s', async (_case, entry) => {
+  const { releaseNotesFor } = await import(notesModule);
+  const changelog = `${entry}\n\n## 0.1.19\n\nOlder notes.\n`;
+  expect(() => releaseNotesFor(changelog, '0.2.1')).toThrow('CHANGELOG.md needs a nonempty ## 0.2.1 entry.');
 });
 
 it('preserves the existing GitHub project and separates approvals for the version, remote steps and Pages', () => {

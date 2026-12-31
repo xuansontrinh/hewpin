@@ -182,6 +182,7 @@ Tested on Claude Code and used on real tasks in pi. Codex support is work in pro
 - [Enforcement and its limits](docs/enforcement.md): what the hooks block, and what they cannot.
 - [Start a role from another tool](docs/headless-launch.md): the permission rules for running one role headless with `claude -p --agent`, launches on Codex and pi (WIP), and how to see denied calls.
 - [Dogfood checklist](docs/dogfood-checklist.md): a manual end-to-end test run.
+- [Changelog](https://github.com/xuansontrinh/hewpin/blob/main/CHANGELOG.md): release notes by version.
 
 ## Contributing
 
