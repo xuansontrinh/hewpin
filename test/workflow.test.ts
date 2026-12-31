@@ -1,12 +1,12 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readRepoFile } from './helpers.js';
-import { stepScript } from './workflow-step-script.js';
+import { ciGates, runCiGate, runScript, stepScript } from './workflow-step-script.js';
 
-const PUBLISH = readRepoFile('.github/workflows/publish.yml');
+const publishGate = ciGates['publish.yml'];
+const PUBLISH = publishGate.workflow;
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -49,17 +49,6 @@ function setup(): Setup {
   git(work, 'remote', 'add', 'origin', origin);
   git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
   return { work, sha, before, other };
-}
-
-function runScript(script: string, env: Record<string, string>, cwd?: string) {
-  const result = spawnSync('bash', ['-eo', 'pipefail', '-c', script], {
-    cwd,
-    encoding: 'utf8',
-    timeout: 4_000,
-    env: { ...process.env, ...env },
-  });
-  expect(result.error).toBeUndefined();
-  return { status: result.status, message: result.stdout + result.stderr };
 }
 
 function runGuard(s: Setup, script: string, env: Record<string, string>) {
@@ -130,35 +119,24 @@ describe('publish.yml version selection', () => {
   });
 });
 
-describe('publish.yml CI gate', () => {
-  const script = `
-waited=0
-sleep() { waited=1; }
-gh() {
-  [[ " $* " == *' --repo xuansontrinh/hewpin --workflow ci.yml --branch main --commit release-sha --event push '* ]] || return 99
-  if [[ "$WAIT_FOR_CI" == yes && "$waited" == 0 ]]; then return 0; fi
-  if [[ "$CONCLUSION" == api-error ]]; then return 7; fi
-  printf '%s\\n' "$CONCLUSION"
-}
-${stepScript(PUBLISH, 'Require passing CI for this commit')}`;
-
-  it.each([
-    ['push', 'success', 'yes', 0],
-    ['push', 'failure', 'yes', 1],
-    ['push', 'cancelled', 'yes', 1],
-    ['push', 'api-error', 'no', 7],
-    ['workflow_dispatch', 'success', 'no', 0],
-    ['workflow_dispatch', '', 'yes', 1],
-  ])('gates %s on exact push CI with conclusion %j (initially pending: %s)', (event, conclusion, wait, status) => {
-    const result = runScript(script, {
-      GITHUB_EVENT_NAME: event,
-      GITHUB_REPOSITORY: 'xuansontrinh/hewpin',
-      SHA: 'release-sha',
-      WAIT_FOR_CI: wait,
-      CONCLUSION: conclusion,
-    });
+describe.each(Object.entries(ciGates))('%s push CI gate', (workflow, gate) => {
+  it.skipIf(process.platform === 'win32' && workflow === 'pages.yml').each([
+    ['success', 0],
+    ['failure', 1],
+    ['cancelled', 1],
+    ['api-error', 7],
+  ])('waits for the exact main push CI revision and handles %s', (conclusion, status) => {
+    const result = runCiGate(gate, 'push', conclusion, true);
     expect(result.status).toBe(status);
-    if (status === 1) expect(result.message).toMatch(/not staging/i);
+    if (status === 1) expect(result.message).toContain(`concluded: ${conclusion}. Not ${gate.action}.`);
+  });
+});
+
+it('only accepts a manual staging retry if push CI has already passed', () => {
+  expect(runCiGate(publishGate, 'workflow_dispatch', 'success', false).status).toBe(0);
+  expect(runCiGate(publishGate, 'workflow_dispatch', 'success', true)).toMatchObject({
+    status: 1,
+    message: expect.stringContaining('No successful CI run for a push of ci-revision; not staging.'),
   });
 });
 

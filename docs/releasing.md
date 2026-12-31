@@ -10,11 +10,6 @@ Get separate approval for **each** manual remote operation below, including push
 - [ ] In a clean checkout run `npm ci --ignore-scripts`, `npm run format:check`, `npm run typecheck`, `npx tsc --noEmit --noUnusedLocals` and `npm test`. Inspect `npm pack --dry-run` for `dist/cli.js`, `content/` and no local task data.
 - [ ] Use the [local build](installation.md#build-the-local-command) to repeat the [quick start](../README.md#quick-start) and [migration checklist](installation.md#migrate-from-loopwright) in isolated homes and scratch repos only. Check both install modes, linked worktrees, refusal and recovery, then restart and verify paused and active tasks. Never rehearse on a live installation.
 
-## Rename the existing repository
-
-- [ ] Confirm the destination is free. With approval, [rename the existing GitHub repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository) from `xuansontrinh/loopwright` to `xuansontrinh/hewpin`. Don't make a new repository, rewrite history or reuse the old name. Preserve issues, pull requests, releases and tags.
-- [ ] Verify commit history, old links, open PRs, protections, Actions and integrations. Update clone remotes, the README CI badge and the local demo's GitHub link in `scripts/demo-pages.mjs` once the destination resolves. Check the `repository` URL in `package.json`. Don't assume redirects cover Pages or an npm trusted publisher.
-
 ## Stage a version, then publish it
 
 1. Verify sign-in, publishing access and 2FA on the existing maintainer account. Check ownership and pending stages with `npm stage list hewpin`. Choose and approve a version not used by an existing tag, release, staged package or public version. Preserve old tags even on a conflict.
@@ -34,7 +29,13 @@ For the first registration, the maintainer staged from the tested commit with a 
 
 ## Switch the demo separately
 
-Keep Pages set to **Settings → Pages → Build and deployment → GitHub Actions**. Get separate approval for any Pages settings change or manual deployment. Follow the [demo deployment and verification guide](writing-documentation-guidelines.md#deploy-and-verify-the-demo) at `https://xuansontrinh.github.io/hewpin/`. Automatic demo deployments do not stage or publish npm packages.
+Keep Pages set to **Settings → Pages → Build and deployment → GitHub Actions**. Get separate approval for any Pages settings change or manual deployment. Follow the [demo deployment and verification guide](writing-documentation-guidelines.md#deploy-and-verify-the-demo) at `https://xuansontrinh.github.io/hewpin/`.
+
+## Rollout history: repository rename
+
+The existing GitHub repository was [renamed in place](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository) from `xuansontrinh/loopwright` to `xuansontrinh/hewpin`, preserving history, issues, pull requests, releases and tags. The rollout verified old links, branch protections, Actions and integrations, and updated the origin remote, README CI badge, local demo links and package repository URL.
+
+Keep the original repository and its history, and don't reuse the old name. Don't rely on redirects for Pages or npm trusted publishing.
 
 ## Formatting bot setup
 

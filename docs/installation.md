@@ -9,6 +9,8 @@ You need Node 22.14 or later and npm. Use Git 2.36+ for a repo install. A global
 - **This checkout:** run `npx hewpin init --dry-run` from the repo, then `npx hewpin init` if the preview looks right. To share the workflow, review and commit the installed files, not the local tasks.
 - **Your user account instead:** run `npx hewpin init --global --dry-run`, then `npx hewpin init --global`. Check the preview and answer `y` to apply it.
 
+`npx` doesn't leave a bare `hewpin` command on your `PATH`. Hewpin's `--global` installs workflow files in your home directory, not the CLI. If a follow-up message says to run `hewpin update` or `hewpin migrate --global`, keep its flags and run `npx hewpin update` or `npx hewpin migrate --global` instead.
+
 Open your [coding tool](support.md) at the project root and follow its trust instructions before starting a task. Putting back the stash of a [paused task](workflow.md#pausing-a-task) needs Git 2.38 or later. With an older Git the stash is kept and you get the command that applies it.
 
 ## Migrate from loopwright
