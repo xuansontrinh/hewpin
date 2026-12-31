@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { expect } from 'vitest';
 import { readJson, runCli } from './helpers.js';
 import { makeBareRepo } from './hooks/helpers.js';
@@ -27,11 +28,17 @@ const digest = (path: string) => createHash('sha256').update(readFileSync(path))
 
 // The hashes must match the old spellings or a clean installation looks user-edited.
 function asLoopwright(root: string, global: boolean) {
+  // The host path is not part of the installed name, even in settings or file URLs.
+  const rootForms = [pathToFileURL(root).href, JSON.stringify(root).slice(1, -1), root];
+  const rootPattern = new RegExp(`(${rootForms.map((form) => form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
   for (const name of ['.agents', '.claude', '.codex', '.pi', global ? '.config' : '.hewpin']) {
     const dir = join(root, name);
     if (!existsSync(dir)) continue;
     entries(dir, (path) => {
-      if (lstatSync(path).isFile()) writeFileSync(path, legacy(readFileSync(path, 'utf8')));
+      if (lstatSync(path).isFile()) {
+        const parts = readFileSync(path, 'utf8').split(rootPattern);
+        writeFileSync(path, parts.map((part, i) => (i % 2 ? part : legacy(part))).join(''));
+      }
       const target = join(dirname(path), legacy(basename(path)));
       if (path !== target) renameSync(path, target);
     });
