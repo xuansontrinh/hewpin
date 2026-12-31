@@ -6,7 +6,7 @@
 
 “Ask before you guess.” “Fix the code, not the test.” “We already agreed on this.” Hewpin installs a workflow in your Git repo that brings assumptions to you, protects acceptance tests and carries decisions into the next session. A separate reviewer checks the work before you decide whether to commit.
 
-[Try one task](#quick-start) · [Play the interactive demo locally](#play-the-demo-locally) · [Read the transcript](docs/assets/demo-session.txt)
+[Try one task](#quick-start) · [Play the interactive demo](https://xuansontrinh.github.io/hewpin/) · [Read the transcript](docs/assets/demo-session.txt)
 
 ![In a fictional team chat, Enter sends “I quit” too soon. Hewpin helps the developer change Enter to insert a new line and Ctrl+Enter to send.](docs/assets/demo.gif)
 
@@ -71,10 +71,6 @@ Hewpin · Stop repeating yourself to your coding agent.
 | “That test was right.” | A separate tester writes acceptance tests. During Build a hook blocks supported edits to locked tests. |
 | “Check more than the happy path.” | An independent reviewer checks the change against the plan and runs the repo’s checks. |
 | “What’s left?” | Open the task file in your editor. Keep the record for later or discard the completed file and its folder. |
-
-### Play the demo locally
-
-From the Hewpin checkout with Node 22.14 or later, run `node scripts/demo-pages.mjs` and open `demo-site/index.html` in a browser. Choose a chapter to play it, drag to pause or switch to reduced motion. No server or install needed.
 
 ## Quick start
 
