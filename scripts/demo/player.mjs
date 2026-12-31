@@ -3,7 +3,6 @@ export function player(timeline, frameAt, createRenderer) {
   const main = document.querySelector('main');
   const play = $('play');
   const seek = $('seek');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const render = createRenderer(timeline.scenes);
   const { durationMs } = timeline;
   let reduced;
@@ -89,8 +88,7 @@ export function player(timeline, frameAt, createRenderer) {
     if (reduced) playing(false);
     draw(position);
   }
-  motion.onchange = (event) => setMotion(event.matches);
   $('motion').onclick = () => setMotion(!reduced);
-  setMotion(motion.matches);
-  if (!reduced) playing(true);
+  setMotion(false);
+  playing(true);
 }

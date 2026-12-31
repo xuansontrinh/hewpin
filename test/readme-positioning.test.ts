@@ -48,15 +48,14 @@ it('explains what a fresh session recovers from the local task record instead of
   expect(prose).toMatch(/(?:separate|independent|different)[^.\n]*review/i);
 });
 
-it('pairs the fictional GIF with its exact text and local viewing instructions, not a future deployment', () => {
+it('pairs the fictional GIF with its exact text and a direct link to the public interactive demo', () => {
   const [before, after] = readme.split(
     /!\[[^\]]+\]\(docs\/assets\/demo\.gif\)|<img\b[^>]*docs\/assets\/demo\.gif[^>]*>/i,
   );
   expect(after).toBeDefined();
   const intro = before + after!.split('<details')[0];
   expect(intro).toMatch(/fiction|made[- ]up|reenactment/i);
-  expect(intro).toMatch(/\[[^\]]*(?:demo|play|interactive|watch|view|local)[^\]]*\]\((?!https?:)[^)]+\)/i);
-  expect(readme).not.toContain('https://xuansontrinh.github.io/hewpin');
+  expect(intro).toMatch(/\[[^\]\n]*interactive demo[^\]\n]*\]\(https:\/\/xuansontrinh\.github\.io\/hewpin\/\)/i);
   const fold = after!.match(/<details\b[^>]*>[\s\S]*?<\/details>/i)?.[0] ?? '';
   expect(fencedBlocks(fold).map(({ body }) => body.trimEnd())).toContain(transcript);
 });

@@ -31,7 +31,7 @@ Get separate approval for **each** remote operation below, including pushes, PRs
 
 ## Switch the demo separately
 
-Get separate approval for the Pages settings and again for deployment. Follow the [demo publication checks](writing-documentation-guidelines.md#publish-the-demo-only-with-approval) at `https://xuansontrinh.github.io/hewpin/`. Keep local viewing instructions until playback, transcript and links work there. Approve the README link change separately.
+Keep Pages set to **Settings → Pages → Build and deployment → GitHub Actions**. Get separate approval for any Pages settings change or manual deployment. Follow the [demo deployment and verification guide](writing-documentation-guidelines.md#deploy-and-verify-the-demo) at `https://xuansontrinh.github.io/hewpin/`. Automatic demo deployments do not stage or publish npm packages.
 
 ## Formatting bot setup
 

@@ -42,16 +42,16 @@ Edit `scripts/demo/story.json`, not the rendered files. Each scene has a `durati
 
 From the checkout, with Node 22.14 or later:
 
-1. Run `node scripts/demo-preview.mjs` and open `research/hewpin-demo.html` for the desktop and phone layouts. Run `node scripts/demo-pages.mjs` for the standalone `demo-site/index.html`. Both work offline; neither updates public files.
+1. To play the demo offline, run `node scripts/demo-pages.mjs` and open `demo-site/index.html` in your browser. For a preview with desktop and phone layout controls, run `node scripts/demo-preview.mjs` and open `research/hewpin-demo.html`. Neither needs a server or updates public files.
 2. To regenerate `docs/assets/demo.gif` and `docs/assets/demo-session.txt`, install Firefox, [geckodriver](https://github.com/mozilla/geckodriver/releases) and [FFmpeg](https://ffmpeg.org/download.html) (including `ffprobe`) on PATH. Run `node scripts/record-demo.mjs`. It seeks the same player in headless Firefox and checks the frame count, duration and 2,000,000-byte limit before replacing the assets. Browser, fonts and encoder versions can affect the bytes. On failure check the reported tool or reduce encoding cost in `scripts/record-demo.mjs`; don't trim the story.
-3. Copy the generated text verbatim into the README fold-out. Run `npm test` to check the committed GIF, transcript and README against the story. Watch a full loop of the GIF and the page at phone and desktop widths. Check all six chapters start playing, Enter sends too soon, the locked test survives, the new chat recovers the decision, and the two-line punchline and closing title are readable. Try pause, replay, seek, keyboard navigation and reduced motion (starts paused). Compare the page transcript with the text file.
+3. Copy the generated text verbatim into the README fold-out. Run `npm test` to check the committed GIF, transcript and README against the story. Watch a full loop of the GIF and the page at phone and desktop widths. Check all six chapters start playing, Enter sends too soon, the locked test survives, the new chat recovers the decision, and the two-line punchline and closing title are readable. Load the page with and without the browser's reduced-motion preference: it should start playing in full motion both times. Try pause, replay, seek and keyboard navigation. Switch to reduced motion and check that playback pauses until you restart it. Compare the page transcript with the text file.
 4. To check a change in isolation, copy `scripts/` and `README.md` to a scratch folder. Change a caption and shift time between two scenes there, rebuild all three outputs and check the new text and chapter boundary in each. Never commit generated HTML or scratch files.
 
-### Publish the demo only with approval
+### Deploy and verify the demo
 
-Keep the README linked to local viewing instructions until the live page has been verified. After the repository rename, update the local repository link in `scripts/demo-pages.mjs`. With separate approval for each remote step, select **Settings → Pages → Build and deployment → GitHub Actions**, then run **Publish the Hewpin demo** manually from the approved revision. The [workflow](../.github/workflows/pages.yml) supplies the GitHub repository for both links and uploads only `demo-site/`, which should contain just `index.html`. It never runs on push.
+The [Pages workflow](../.github/workflows/pages.yml) runs for pushes to `main` that change `scripts/demo/`, `scripts/demo-preview.mjs`, `scripts/demo-pages.mjs` or the Pages workflow itself. It deploys only after push CI passes for that exact commit. With approval, retry a failed Pages run or dispatch **Publish the Hewpin demo** on `main`. The workflow supplies the repository for the GitHub and Install Hewpin links and uploads only `demo-site/index.html`.
 
-Open `https://xuansontrinh.github.io/hewpin/` in a private window. Repeat the playback and transcript checks, follow GitHub to the repository and Install Hewpin to its Quick start, and check for failed requests. Only then replace the local README link with the verified URL.
+Open `https://xuansontrinh.github.io/hewpin/` in a private window. Repeat the playback and transcript checks, follow GitHub to the repository and Install Hewpin to its Quick start, and check for failed requests.
 
 ## Writing style
 

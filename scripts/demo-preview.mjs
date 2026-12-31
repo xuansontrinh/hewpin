@@ -82,14 +82,15 @@ function film({ scenes, command }, brand) {
 }
 
 export function buildPreview(timeline = loadTimeline(), links) {
-  const brand = `<img class="mark" alt="" src="data:image/svg+xml;base64,${asset('hitch.svg', 'base64')}">hewpin`;
-  const title = text(timeline.scenes.misfire.message);
+  const logo = `data:image/svg+xml;base64,${asset('hitch.svg', 'base64')}`;
+  const brand = `<img class="mark" alt="" src="${logo}">hewpin`;
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}. — Hewpin / ${links ? 'Interactive demo' : 'Story preview'}</title>
+  <title>Hewpin — ${links ? 'Interactive demo' : 'Story preview'}</title>
+  <link rel="icon" type="image/svg+xml" href="${logo}">
   <style>${asset('player.css')}${asset('film.css')}</style>
 </head>
 <body>
@@ -117,7 +118,7 @@ export function buildPreview(timeline = loadTimeline(), links) {
       <span class="time"><output id="time" aria-live="off"></output> / <span id="duration"></span></span>
     </div>
     <nav id="chapters" aria-label="Play from a scene"></nav>
-    <footer><b>“${title}” · A fictional illustration, not a recording.</b>
+    <footer><b>“${text(timeline.scenes.misfire.message)}” · A fictional illustration, not a recording.</b>
       <span>Click a scene to play it. Drag the timeline to pause.</span>
       <button id="motion" aria-label="Reduce motion"></button>
     </footer>
