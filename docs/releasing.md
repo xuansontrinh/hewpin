@@ -1,6 +1,6 @@
 # Releasing (maintainers)
 
-**Preparation only.** Keep `hewpin` private in `package.json` at the inherited version. The first public version is a separate decision. Keep the [local build instructions](installation.md#build-the-local-command) until the public install is verified.
+**First release candidate: Hewpin 0.2.0.** The package is ready for local checks, not published. Keep the [local build instructions](installation.md#build-the-local-command) until the public install is verified.
 
 Get separate approval for **each** remote operation below, including pushes, PRs, merges, settings changes, staging, publication, tags and announcements. Approval to prepare a release isn't approval to perform any of them. Stop on any failed check.
 
@@ -17,9 +17,9 @@ Get separate approval for **each** remote operation below, including pushes, PRs
 
 ## Stage a version, then publish it
 
-1. Check public name availability and ownership with npm. A missing registry entry isn't a reservation. Stop on a collision or uncertain ownership. Choose and approve a version not used by an existing tag, release, staged package or public version. Preserve old tags even on a conflict.
-2. Only in an approved release PR, remove `private: true` and set that exact version in `package.json` and `package-lock.json` (`npm version` with the approved version and `--no-git-tag-version`). Update the preparation-only version and privacy assertions in that PR; keep the checks against automatic publication. Repeat the local checks. Merge through review and require successful push CI on the exact `main` commit. A merge alone doesn't stage anything.
-3. **First registration:** get explicit permission to register the name and to stage the package. From that clean, built commit a signed-in maintainer can use [staged publishing](https://docs.npmjs.com/cli/v11/commands/npm-stage/) (`npm stage publish --access public`, npm 11.15+). Staging can create a new package. Don't rely on a trust relationship for the old name.
+1. Verify sign-in, publishing access and 2FA on the existing maintainer account. Check public name availability, ownership and pending stages with npm. A missing registry entry isn't a reservation. Stop on a collision or uncertain ownership. Choose and approve a version not used by an existing tag, release, staged package or public version. Preserve old tags even on a conflict.
+2. In an approved release PR, set the exact version in `package.json` and `package-lock.json` (`npm version` with the approved version and `--no-git-tag-version`). Remove `private: true` only in the approved first release PR. Update the version assertions and keep the checks against automatic publication. Repeat the local checks. Merge through review and require successful push CI on the exact `main` commit. A merge alone doesn't stage anything.
+3. **First registration:** get separate approvals to register the name and to stage the package. From that clean, built commit a signed-in maintainer can use [staged publishing](https://docs.npmjs.com/cli/v11/commands/npm-stage/) (`npm stage publish --access public`, npm 11.15+). Staging can create a new package. Don't rely on a trust relationship for the old name.
 4. **Later versions instead:** with approval configure [trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `xuansontrinh/hewpin`, `publish.yml`, staging only. Check `npm stage list hewpin` before each dispatch or retry. With separate approval, run [Stage Hewpin on npm](../.github/workflows/publish.yml) manually on `main` with the approved version. It checks CI, package identity, privacy, version, public registry and tag before staging. If it fails, check pending stages before retrying; public metadata doesn't list them.
 5. Inspect the staged tarball and version against the reviewed build. Staged is **not installable**. Get explicit publication approval, then approve that stage on npmjs.com with 2FA. The workflow can't approve it or create a release.
 
