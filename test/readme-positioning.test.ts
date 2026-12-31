@@ -7,19 +7,17 @@ const quickStart = docSection('README.md', 'Quick start');
 const transcript = readRepoFile('docs/assets/demo-session.txt').trimEnd();
 const prose = readme.replace(transcript, '');
 
-it('takes a first task from local installation to an observable result and gives an undo command', () => {
+it('takes a first task from public installation to an observable result and gives an undo command', () => {
   const requirements = quickStart.split('```')[0]!;
   expect(requirements).toMatch(/Node[^\n]*22\.14/i);
   expect(requirements).toMatch(/\bgit\b/i);
-  expect(quickStart).toContain('npm run build');
-  expect(quickStart).not.toContain('npx hewpin');
-  const installed = quickStart.split(/\b(?:hewpin|cli\.js) init\b/)[1] ?? '';
+  const installed = quickStart.split(/^npx hewpin init(?:$| (?:&&|\|\|)).*$/m)[1] ?? '';
   const task = /(?:\/(?:skill:)?|\$)hewpin-(?:flow|fix) +[^`\n]+/i.exec(installed);
   expect(task, 'example goal').not.toBeNull();
   const result = installed.slice(task!.index + task![0].length);
   expect(result).toMatch(/\b(?:pass(?:es|ed|ing)?|green|reviewed|done|completed)\b|\bgit (?:diff|show|log)\b/i);
   expect(quickStart).toContain('.hewpin/');
-  expect(quickStart).toMatch(/\b(?:hewpin|cli\.js) uninstall\b/);
+  expect(quickStart).toContain('npx hewpin uninstall');
   expect(quickStart).toContain('](docs/installation.md');
 });
 

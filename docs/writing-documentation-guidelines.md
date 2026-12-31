@@ -24,7 +24,7 @@ The reader is a developer who wants to *use* Hewpin's skills in their own repo. 
 
 In this order, for a reader who has never heard of Hewpin:
 
-1. Title, then one line of badges: CI status, license. No package badge before publication.
+1. Title, then one line of badges: CI status, npm version and license.
 2. Opening: name the developer's problem and what Hewpin does about it.
 3. Demo: label the story fictional, link the interactive version and include matching text below the GIF.
 4. Why: pair common reminders with Hewpin's answers. Keep verified examples separate from the fictional demo.
@@ -49,7 +49,9 @@ From the checkout, with Node 22.14 or later:
 
 ### Deploy and verify the demo
 
-The [Pages workflow](../.github/workflows/pages.yml) runs for pushes to `main` that change `scripts/demo/`, `scripts/demo-preview.mjs`, `scripts/demo-pages.mjs` or the Pages workflow itself. It deploys only after push CI passes for that exact commit. With approval, retry a failed Pages run or dispatch **Publish the Hewpin demo** on `main`. The workflow supplies the repository for the GitHub and Install Hewpin links and uploads only `demo-site/index.html`.
+The [Pages workflow](../.github/workflows/pages.yml) runs for pushes to `main` that change `scripts/demo/`, `scripts/demo-preview.mjs`, `scripts/demo-pages.mjs`, `scripts/wait-for-push-ci.sh` or the Pages workflow itself. It deploys only after push CI passes for that exact commit. The workflow supplies the repository for the GitHub and Install Hewpin links and uploads only `demo-site/index.html`.
+
+[GitHub checks only the first 300 changed files](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax-for-github-actions#git-diff-comparisons) against the path filters. If generating the diff times out or a push contains more than 1,000 commits, GitHub runs the workflow regardless of paths. If a large change skips deployment, get approval and dispatch **Publish the Hewpin demo** on `main`. With approval, you can also retry a failed Pages run.
 
 Open `https://xuansontrinh.github.io/hewpin/` in a private window. Repeat the playback and transcript checks, follow GitHub to the repository and Install Hewpin to its Quick start, and check for failed requests.
 

@@ -72,7 +72,7 @@ it('builds standalone Hewpin previews without private files or changes to the RE
   }
 });
 
-it('shows Hewpin and the shared multiline chat story in both previews', () => {
+it('shows the shared story with Hewpin in the tab title and a fictional story footer in both previews', () => {
   const { command, scenes } = readJson(join(checkout, storyPath));
   const [misfire, reminders, plan, locked, fresh, payoff] = scenes;
   expect(command).toBe('/hewpin-flow');
@@ -95,6 +95,8 @@ it('shows Hewpin and the shared multiline chat story in both previews', () => {
     payoff.accent,
   ];
   for (const html of previews) {
+    expect(html).toContain('<title>Hewpin — Story preview</title>');
+    expect(html).toContain('<footer><b>“I quit” · A fictional illustration, not a recording.</b>');
     expect(/loopwright/i.test(html), 'legacy branding').toBe(false);
     for (const text of copy) expect(html.includes(text), text).toBe(true);
   }

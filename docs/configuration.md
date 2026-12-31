@@ -1,12 +1,12 @@
 # Configuration
 
-Want a closer review of a risky change? Choose `thorough` when Plan asks. For one task, you can also [name a reviewer](#models-for-one-task) without editing `.hewpin/config.json`. To change the installed default for helper effort, run `hewpin update --profile thorough` with the [local command](installation.md#build-the-local-command).
+Want a closer review of a risky change? Choose `thorough` when Plan asks. For one task, you can also [name a reviewer](#models-for-one-task) without editing `.hewpin/config.json`. To change the installed default for helper effort, run `npx hewpin update --profile thorough`.
 
 For a typo, a direct edit is faster. A [profile](#effort-profiles) changes how hard helpers work, not the number of questions, tests or reviews. Your [tier](workflow.md#overview) determines whether a feature gets a separate tester.
 
 ## Settings and defaults
 
-`.hewpin/config.json` is created with these defaults (by `init`, or by the first task start) and never overwritten. `init`/`update` render the Claude Code model settings into the generated agent files, so re-run `update` after editing those. The Codex and pi helper models are read at each helper start.
+`.hewpin/config.json` is created with these defaults (by `init`, or by the first task start) and never overwritten. `init` and `update` render the Claude Code model settings into the generated agent files. After editing those settings, run `npx hewpin update` (add `--global` for a user-wide installation). The Codex and pi helper models are read at each helper start.
 
 Global installs read `~/.config/hewpin/config.json` if you create it (it is optional and not written by `init --global`): its Claude Code model settings go into the global agent files, and it seeds the `config.json` of each repo's new `.hewpin/`.
 
@@ -107,7 +107,7 @@ Efforts per role (scout / tester / implementer / reviewer); profiles never chang
 
 On `lean` and `balanced` the reviewer sits one step above the others: the implementer has acceptance tests to work from on standard and large tasks, and review is the last independent check. `thorough` ties at `high` for all four roles. In a [replay of past reviews](benchmarking.md#replay-of-past-reviews), `xhigh` cost about twice as much for the same correctness findings. That's a sample, not a prediction for your repo.
 
-On Claude Code, Plan recommends a profile per task in the goal restatement prompt, you confirm it, the scout runs at the profile chosen before it, and it is written as `profile:` in the task file; each subagent spawn passes that `effort` (falling back to the agent file's effort if the spawn rejects it), and Codex as the reviewer and the headless cross-agent reviewer follow the profile's reviewer effort. `--profile <name>` on `hewpin init` or `hewpin update` sets the install-time default (recorded in the manifest, reused by `update`, used by Plan's fallback); there is no `profile` config key, `--profile` never writes `config.json`. Changing the profile needs `hewpin update --profile <name>`. The Codex helper files hold no effort: a Codex session passes the task's profile effort at each helper start, lowered to one the model supports (Codex support is still WIP). In pi the task's profile applies as on Claude Code when the tool that starts helpers takes an effort; otherwise the agent file's effort applies.
+On Claude Code, Plan recommends a profile per task in the goal restatement prompt, you confirm it, the scout runs at the profile chosen before it, and it is written as `profile:` in the task file; each subagent spawn passes that `effort` (falling back to the agent file's effort if the spawn rejects it), and Codex as the reviewer and the headless cross-agent reviewer follow the profile's reviewer effort. `--profile <name>` on `npx hewpin init` or `npx hewpin update` sets the install-time default (recorded in the manifest, reused by `update`, used by Plan's fallback); there is no `profile` config key, `--profile` never writes `config.json`. To change the installed profile, run `npx hewpin update --profile <name>`. The Codex helper files hold no effort: a Codex session passes the task's profile effort at each helper start, lowered to one the model supports (Codex support is still WIP). In pi the task's profile applies as on Claude Code when the tool that starts helpers takes an effort; otherwise the agent file's effort applies.
 
 Caveat: profiles control subagents only. Your main-thread effort (Plan, and the orchestration of every stage) is whatever you set for the session, for example with `/effort`.
 

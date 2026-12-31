@@ -1,33 +1,25 @@
 # Install Hewpin or migrate from loopwright
 
-To see exactly what Hewpin would add to a project, start with `hewpin init --dry-run`. Already using loopwright? [Preview the migration](#migrate-from-loopwright) instead. For a first task in a throwaway repo, follow the [quick start](../README.md#quick-start).
-
-## Build the local command
-
-Hewpin isn't published yet. Use a scratch repo and an isolated home for this preview, not a live installation. In a Hewpin source checkout with Node 22.14+, npm and Bash, run:
-
-```bash
-npm ci --ignore-scripts && npm run build || exit 1
-HEWPIN_CLI="$PWD/dist/cli.js"
-hewpin() { node "$HEWPIN_CLI" "$@"; }
-```
-
-Keep this shell open. Change to the target Git repository (Git 2.36+). A global install doesn't need a repo. Putting back the stash of a [paused task](workflow.md#pausing-a-task) needs Git 2.38 or later; with an older Git the stash is kept and you get the command that applies it.
+Already using loopwright? [Preview the migration](#migrate-from-loopwright) before installing Hewpin. For a first task in a throwaway repo, follow the [quick start](../README.md#quick-start).
 
 ## Choose where to install
 
-- **This checkout:** run `hewpin init --dry-run`, then `hewpin init`. To share the workflow, review and commit the installed files, not the local tasks.
-- **Your user account instead:** run `hewpin init --global --dry-run`, then `hewpin init --global`. Check the preview and answer `y` to apply it.
+You need Node 22.14 or later and npm. Use Git 2.36+ for a repo install. A global install doesn't need a repo.
 
-Open your [coding tool](support.md) at the project root and follow its trust instructions before starting a task.
+- **This checkout:** run `npx hewpin init --dry-run` from the repo, then `npx hewpin init` if the preview looks right. To share the workflow, review and commit the installed files, not the local tasks.
+- **Your user account instead:** run `npx hewpin init --global --dry-run`, then `npx hewpin init --global`. Check the preview and answer `y` to apply it.
+
+`npx` doesn't leave a bare `hewpin` command on your `PATH`. Hewpin's `--global` installs workflow files in your home directory, not the CLI. If a follow-up message says to run `hewpin update` or `hewpin migrate --global`, keep its flags and run `npx hewpin update` or `npx hewpin migrate --global` instead.
+
+Open your [coding tool](support.md) at the project root and follow its trust instructions before starting a task. Putting back the stash of a [paused task](workflow.md#pausing-a-task) needs Git 2.38 or later. With an older Git the stash is kept and you get the command that applies it.
 
 ## Migrate from loopwright
 
-`init` and `update` stop when they find loopwright in the target. Neither migrates it. Use the local command above to rehearse these steps with disposable data.
+`init` and `update` stop when they find loopwright in the target. Neither migrates it. Rehearse with disposable repositories and an isolated home before moving real data.
 
-1. Close affected coding-agent sessions. Stop all helpers and reviews. For global tools that includes sessions in other projects. Leave the tools closed until both the tools and the repo data have moved.
-2. **Once per repository**, run `hewpin migrate --dry-run` from any checkout. Check the main checkout and all linked worktrees in the preview, including ones with tasks but no installed tools. Run `hewpin migrate` and confirm with `y`. A blank answer cancels. Repeat for each repo with local data, even if you installed the tools globally.
-3. **Separately, for a global installation**, run `hewpin migrate --global --dry-run`, then `hewpin migrate --global` and confirm. This moves user tools and settings, not repository tasks.
+1. Close affected coding-agent sessions. Stop all helpers and reviews. For global tools that includes sessions in other projects. Leave the tools closed until both the tools and the repo data have moved. Back up your task data, installed files and settings before proceeding.
+2. **Once per repository**, run `npx hewpin migrate --dry-run` from any checkout. Check the main checkout and all linked worktrees in the preview, including ones with tasks but no installed tools. Run `npx hewpin migrate` and confirm with `y`. A blank answer cancels. Repeat for each repo with local data, even if you installed the tools globally.
+3. **Separately, for a global installation**, run `npx hewpin migrate --global --dry-run`, then `npx hewpin migrate --global` and confirm. This moves user tools and settings, not repository tasks.
 4. Check the success message, keep the printed recovery copy and repeat each preview. Expect no loopwright files to migrate. Compare your configuration and task list with the originals. Review `git status` in each checkout for installed files to share. Keep recovery files out of Git.
 
 ### Update scripts and shortcuts
@@ -36,7 +28,7 @@ There are no old command aliases. Update your CI, shell functions, editor shortc
 
 | Before | After |
 |---|---|
-| `loopwright` CLI | `hewpin` (use the local build above for now) |
+| `loopwright` CLI | `npx hewpin` |
 | `loopwright-*` skills and helpers | `hewpin-*`, for example `/hewpin-flow` and `hewpin-tester` |
 | `.loopwright/` | `.hewpin/` |
 | `.agents/loopwright/hooks/lw.mjs` | `.agents/hewpin/hooks/hewpin.mjs` |
@@ -48,7 +40,7 @@ Restart your tools, not just the conversation. [Trust the project and approve ho
 ### Resolve a conflict or recover after interruption
 
 - **Before writing:** an inaccessible worktree, edited installation file, missing proof of ownership or conflicting destination stops the move for the entire scope. `migrate` refuses `--force`. Reconnect a missing drive, move a competing file somewhere safe outside the installation, or restore a known original and its matching manifest from backup. Save your customizations separately. Don't invent a manifest or delete a task folder. Retry the preview.
-- **Bare Git storage named `storage/.git`:** the parent is not a checkout. If Hewpin reports shared records there, back up the old state folder it names. Copy its `config.json`, if present, into the same folder name in each worktree. Copy `manifest.json` only to worktrees with the matching installation. Never overwrite local files or copy tasks between worktrees. If you're sure the records belong to these worktrees, move the shared originals to a safe location outside the repo and retry `hewpin migrate --dry-run`. Otherwise stop and check your backups.
+- **Bare Git storage named `storage/.git`:** the parent is not a checkout. If Hewpin reports shared records there, back up the old state folder it names. Copy its `config.json`, if present, into the same folder name in each worktree. Copy `manifest.json` only to worktrees with the matching installation. Never overwrite local files or copy tasks between worktrees. If you're sure the records belong to these worktrees, move the shared originals to a safe location outside the repo and retry `npx hewpin migrate --dry-run`. Otherwise stop and check your backups.
 - **Failed write or full disk:** Hewpin verifies the move and tries to restore the originals on failure. Free space without deleting recovery files. Keep the printed paths, including any separate recovery directories on other devices. If restoration succeeded, fix the cause and retry migration.
 - **Ctrl+C, crash or failed restoration:** make sure the prior migration process has stopped. A running or uncertain owner blocks a second migration or recovery across the repo and its worktrees; global tools have a separate lock. Don't remove locks by hand. Run the same `migrate` command again with `--dry-run`. If it offers to put back a competing save, rerun without `--dry-run` and confirm that step before moving the file. Compare the named original and displaced files, move competing saves aside safely and retry. When Hewpin offers restoration, confirm **restore** before previewing and running migration again. Stop if you can't account for a file.
 
@@ -77,9 +69,9 @@ Repo install:
 - hook wiring (unless `--no-hook`): entries in `.claude/settings.json`, and a `# BEGIN hewpin` ... `# END hewpin` block in `.codex/config.toml`
 - `.hewpin/` in the main worktree with its own `.gitignore` (`*`), `config.json`, `manifest.json`, `tasks/` (a file and a folder per task), `state/`
 
-If `.claude/skills/` already holds files, `init` asks whether to merge them into `.agents/skills/` (`--force` merges). A merge never overwrites or deletes a skill whose content differs between the two folders: `init` keeps `.claude/skills/` as a directory, skips the symlink and names the differing skills. Keep one version of each, then run `hewpin init` again.
+If `.claude/skills/` already holds files, `init` asks whether to merge them into `.agents/skills/` (`--force` merges). A merge never overwrites or deletes a skill whose content differs between the two folders: `init` keeps `.claude/skills/` as a directory, skips the symlink and names the differing skills. Keep one version of each, then run `npx hewpin init` again.
 
-On Windows, creating the symlink needs Developer Mode or an administrator terminal. Without either, `init` warns, leaves `.claude/skills/` as it was, and still installs hooks and the manifest. Run `hewpin update` once symlinks work.
+On Windows, creating the symlink needs Developer Mode or an administrator terminal. Without either, `init` warns, leaves `.claude/skills/` as it was, and still installs hooks and the manifest. Run `npx hewpin update` once symlinks work.
 
 In a repo without `.hewpin/` (a global install, or a fresh clone, since `.hewpin/` ignores itself), the first task start creates it: `.gitignore`, `tasks/`, `state/` and a `config.json` seeded from `~/.config/hewpin/config.json` if that exists, else the defaults.
 
@@ -87,7 +79,7 @@ Global install writes the equivalents to `~/.agents/skills`, `~/.claude/skills` 
 
 ## Update and uninstall
 
-Run `hewpin update` to refresh or `hewpin uninstall` to remove the installation. Add `--global` for user tools. Preview either with `--dry-run`.
+Run `npx hewpin update` to refresh or `npx hewpin uninstall` to remove the installation. Add `--global` for user tools. Preview either with `--dry-run`.
 
 - `update` re-applies the current version using the manifest. A file you edited is kept (with a warning), not overwritten. It reuses the `--no-hook`/`--no-symlink` choices recorded at `init` unless you pass them again. `update` and `init` also delete files that the manifest lists from an earlier version and this version no longer ships, and the folders that leave empty. A listed file you edited is asked about first like an overwrite and, if you keep it, stays in the manifest; `--dry-run` only reports it. Files the manifest never listed are never touched.
 - `uninstall` removes only manifest files whose content still matches what was installed, plus Hewpin's own hook entries and Codex block (from the manifest's records and always from the target's `.claude/settings.json` and `.codex/config.toml`). Modified files are kept. `.claude/settings.json` and `.codex/config.toml` are never deleted, only cleaned of Hewpin entries. `.hewpin/tasks/` and config are never touched.
@@ -124,4 +116,16 @@ Tasks written before this layout sit in the main checkout and name their worktre
 
 The first `update` in a linked worktree inherits the install options from the main checkout's `.hewpin/manifest.json`. Both `init` and `update` record the linked worktree's own options and file hashes in its ignored `.hewpin/worktree-install.json`. Later updates reuse those options. Changing the profile or uninstalling in one checkout leaves the others alone.
 
-A new worktree has no repo-mode install unless the files are committed: `hewpin.mjs worktree` flags that, and the skill prints `hewpin update` to run in the new folder. `git worktree remove` refuses to remove a worktree that contains untracked, non-ignored files; `.hewpin/` ignores itself so it does not trigger that, but your own stray files can.
+A new worktree has no repo-mode install unless the files are committed: `hewpin.mjs worktree` flags that. Run `npx hewpin update` in the new folder. `git worktree remove` refuses to remove a worktree that contains untracked, non-ignored files; `.hewpin/` ignores itself so it does not trigger that, but your own stray files can.
+
+## Build the local command
+
+To test changes to Hewpin, build the CLI in a source checkout with Node 22.14+, npm and Bash:
+
+```bash
+npm ci --ignore-scripts && npm run build || exit 1
+HEWPIN_CLI="$PWD/dist/cli.js"
+hewpin() { node "$HEWPIN_CLI" "$@"; }
+```
+
+Keep this shell open and move to a scratch repo. Use an isolated home. Run `hewpin` in place of `npx hewpin` to test your build instead of the published package.

@@ -1,6 +1,7 @@
 name: Publish the Hewpin demo
 
-# A push can filter the full change by path; a workflow_run event cannot.
+# A push can filter by path; a workflow_run event cannot. For GitHub's diff
+# limits and manual dispatch, see docs/writing-documentation-guidelines.md.
 on:
   push:
     branches: [main]
@@ -9,6 +10,7 @@ on:
       - 'scripts/demo/**'
       - 'scripts/demo-preview.mjs'
       - 'scripts/demo-pages.mjs'
+      - 'scripts/wait-for-push-ci.sh'
   workflow_dispatch:
 
 permissions:
@@ -26,24 +28,16 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Require passing push CI for this commit
-        timeout-minutes: 20
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # https://cli.github.com/manual/gh_run_list
-        run: |
-          while true; do
-            result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --commit "$GITHUB_SHA" --event push --limit 1 --json conclusion --jq '.[0].conclusion // ""')
-            case "$result" in
-              success) break ;;
-              '') sleep 15 ;;
-              *) echo "::error::Push CI for $GITHUB_SHA concluded: $result. Not deploying."; exit 1 ;;
-            esac
-          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Require passing push CI for this commit
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/wait-for-push-ci.sh deploying wait-on-dispatch
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

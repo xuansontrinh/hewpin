@@ -1,12 +1,12 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readRepoFile } from './helpers.js';
-import { stepScript } from './workflow-step-script.js';
+import { ciGates, runCiGate, runScript, stepScript } from './workflow-step-script.js';
 
-const PUBLISH = readRepoFile('.github/workflows/publish.yml');
+const publishGate = ciGates['publish.yml'];
+const PUBLISH = publishGate.workflow;
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -19,9 +19,8 @@ afterEach(() => {
 interface Setup {
   work: string;
   sha: string;
+  before: string;
   other: string;
-  origin: string;
-  stubs: string;
 }
 
 function setup(): Setup {
@@ -29,18 +28,19 @@ function setup(): Setup {
   dirs.push(root);
   const origin = join(root, 'origin.git');
   const work = join(root, 'work');
-  const stubs = join(root, 'stubs');
   mkdirSync(work);
-  mkdirSync(stubs);
   git(root, 'init', '--bare', '-q', origin);
   git(work, 'init', '-q');
   git(work, 'config', 'user.email', 't@example.com');
   git(work, 'config', 'user.name', 't');
   git(work, 'config', 'commit.gpgsign', 'false');
   git(work, 'config', 'tag.gpgsign', 'false');
-  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'hewpin', version: '0.1.5' }));
+  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'hewpin', version: '0.1.4' }));
   git(work, 'add', '.');
   git(work, 'commit', '-q', '-m', 'one');
+  const before = git(work, 'rev-parse', 'HEAD');
+  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'hewpin', version: '0.1.5' }));
+  git(work, 'commit', '-qam', 'bump version');
   const other = git(work, 'rev-parse', 'HEAD');
   writeFileSync(join(work, 'a.txt'), 'x');
   git(work, 'add', '.');
@@ -48,58 +48,107 @@ function setup(): Setup {
   const sha = git(work, 'rev-parse', 'HEAD');
   git(work, 'remote', 'add', 'origin', origin);
   git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
-  // npm view is-even@latest versions --json (https://docs.npmjs.com/cli/v11/commands/npm-view/)
-  const npm = join(stubs, 'npm');
-  writeFileSync(npm, `#!/bin/sh\necho '["0.1.0", "0.1.1", "0.1.2", "1.0.0"]'\n`);
-  chmodSync(npm, 0o755);
-  return { work, sha, other, origin, stubs };
+  return { work, sha, before, other };
 }
 
-function runDetect(s: Setup, version = '0.1.5') {
+function runGuard(s: Setup, script: string, env: Record<string, string>) {
   const out = join(s.work, '..', 'gh-output');
   writeFileSync(out, '');
-  const r = spawnSync('bash', ['-e', '-c', stepScript(PUBLISH, 'Detect unreleased version')], {
-    cwd: s.work,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      PATH: `${s.stubs}:${process.env.PATH}`,
-      SHA: s.sha,
-      GITHUB_OUTPUT: out,
-      APPROVED_VERSION: version,
-    },
-  });
-  return { status: r.status, output: readFileSync(out, 'utf8'), stderr: r.stderr + r.stdout };
+  const result = runScript(script, { SHA: s.sha, GITHUB_OUTPUT: out, ...env }, s.work);
+  return { ...result, output: readFileSync(out, 'utf8') };
 }
 
-describe('publish.yml staging guard', () => {
+function runSelect(s: Setup, event: 'push' | 'workflow_dispatch', before = s.before, approved = '') {
+  return runGuard(s, stepScript(PUBLISH, 'Select staging version'), {
+    GITHUB_EVENT_NAME: event,
+    BEFORE: before,
+    APPROVED_VERSION: approved,
+  });
+}
+
+function runDetect(s: Setup, version = '0.1.5', versions = '["0.0.0-stage", "0.2.0"]') {
+  // Output observed from npm view hewpin@latest versions --json (https://docs.npmjs.com/cli/v11/commands/npm-view/).
+  const npm = `npm() {
+    [ "$*" = 'view hewpin@latest versions --json' ] || return 99
+    [ "$VERSIONS" != api-error ] || return 7
+    printf '%s\\n' "$VERSIONS"
+  }`;
+  return runGuard(s, `${npm}\n${stepScript(PUBLISH, 'Detect unreleased version')}`, {
+    VERSION: version,
+    VERSIONS: versions,
+  });
+}
+
+describe('publish.yml version selection', () => {
   it.each([
     { name: 'hewpin', private: true, version: '0.1.5' },
     { name: 'other', version: '0.1.5' },
-    { name: 'hewpin', version: '0.1.6' },
-  ])('refuses a package outside the approval: %j', (pkg) => {
+    { name: 'hewpin', version: '0.0.0' },
+    { name: 'hewpin', version: '0.1.5\nversion=0.1.6' },
+  ])('rejects an invalid release package: %j', (pkg) => {
     const s = setup();
     writeFileSync(join(s.work, 'package.json'), JSON.stringify(pkg));
-    const result = runDetect(s);
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('approved version');
-    expect(result.output).not.toContain('release=true');
+    expect(runSelect(s, 'push')).toMatchObject({
+      status: 1,
+      message: expect.stringContaining('Expected a non-private hewpin package with a release version'),
+      output: '',
+    });
   });
 
+  it('compares the whole push and finds a version bump before the tip', () => {
+    const s = setup();
+    expect(runSelect(s, 'push')).toMatchObject({ status: 0, output: 'version=0.1.5\n' });
+  });
+
+  it('skips a push with no version change and refuses to guess if the prior commit cannot be fetched', () => {
+    const s = setup();
+    expect(runSelect(s, 'push', s.other)).toMatchObject({ status: 0, output: '' });
+    const missing = runSelect(s, 'push', 'f'.repeat(40));
+    expect(missing.status).not.toBe(0);
+    expect(missing.output).toBe('');
+  });
+
+  it('allows manual retries on an unchanged version only when it matches the approved version', () => {
+    const s = setup();
+    expect(runSelect(s, 'workflow_dispatch', s.other, '0.1.5')).toMatchObject({ status: 0, output: 'version=0.1.5\n' });
+    expect(runSelect(s, 'workflow_dispatch', s.other, '0.1.6')).toMatchObject({
+      status: 1,
+      message: expect.stringContaining('approved version'),
+      output: '',
+    });
+  });
+});
+
+describe.each(Object.entries(ciGates))('%s push CI gate', (workflow, gate) => {
+  it.skipIf(process.platform === 'win32' && workflow === 'pages.yml').each([
+    ['success', 0],
+    ['failure', 1],
+    ['cancelled', 1],
+    ['api-error', 7],
+  ])('waits for the exact main push CI revision and handles %s', (conclusion, status) => {
+    const result = runCiGate(gate, 'push', conclusion, true);
+    expect(result.status).toBe(status);
+    if (status === 1) expect(result.message).toContain(`concluded: ${conclusion}. Not ${gate.action}.`);
+  });
+});
+
+it('only accepts a manual staging retry if push CI has already passed', () => {
+  expect(runCiGate(publishGate, 'workflow_dispatch', 'success', false).status).toBe(0);
+  expect(runCiGate(publishGate, 'workflow_dispatch', 'success', true)).toMatchObject({
+    status: 1,
+    message: expect.stringContaining('No successful CI run for a push of ci-revision; not staging.'),
+  });
+});
+
+describe('publish.yml registry guard', () => {
   it('skips a version already published, including one older than latest', () => {
-    const s = setup();
-    writeFileSync(join(s.work, 'package.json'), JSON.stringify({ name: 'hewpin', version: '0.1.1' }));
-    const result = runDetect(s, '0.1.1');
-    expect(result.status).toBe(0);
-    expect(result.output).toContain('release=false');
+    expect(runDetect(setup(), '0.0.0-stage')).toMatchObject({ status: 0, output: 'release=false\n' });
   });
 
-  it('does not stage on a registry error', () => {
-    const s = setup();
-    writeFileSync(join(s.stubs, 'npm'), '#!/bin/sh\nexit 1\n');
-    const result = runDetect(s);
+  it.each(['api-error', 'not json', '"0.2.0"'])('does not stage on an invalid registry response: %s', (versions) => {
+    const result = runDetect(setup(), '0.1.5', versions);
     expect(result.status).not.toBe(0);
-    expect(result.output).not.toContain('release=true');
+    expect(result.output).toBe('');
   });
 });
 

@@ -16,14 +16,6 @@ function copyDemoScripts() {
   return cwd;
 }
 
-it('gives the standalone story preview its own tab title and keeps the fictional story footer', () => {
-  const cwd = copyDemoScripts();
-  execFileSync(process.execPath, ['scripts/demo-preview.mjs'], { cwd });
-  const html = readFileSync(join(cwd, 'research/hewpin-demo.html'), 'utf8');
-  expect(html).toContain('<title>Hewpin — Story preview</title>');
-  expect(html).toContain('<footer><b>“I quit” · A fictional illustration, not a recording.</b>');
-});
-
 it.each([
   {
     project: [],

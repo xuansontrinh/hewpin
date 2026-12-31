@@ -116,7 +116,8 @@ const legacy: Record<string, string[]> = {
     String.raw`\/loopwright\b`,
     "LOOPWRIGHT_HOOKS: 'off'",
   ],
-  'test/hewpin-release.test.ts': ['/loopwright/', `deprecate ["']?loopwright`],
+  'test/hewpin-release.test.ts': ['/loopwright/', `deprecate ["']?loopwright`, "'Migrate from loopwright'"],
+  'test/public-docs-journey.test.ts': ['#migrate-from-loopwright)'],
   'test/demo-preview.test.ts': ['/loopwright/i'],
   'test/readme-positioning.test.ts': ['historical loopwright', 'loopwright|hewpin', 'loopwright|TaskCrew'],
   'test/ci-times-report.test.ts': [
@@ -125,13 +126,7 @@ const legacy: Record<string, string[]> = {
     'lw-minor-fixes-line.test.ts',
   ],
   'test/usage-report-stage-calls.test.ts': ["['hewpin.mjs', 'lw.mjs']"],
-  'README.md': [
-    'loopwright installed',
-    'using loopwright',
-    'migrate-from-loopwright',
-    'loopwright, before the rename',
-    'loopwright/pull/312',
-  ],
+  'README.md': ['using loopwright', 'migrate-from-loopwright', 'loopwright, before the rename', 'loopwright/pull/312'],
   'docs/installation.md': [
     'migrate from loopwright',
     'Migrate from loopwright',

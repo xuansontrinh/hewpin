@@ -91,7 +91,7 @@ cd ../my-repo-add-export && codex '$hewpin-flow'       # Codex
 cd ../my-repo-add-export && pi '/skill:hewpin-flow'    # pi
 ```
 
-`/hewpin-fix` adds `--kind fix`, so the stub keeps `kind: fix` and the new session still locks a repro test first (the default is `feature`). The new session lists the stub and plans from it in a fresh session. If the new worktree lacks the repo-mode install, the skill says so and prints `hewpin update` first. A stub from any worktree can start in a new worktree with `hewpin.mjs worktree "<title>" --stub <file>`; the original is marked `status: moved` and never deleted. Codex may ask for one sandbox approval to create the worktree (unverified; Codex support is WIP).
+`/hewpin-fix` adds `--kind fix`, so the stub keeps `kind: fix` and the new session still locks a repro test first (the default is `feature`). The new session lists the stub and plans from it in a fresh session. If the skill says the new worktree lacks the repo-mode install, run `npx hewpin update` there before starting the new session. A stub from any worktree can start in a new worktree with `hewpin.mjs worktree "<title>" --stub <file>`; the original is marked `status: moved` and never deleted. Codex may ask for one sandbox approval to create the worktree (unverified; Codex support is WIP).
 
 When Done closes a task in a linked worktree, it offers `hewpin.mjs carry`, which copies the worktree's proposed stubs to the main checkout's `tasks/` and marks the sources `status: moved`, so they outlive the worktree.
 
