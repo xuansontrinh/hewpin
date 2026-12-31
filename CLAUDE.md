@@ -6,7 +6,7 @@ Guidance for Claude Code (claude.ai/code) in this repo.
 
 Hewpin: local CLI (`node dist/cli.js` after build). Installs a Plan → Test → Build → Review → Done agent workflow (skills, subagents, enforcement hooks) into a git repo or user home. Tested on Claude Code and used on real tasks in pi; Codex is WIP. Zero runtime deps; Node >= 22.14, ESM, TypeScript.
 
-Keep the package private during rollout. Follow [the release checklist](docs/releasing.md) before any publication. Test migration only in disposable repositories and isolated homes, never on a running task.
+Follow [the release checklist](docs/releasing.md) before any publication. Test migration only in disposable repositories and isolated homes, never on a running task.
 
 ## Commands
 

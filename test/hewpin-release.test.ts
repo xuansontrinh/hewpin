@@ -7,10 +7,21 @@ const install = readRepoFile('docs/installation.md');
 const workflow = readRepoFile('.github/workflows/publish.yml').replace(/ *#.*$/gm, '');
 const [beforeStage, afterStage] = workflow.split(/\bnpm stage publish\b/);
 
-it('keeps the preparation version private and checks the Hewpin package before staging a release', () => {
+it('records the Hewpin 0.2.0 release candidate in the package and lockfile', () => {
   const pkg = JSON.parse(readRepoFile('package.json'));
-  expect(pkg).toMatchObject({ name: 'hewpin', private: true, version: '0.1.18' });
-  expect(pkg.repository.url).toMatch(/github\.com[/:]xuansontrinh\/hewpin(?:\.git)?$/);
+  const lock = JSON.parse(readRepoFile('package-lock.json'));
+  const candidate = { name: 'hewpin', version: '0.2.0' };
+  expect(pkg).toMatchObject({
+    ...candidate,
+    bin: { hewpin: './dist/cli.js' },
+    repository: { url: 'https://github.com/xuansontrinh/hewpin.git' },
+  });
+  expect(pkg).not.toHaveProperty('private');
+  expect(lock).toMatchObject(candidate);
+  expect(lock.packages['']).toMatchObject(candidate);
+});
+
+it('checks the Hewpin package before staging and never publishes directly', () => {
   expect(lines(workflow, /npm|npx/i, /loopwright/i)).toEqual([]);
   expect(afterStage).toBeDefined();
   expect(beforeStage).toContain('npm view');
@@ -18,15 +29,10 @@ it('keeps the preparation version private and checks the Hewpin package before s
   expect(workflow).not.toMatch(/\bnpm (?:publish|deprecate|unpublish)\b/);
 });
 
-it('does not automatically stage the unreleased package after CI passes', () => {
+it('stages only on manual dispatch', () => {
   // https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax-for-github-actions#on
-  const triggers = /^on:(.*(?:\n +.*)*)/m.exec(workflow.replace(/^ *\n/gm, ''))?.[1] ?? '';
-  expect(triggers).toContain('workflow_dispatch');
-  if (/workflow_run|\bpush\b|schedule|release:/.test(triggers)) {
-    expect(beforeStage, 'release guard on automatic runs').toMatch(
-      /\.private\b|\bvars\.\w*(?:publish|release)|if: *false\b/i,
-    );
-  }
+  const triggers = /^on:\n((?: +.*\n)+)/m.exec(workflow.replace(/^ *\n/gm, ''))?.[1] ?? '';
+  expect(lines(triggers, /^ {2}\S/)).toEqual(['  workflow_dispatch:']);
 });
 
 it('preserves the existing GitHub project and separates approvals for the version, remote steps and Pages', () => {
