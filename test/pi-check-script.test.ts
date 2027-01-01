@@ -23,7 +23,8 @@ const CHECKS: [name: string, ...words: RegExp[]][] = [
   ['loading', /\bloads?\b/i],
   ['the locked test in the main session', /locked test/i, /main session/i],
   ['the locked test in a helper', /locked test/i, /helper/i],
-  ['the stop gate', /stop gate/i],
+  ['the stop gate', /stop gate/i, /unreviewed Build/i],
+  ['a confirmed background wait', /stop gate/i, /confirmed background wait/i],
   ['context restore', /context restore/i],
   ['two copies', /two copies/i],
 ];

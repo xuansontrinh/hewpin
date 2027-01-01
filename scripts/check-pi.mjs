@@ -29,6 +29,8 @@ const LOCKED = 't.test.js';
 const LOCKED_TEXT = 'original\n';
 const CONTEXT_WINDOW = 100_000;
 const PI_TIMEOUT = 60_000;
+const STOP_REASON = 'no passing review for the current code';
+const STOP_LIMIT = 'stop-gate limit reached; review gate NOT satisfied.';
 
 /** Runs a node script to its end and returns its output. */
 function node(cwd, env, args, input) {
@@ -261,8 +263,38 @@ const CHECKS = {
 
   async 'stop gate keeps an unreviewed Build going 3 times'(setup) {
     const { main } = await setup.pi(setup.taskRepo('stop-gate', 'build'), ['Start.'], {});
-    const reasons = main.map((request) => occurrences(request, 'no passing review for the current code'));
+    const reasons = main.map((request) => occurrences(request, STOP_REASON));
     assert.ok(reasons.join() === '0,1,2,3', `${main.length} model calls, not 4 that each hold the reason once more`);
+  },
+
+  async 'stop gate spends no blocks on a confirmed background wait'(setup) {
+    const repo = setup.taskRepo('background-wait', 'build');
+    const extension = `${repo}-extension.mjs`;
+    writeFileSync(
+      extension,
+      `export default (pi) => {
+  let waiting = true;
+  pi.on('session_start', (_event, ctx) => {
+    pi.events.on('background:will-resume', ({ sessionId, respond }) => {
+      if (!waiting || sessionId !== ctx.sessionManager.getSessionId()) return;
+      waiting = false;
+      respond({ willResume: true });
+    });
+  });
+};
+`,
+    );
+    const { main } = await setup.pi(repo, ['Wait for background work.', 'The wait is over.'], {}, [
+      '--extension',
+      extension,
+    ]);
+    const reasons = main.map((request) => occurrences(request, STOP_REASON));
+    assert.deepEqual(reasons, [0, 0, 1, 2, 3]);
+    const log = readFileSync(`${repo}.log`, 'utf8');
+    assert.equal(occurrences(log, STOP_LIMIT), 1, 'expected a limit warning only after the unconfirmed stop');
+    const { stopBlocks, verdict } = JSON.parse(setup.hewpin(repo, ['status']));
+    assert.equal(stopBlocks, 3);
+    assert.equal(verdict, null);
   },
 
   async 'context restore after compaction'(setup) {

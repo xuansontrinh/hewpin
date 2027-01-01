@@ -18,6 +18,9 @@ function reviewedTask(): string {
 /** An extension of the user that answers each end of a run with `answer`. */
 const answering = (answer: (event: any) => unknown) => (pi: any) => pi.on('agent_before_settle', answer);
 
+const answerWait = (answer: () => unknown) => (pi: any) =>
+  pi.events.on('background:will-resume', ({ respond }: { respond: (value: unknown) => void }) => respond(answer()));
+
 describe('the end of a pi run without a passing review', () => {
   it.each(['build', 'review'])('goes on with the reason, at most 3 times in %s', async (stage) => {
     const repo = buildTask(stage);
@@ -30,6 +33,39 @@ describe('the end of a pi run without a passing review', () => {
     expect(pi.continuedWith).toHaveLength(3);
     expect(pi.errors).toEqual([]);
     expect(pi.dialogs).toEqual([]);
+  });
+
+  it('keeps earlier stop blocks when any extension confirms the current wait', async () => {
+    const repo = buildTask();
+    let checks = 0;
+    const pi = await startPi(repo, {
+      others: [answerWait(() => ({ willResume: ++checks === 2 })), answerWait(() => ({ willResume: false }))],
+    });
+    await pi.prompt();
+    expect(pi.continuedWith).toEqual([GATE]);
+    expect(status(repo).stopBlocks).toBe(1);
+    expectNoTrouble(pi);
+  });
+
+  it('suppresses the stop-gate limit warning only while a background wait is confirmed', async () => {
+    const repo = buildTask();
+    let checks = 0;
+    const pi = await startPi(repo, { others: [answerWait(() => ({ willResume: ++checks === 4 }))] });
+    await pi.prompt();
+    expect(pi.continuedWith).toEqual([GATE, GATE, GATE]);
+    expect(status(repo).stopBlocks).toBe(3);
+    expectNoTrouble(pi);
+
+    await pi.prompt();
+    expect(pi.continuedWith).toHaveLength(3);
+    expect(pi.warnings).toEqual(['hewpin: stop-gate limit reached; review gate NOT satisfied.']);
+  });
+
+  it('does not count an inherited property as a wait confirmation', async () => {
+    const repo = buildTask();
+    const pi = await startPi(repo, { others: [answerWait(() => Object.create({ willResume: true }))] });
+    await pi.prompt();
+    expect(pi.continuedWith).toEqual([GATE, GATE, GATE]);
   });
 
   it('goes on again in the next stage', async () => {

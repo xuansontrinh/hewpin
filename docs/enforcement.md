@@ -287,3 +287,11 @@ The approval of helper agents is how TaskCrew does it, and another extension may
 
 - A protection that crashes lets the call through with a warning, although pi's own default is to block it.
 - The stop gate does not act on a run in pi that ends with an error or that you abort; that uses none of its 3 blocks.
+
+### Background waits in pi
+
+Before checking an attempted stop in the main session, Hewpin emits `background:will-resume` on `pi.events` with `{ sessionId, respond }`. An extension that owns the work can listen with `pi.events.on` and call `respond({ willResume: true })` synchronously, before the event dispatch returns. A late reply, a malformed reply, a negative reply or no reply leaves the stop gate unchanged unless another extension confirms the wait.
+
+Confirm only if your extension will automatically start a follow-up turn in that live session on its current conversation branch. That includes background helpers and commands, even ones moved to the background automatically, and results ready but not yet delivered. Check the session and branch against the same ownership rules you use to deliver the result. A saved acknowledgement or a task in another session or branch is not enough.
+
+A confirmation applies only to that stop check. It spends none of the three stop blocks and does not record a passing verdict. When no extension confirms a wait, the normal review requirement applies.
