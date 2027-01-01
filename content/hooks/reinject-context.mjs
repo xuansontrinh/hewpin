@@ -5,6 +5,7 @@ import {
   HEWPIN_COMMAND,
   HEWPIN_PATH,
   MAX_BUFFER,
+  SESSION_ENV,
   USER_MESSAGES_RULES,
   allow,
   contextArgs,
@@ -53,7 +54,16 @@ try {
   // Run through the state tool, which alone picks the slice.
   const inPi = tool === 'pi';
   const command = [HEWPIN_PATH, ...args, '--restore', ...(inPi ? ['--whole'] : [])];
-  const r = spawnSync(process.execPath, command, { cwd, encoding: 'utf8', maxBuffer: MAX_BUFFER });
+  const env = { ...process.env };
+  if (SESSION_ENV[tool] && input.session_id) {
+    for (const name of Object.values(SESSION_ENV)) delete env[name];
+    env[SESSION_ENV[tool]] = input.session_id;
+  }
+  if (inPi) {
+    delete env.HEWPIN_PI_CONVERSATION;
+    if (input.conversation) env.HEWPIN_PI_CONVERSATION = JSON.stringify(input.conversation);
+  }
+  const r = spawnSync(process.execPath, command, { cwd, env, encoding: 'utf8', maxBuffer: MAX_BUFFER });
   if (r.status !== 0) throw new Error(r.error?.message ?? r.stderr);
   const context = r.stdout.trimEnd();
   const closing = `Write every message to the user by ${USER_MESSAGES_RULES}; read it again before your next one.`;

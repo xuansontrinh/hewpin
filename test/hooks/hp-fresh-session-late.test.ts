@@ -4,35 +4,33 @@ import { answerMinor, finalReview, ONE_PICKED, passedSlices, reviewRound } from 
 
 const NEARLY_FULL = () => claudeSession().at(390_000);
 
-const SIZES: [size: string, env: () => NodeJS.ProcessEnv][] = [
-  ['nearly full', NEARLY_FULL],
-  ['of unknown size', () => NO_CONVERSATION],
-];
-
-describe.each(SIZES)('after the last review of a large task has passed, in a conversation %s', (_size, env) => {
+describe.each([
+  { size: 'nearly full', env: NEARLY_FULL, ask: true },
+  { size: 'of unknown size', env: () => NO_CONVERSATION, ask: false },
+])('after the last review of a large task has passed, in a conversation $size', ({ env, ask }) => {
   const asks = (repo: string, stage: string): boolean => freshSession(repo, stage, env()).ask;
 
   it('does not ask before Done', () => {
     expect(asks(finalReview(true, 'pass').repo, 'done')).toBe(false);
   });
 
-  it('does not ask while picked minor findings are fixed, also in their fix rounds', () => {
+  it('asks only for a known-long conversation during picked minor fixes and their fix rounds', () => {
     const s = finalReview(true, 'pass');
     answerMinor(s, ONE_PICKED);
-    expect(asks(s.repo, 'build')).toBe(false);
-    expect(asks(s.repo, 'review')).toBe(false);
+    expect(asks(s.repo, 'build')).toBe(ask);
+    expect(asks(s.repo, 'review')).toBe(ask);
     reviewRound(s, 'fail', 2, 'whole');
-    expect(asks(s.repo, 'build')).toBe(false);
-    expect(asks(s.repo, 'review')).toBe(false);
+    expect(asks(s.repo, 'build')).toBe(ask);
+    expect(asks(s.repo, 'review')).toBe(ask);
     reviewRound(s, 'pass', 3, 'whole');
     expect(asks(s.repo, 'done')).toBe(false);
   });
 
-  it('does not ask when a picked minor finding sends the tests back to Test', () => {
+  it('asks only for a known-long conversation when a picked finding sends the task back to Test', () => {
     const s = finalReview(true, 'pass');
     answerMinor(s, ONE_PICKED);
     s.hp('reopen', 'test', 'picked minor finding in a locked test');
-    for (const stage of ['test', 'build', 'review']) expect(asks(s.repo, stage), stage).toBe(false);
+    for (const stage of ['test', 'build', 'review']) expect(asks(s.repo, stage), stage).toBe(ask);
   });
 
   it('asks again after a go-back to Plan, until the last review passes again', () => {

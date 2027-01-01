@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { holds, WINDOW } from '../pi-conversation-fixtures.js';
+import { TOLD_TO_WAIT } from './answered-question-fixtures.js';
 import { contextTask, expectParts } from './context-fixtures.js';
+import { freshSession, piShellAt } from './conversation-fixtures.js';
 import { COMPACTIONS, contentCopy, expectNoTrouble, occurrences, startingContext, startPi } from './fake-pi.js';
 import { makeRepo } from './helpers.js';
 import { hp } from './hp-save-helpers.js';
+import { hp as hpInSession } from './session-fixtures.js';
 
 const ROLES = ['tester', 'implementer', 'reviewer'];
 
@@ -54,6 +58,23 @@ it('a compaction at the end of a run does not start the model while the task wai
   await pi.compact('at the end of a run');
   expect(pi.modelCalls).toHaveLength(2);
   expect(pi.modelCalls[1]).toContain(startingContext(copy, repo, 'main'));
+});
+
+it.each([50_000, null])('rechecks a pending offer when pi restores context at %s tokens', async (tokens) => {
+  const { repo } = contextTask('test');
+  const sessionId = 'pending-offer';
+  const env = piShellAt(200_000, WINDOW - 16_384, sessionId);
+  expect(freshSession(repo, 'build', env).ask).toBe(true);
+  hpInSession(repo, ['await-user', 'fresh session offer'], env);
+  const pi = await startPi(repo, { sessionId });
+  pi.model = { provider: 'openai', id: 'gpt-6-luna', contextWindow: WINDOW };
+  holds(pi, tokens);
+  pi.branch = [{ type: 'compaction' }];
+  await pi.compact('while idle');
+  const restored = pi.modelCalls[pi.callsBeforeCompaction]!;
+  if (tokens === null) expectParts(restored, ['fresh session offer', TOLD_TO_WAIT], ['Continue /hewpin-build']);
+  else expectParts(restored, ['Continue /hewpin-build', 'no answer is needed'], [TOLD_TO_WAIT]);
+  expectNoTrouble(pi);
 });
 
 it('a compaction without a task adds nothing', async () => {

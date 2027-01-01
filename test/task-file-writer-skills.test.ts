@@ -23,7 +23,6 @@ const WRITER_STEPS: Record<string, RegExp[]> = {
     hp(`section Goal`),
     hp(`section ${name('Bug report')}`),
     hp(`section ${name('Root cause')}`),
-    hp(`section ${name('Notes for Done')}`),
     hp('set tier'),
     hp('set plan confirmed'),
     hp('set status dropped[^\\n]*--file'),

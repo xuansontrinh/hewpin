@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { nextStep } from './context-fixtures.js';
 import { briefSlice, lastEvent, reviewingOfFour } from './reopen-slice-fixtures.js';
 
 type Session = ReturnType<typeof reviewingOfFour>;
@@ -52,6 +53,20 @@ describe('a go-back over several slices until each is marked passed', () => {
   it('keeps the slice of a failed review whose mark stayed passed through a pull', () => {
     const s = failedPullReview();
     expectGoBackScope(s, 'The tests of slice S1 are wrong', 'S1');
+  });
+
+  it('resumes at the pending slice commit and advances only after re-marking all of the reopened slices', () => {
+    const s = reviewingOfFour(3);
+    s.hp('reopen', 'test', '--slice', 'S1,S2', 'The pulled tests cover both slices');
+    s.hp('stage', 'review');
+    s.hp('verdict', 'pass', '--round', '1');
+    expect(nextStep(s.repo)).toContain('After a pass');
+    s.hp('mark', 'S1', 'passed');
+    expect(briefSlice(s.repo, 'reviewer')).toBe('S1,S2');
+    expect(nextStep(s.repo)).toContain('After a pass');
+    s.hp('mark', 'S2', 'passed');
+    expect(nextStep(s.repo)).toMatch(/Continue \/hewpin-build/);
+    expect(briefSlice(s.repo, 'implementer')).toBe('S3');
   });
 
   it('keeps the slice of a pull go-back when the next Build goes back again without --slice', () => {

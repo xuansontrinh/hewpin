@@ -4,14 +4,9 @@ import { lines, readSkill } from './helpers.js';
 describe('the Review skill after a pass', () => {
   const body = readSkill('review');
 
-  it('marks every slice of the scope passed and builds a remaining tested slice before any todo slice', () => {
-    const line = lines(body, /for every slice in the scope/)[0];
-    const tested = line.indexOf('a `[tested]` slice remains');
-    const todo = line.indexOf('else a `[todo]` slice remains');
-    expect(line).toContain('mark S<n> passed');
-    expect(tested).toBeGreaterThan(-1);
-    expect(todo).toBeGreaterThan(tested);
-    expect(line.slice(tested, todo)).toContain('/hewpin-build');
+  it('marks every slice of the scope passed before handing off', () => {
+    const line = lines(body, /for every slice in the scope/)[0]!;
+    expect(line).toMatch(/mark S<n> passed.*for every slice in the scope.*Then use the fresh session offer/);
   });
 
   it('moves the task to a remaining tested slice before any todo slice when it makes the fresh session offer', () => {

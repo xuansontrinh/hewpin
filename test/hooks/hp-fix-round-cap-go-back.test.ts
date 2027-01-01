@@ -71,6 +71,8 @@ describe('a session that starts while the task waits at the fix-round cap', () =
 describe('a session that starts while the task waits on deviations in Build', () => {
   it('asks only about those no decision settles', () => {
     const [step] = lines(sectionOf(readSkill('build'), 'Setup'), /It waits for the user on the deviations/);
-    expect(step).toMatch(/step 4 of Steps: ask only about those no recorded decision settles/);
+    expect(step).toMatch(
+      /step 4 of Steps\..*Ask only about deviations that no recorded decision or new work item settles/,
+    );
   });
 });

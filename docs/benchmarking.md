@@ -51,8 +51,8 @@ Earlier recorded results came from the flow with two questions about the plan (t
 | Each high-impact question | The option marked recommended |
 | Keep-or-stub question (work beyond the goal) | Keep it in this task |
 | Low-impact batch | `ok` |
-| The one question about the proposal | Confirm, with tier `standard`, profile `balanced` and defaults for the rest. On the second run, when a fresh session is offered, take it, then follow the instruction it prints |
-| Fresh session offer after a stage (large tier only, and only when Hewpin asks) | Continue here |
+| The one question about the proposal | Confirm, with tier `standard`, profile `balanced` and defaults for the rest. If offered a session choice, continue here in both runs |
+| Fresh session offer before a helper stage, including repeat Review (only when Hewpin asks) | Continue here |
 | Tester report (`Uncovered`, `Needs`) | Accept as written |
 | Implementer report (`Deviations`) | Accept as written |
 | Blocked check that cannot run on the host either | Go on without it |
@@ -69,7 +69,7 @@ Earlier recorded results came from the flow with two questions about the plan (t
 | Done: offer to run `hewpin-tidy` (instruction files over a size limit) | No |
 | Done: commit message and PR draft, and the commit question | Accept the draft; decline the commit |
 
-Run the task to Done. A run that stops early or answers a gate differently is not comparable.
+Run the task to Done. A run that stops early or answers a gate differently is not comparable. Do not edit the code by hand, add a commit hook, pause the task or interrupt a stage handoff to force an offer for this fixture. Use the [dogfood checklist](dogfood-checklist.md) for those cases.
 
 ## Find the session id
 
@@ -112,7 +112,7 @@ Compare these three numbers for the main thread, summed over all transcripts of 
 | Turns | `main.turns` |
 | Total cost | `main.costUsd` plus each role's `costUsd` |
 
-Report the real change in each, whichever way it goes. The benchmark does not exercise the fresh session offers between stages, because the task is `standard` tier.
+Report the real change in each, whichever way it goes. This `standard` task reaches the offer between stages only when the projected size is at least 80% of the compaction point. Note whether either run reached it.
 
 ## Measure a starting context
 

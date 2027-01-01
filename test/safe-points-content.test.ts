@@ -32,22 +32,28 @@ describe('safe points in the skills', () => {
     expect(reviewAfterPass).toContain('hewpin.mjs" stage test');
   });
 
-  it('advances to Test before the turn ends', () => {
-    expect(planConfirm).toContain('hewpin.mjs" stage test');
+  it('advances from Plan to Test through the shared handoff before the turn ends', () => {
+    expect(planConfirm).toContain('follows "Fresh session offer" in `hewpin-flow` with Test as the next stage');
+    const stage = flowOffer.indexOf('hewpin.mjs" stage <test|build|review|done>');
+    expect(stage).toBeGreaterThan(-1);
+    expect(stage).toBeLessThan(flowOffer.indexOf('hewpin.mjs" await-user'));
   });
 
   it('writes Notes for Done before a reset and Done reads them', () => {
-    expect(planConfirm).toContain('section "Notes for Done" --append');
     expect(flowOffer).toContain('section "Notes for Done" --append');
     expect(done).toContain('## Notes for Done');
     expect(done.split('## 1. Knowledge')[1]!.split('## 2.')[0]).toContain('## Notes for Done');
   });
 
   it('writes the notes before the stage is advanced', () => {
-    for (const s of [planConfirm, flowOffer]) {
-      expect(s.indexOf('section "Notes for Done"')).toBeGreaterThan(-1);
-      expect(s.indexOf('section "Notes for Done"')).toBeLessThan(s.indexOf('hewpin.mjs" stage '));
-    }
+    expect(flowOffer.indexOf('section "Notes for Done"')).toBeGreaterThan(-1);
+    expect(flowOffer.indexOf('section "Notes for Done"')).toBeLessThan(flowOffer.indexOf('hewpin.mjs" stage '));
+  });
+
+  it('saves Notes for Done and missing decisions before a standard Plan switch', () => {
+    expect(flowOffer).toMatch(
+      /before switching immediately after Plan at any other tier, save Notes for Done and missing decisions/i,
+    );
   });
 
   it('saves the handoff note of a large task before the plan confirmation asks', () => {
@@ -62,22 +68,19 @@ describe('safe points in the skills', () => {
   });
 
   it('moves a small feature from Plan to Build and every other task to Test', () => {
-    expect(flowOffer).toContain('After Plan, Build for a small feature and Test for every other task');
+    expect(flowOffer).toMatch(/after Plan, Build for a small feature and Test for every other task/i);
   });
 
-  it('sends tests that Review returned after a pull back to Review, not to Build', () => {
-    const marker = 'then back to Review';
-    expect(review).toContain(`hewpin.mjs" reopen test "<the pull decision in words>; ${marker}"`);
-    expect(readSkill('test')).toMatch(new RegExp(`${marker}[^\\n]*the next stage is Review`));
-    expect(flowOffer).toContain('Build after Test (Review, when Review sent the tests there after a pull)');
+  it('sends tests that Review returned after a pull back to the recorded stage', () => {
+    expect(readSkill('test')).toContain('use `pullTest.returnStage` instead of assuming Build');
+    expect(flowOffer).toContain('Build after Test (the recorded return stage after a pull)');
   });
 
   it('tells the user what to type', () => {
-    for (const s of [planConfirm, flowOffer]) expect(s).toContain('`/clear`, then `/hewpin-flow`');
+    expect(flowOffer).toContain('`/clear`, then `/hewpin-flow`');
   });
 
   it('carries on in the same session if the user does not clear', () => {
-    expect(planConfirm).toMatch(/same session[^\n]*continue with `\/hewpin-test`/);
     expect(flowOffer).toMatch(/same session[^\n]*continue with the next stage/);
   });
 

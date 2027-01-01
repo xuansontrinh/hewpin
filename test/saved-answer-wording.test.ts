@@ -84,8 +84,8 @@ describe.each(['flow', 'plan', 'fix'])('a goal intake in the %s skill', (name) =
 });
 
 describe('the fresh session offer', () => {
-  it('says why a new session does not need the answer', () => {
-    const step = onlyLine(sectionOf(readSkill('flow'), 'Fresh session offer'), '- Continue here');
-    expect(step).toMatch(/not saved[^.]*new session[^.]*goes on with the next stage/);
+  it('saves the choice while the task still waits and does not ask again', () => {
+    const step = onlyLine(sectionOf(readSkill('flow'), 'Fresh session offer'), 'while the task still waits');
+    expect(step).toMatch(/record the choice.*save answer.*already saved, do not ask or save it again/);
   });
 });

@@ -1,30 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { lines, readRepoFile, readSkill } from './helpers.js';
+import { lines, readRepoFile, readSkill, sentences } from './helpers.js';
 
 const OFFER = /fresh (session|context)/i;
-const EVERY_STAGE = /\b(every|each|any) stage\b/i;
 const flow = readSkill('flow');
 const offer = flow.split(/\n(?=## )/).find((s) => s.includes('hewpin.mjs" save note')) ?? '';
 const section = (text: string, heading: RegExp) =>
   text.split(/\n(?=## )/).find((s) => heading.test(s.split('\n')[0]!))!;
 const workflow = readRepoFile('docs/workflow.md');
 
-describe('fresh session offer on a large task', () => {
-  it('asks after a stage whether to continue here or in a fresh session when the conversation is long or its size unknown', () => {
-    expect(offer).toMatch(/\blarge\b/i);
-    expect(offer).toMatch(EVERY_STAGE);
-    expect(offer).toMatch(/continue here/i);
-    expect(offer).toMatch(OFFER);
-    expect(offer).toContain('hewpin.mjs" await-user');
+describe('the shared fresh session offer after a stage', () => {
+  it('covers the handoff from Plan, Test, Build and Review', () => {
+    expect(offer).toMatch(/handoff from Plan, Test, Build or Review/);
+  });
+
+  it('records and reuses the proposal’s session choice only at the handoff immediately out of Plan', () => {
+    const [flags] = sentences(offer).filter((sentence) => sentence.includes('`--handoff here` or `--handoff fresh`'));
+    expect(flags).toMatch(
+      /handoff immediately out of Plan.*proposal already chose.*`--handoff here` or `--handoff fresh`/,
+    );
+    const [reuse] = sentences(offer).filter((sentence) => /reuse its answer below/.test(sentence));
+    expect(reuse).toMatch(/handoff immediately out of Plan.*proposal already asked.*reuse its answer below/);
+  });
+
+  it('asks at a later handoff when its own size check says to, even if Plan already asked', () => {
+    expect(
+      lines(offer, /when `ask` is true and no choice was reused/i, 'await-user "fresh session offer"'),
+    ).toHaveLength(1);
   });
 
   it('saves the handoff note before it waits for the answer', () => {
     expect(offer.indexOf('hewpin.mjs" save note')).toBeGreaterThan(-1);
-    expect(offer.indexOf('hewpin.mjs" save note')).toBeLessThan(offer.indexOf('hewpin.mjs" await-user'));
+    expect(offer.indexOf('hewpin.mjs" save note')).toBeLessThan(offer.indexOf('hewpin.mjs" stage '));
   });
 
-  it('moves the task to the next stage so a new session starts there', () => {
-    expect(offer).toContain('hewpin.mjs" stage ');
+  it('records the wait with the stage move and does not repeat either command after reopening Test', () => {
+    expect(offer).toContain('hewpin.mjs" stage <test|build|review|done> --handoff check');
+    expect(offer).toMatch(/`resume && reopen`[^.]*`--handoff check` for Test/);
+    expect(offer).toMatch(/reopen test` already moved the stage, use its output instead of running `stage` again/);
+    expect(offer).toMatch(/await-user "fresh session offer"`\. Do not repeat that command/);
+  });
+
+  it.each([
+    ['flow', 1],
+    ['build', 2],
+    ['review', 3],
+    ['done', 1],
+  ])('passes --handoff check whenever %s reopens Test', (skill, count) => {
+    const commands = lines(readSkill(skill), /hewpin\.mjs" reopen (?:test|<plan\|test>) /);
+    expect(commands).toHaveLength(count);
+    for (const command of commands) {
+      expect(command).toMatch(
+        /reopen (?:test [^`]* --handoff check\b[^`]*`|<plan\|test> [^`]*`[^.]*`--handoff check` for Test only\b)/,
+      );
+    }
   });
 
   it.each(['test', 'build', 'review'])('is made when the %s stage ends', (name) => {
@@ -36,31 +64,24 @@ describe('fresh session offer on a large task', () => {
   });
 });
 
-describe('fresh session on a small or standard task', () => {
-  it('is one line saying it is safe to switch now, without a stop', () => {
-    expect(lines(flow, /safe to switch/i, /\bsmall\b/i, /\bstandard\b/i, /\b(no|not|never|without)\b/i)).not.toEqual(
-      [],
-    );
-  });
-});
-
 describe('fresh session offer in the gate lists and docs', () => {
   it('is listed among the flow gates', () => {
-    expect(lines(section(flow, /^## Gates/), OFFER, /\blarge\b/i, EVERY_STAGE)).not.toEqual([]);
+    expect(lines(section(flow, /^## Gates/), OFFER, /before Test, Build or Review/, /`ask: true`/)).not.toEqual([]);
   });
 
   it('is listed where the workflow docs say Hewpin stops', () => {
-    expect(lines(section(workflow, /stops and waits for you/), OFFER, /\blarge\b/i, EVERY_STAGE)).not.toEqual([]);
+    expect(lines(section(workflow, /stops and waits for you/), OFFER, /before Test, Build or Review/)).not.toEqual([]);
   });
 
   it('is explained in the workflow docs for every task size', () => {
     const fresh = section(workflow, /^## .*fresh (session|context)/i);
-    expect(fresh).toMatch(EVERY_STAGE);
-    expect(fresh).toMatch(/safe to switch/i);
+    expect(lines(fresh, /on any tier/, /before starting the next helper/)).not.toEqual([]);
   });
 
   it('is checked in the dogfood checklist', () => {
-    expect(lines(readRepoFile('docs/dogfood-checklist.md'), OFFER, /\blarge\b/i, EVERY_STAGE)).not.toEqual([]);
+    expect(
+      lines(readRepoFile('docs/dogfood-checklist.md'), OFFER, /any tier/i, /no helper starts before you answer/i),
+    ).not.toEqual([]);
   });
 
   it('has a row in the benchmark answer sheet', () => {

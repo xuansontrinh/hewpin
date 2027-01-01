@@ -25,6 +25,7 @@ describe('minor fixes line', () => {
 
     s.hp('stage', 'review');
     s.hp('verdict', 'pass', '--round', '2');
+    for (const slice of ['S1', 'S2']) s.hp('mark', slice, 'passed');
     const wholeBranch = s.hp('stage', 'review');
 
     expect(wholeBranch.filter((l) => l.includes('minor fixes'))).toEqual([]);

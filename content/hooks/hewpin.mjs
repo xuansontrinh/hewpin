@@ -24,11 +24,13 @@ import { isatty } from 'node:tty';
 import { fileURLToPath } from 'node:url';
 import {
   CODEX_REVIEW_WAIT,
+  FRESH_SESSION_OFFER,
   GOAL_INTAKE_WAIT,
   ICON_PREFIX,
   OVERRIDE_WAIT,
   PROFILES,
   REMOTE_WAIT,
+  SWITCH_SESSION_WAIT,
   TASK_FILE_ICONS,
   WORKTREE_INSTALL,
   checkoutStat,
@@ -127,6 +129,7 @@ import {
 } from './task-folder.mjs';
 import {
   CAP_WAITS,
+  PLAN_PROPOSAL_WAIT,
   answersText,
   contextParts,
   findingsOf,
@@ -136,7 +139,7 @@ import {
 } from './context.mjs';
 import { agentMissing, claudeArgs, claudeNotReady, claudeResult, refusedReport } from './claude-run.mjs';
 import { instructionsReport } from './instruction-files.mjs';
-import { readConversation } from './conversation.mjs';
+import { conversationSession, readConversation } from './conversation.mjs';
 
 const STAGES = ['plan', 'test', 'build', 'review', 'done'];
 const BRIEF_STAGES = { tester: 'test', implementer: 'build', reviewer: 'review' };
@@ -772,17 +775,24 @@ const PROGRESS_CLOSE = '<!-- /hewpin progress -->';
 // Markers only count at a line start, so a decision that quotes them in running text is never taken for the block.
 const PROGRESS_BLOCK = /^<!-- (hewpin|loopwright) progress[^\r\n]*-->[\s\S]*?^<!-- \/\1 progress -->/m;
 
-/**
- * The slices the last go-back recorded, which hold until a passing verdict after it and every one of them marked
- * passed (a stale verdict is reviewed again before the marks); undefined when none holds.
- */
+/** The slices held by the last go-back until its review and slice marks are settled. */
 function reopenedSlices(history, marks) {
   const back = history.findLastIndex((e) => e.event === 'reopen');
   const recorded = history[back]?.slice;
-  const released =
-    history.slice(back).some((e) => e.event === 'verdict' && e.detail.startsWith('pass')) &&
-    recorded?.split(',').every((id) => marks.get(id) === 'passed');
-  return released ? undefined : recorded;
+  if (!recorded) return undefined;
+  const at = history.findLastIndex((e, i) => i > back && e.event === 'verdict' && e.slice === recorded);
+  const verdict = history[at];
+  if (!verdict?.detail.startsWith('pass')) return recorded;
+  // A pull can reopen slices whose marks already say passed. Only marks after this review settle its commit step.
+  const marked = new Set(
+    history
+      .slice(at + 1)
+      .filter((e) => e.event === 'slice-passed')
+      .map((e) => e.detail),
+  );
+  return recorded.split(',').every((id) => marks.get(id) === 'passed' && (!verdict.needsSliceMarks || marked.has(id)))
+    ? undefined
+    : recorded;
 }
 
 /**
@@ -894,8 +904,7 @@ function minorFixesEvents(history, text) {
   return events.length ? new Set(events) : undefined;
 }
 
-// A large task asks about a fresh session from this share of the limit, the expected growth counted.
-const ASK_PERCENT = 70;
+const ASK_PERCENT = 80;
 const GROWTH_PER_STAGE = 20_000;
 // From the stage that begins to the Review of its slice; Plan and Test have all three before them.
 const STAGES_LEFT = { build: 2, review: 1, done: 1 };
@@ -925,16 +934,40 @@ function stageGrowths(history) {
 /** What `stage` tells the skills about a fresh session: whether to ask, and what that goes by. */
 function freshSession(state, stage, text, { tokens, limit, unknown }) {
   const history = taskHistory(state);
+  if (unknown) {
+    const late =
+      history.findLastIndex(finalPass(text)) >
+      history.findLastIndex((e) => e.event === 'reopen' && e.detail === 'plan');
+    const ask = stage !== 'done' && settingValue(header(text), 'tier') === 'large' && !late;
+    return { ask, long: null, reason: unknown };
+  }
   const measured = stageGrowths(history);
   const perStage = measured.length < 3 ? GROWTH_PER_STAGE : measured.reduce((a, b) => a + b) / measured.length;
   const expectedTokensUsed = tokens + Math.round((STAGES_LEFT[stage] ?? 3) * perStage);
-  const long = unknown ? null : expectedTokensUsed * 100 >= limit * ASK_PERCENT;
-  // Once the last review has passed, only picked minor findings and Done are left, until a go-back to Plan.
-  const late =
-    history.findLastIndex(finalPass(text)) > history.findLastIndex((e) => e.event === 'reopen' && e.detail === 'plan');
-  const ask = settingValue(header(text), 'tier') === 'large' && !late && long !== false;
-  if (unknown) return { ask, long, reason: unknown };
-  return { ask, long, currentTokensUsed: tokens, expectedTokensUsed, compactsAt: limit };
+  const long = expectedTokensUsed * 100 >= limit * ASK_PERCENT;
+  return { ask: stage !== 'done' && long, long, currentTokensUsed: tokens, expectedTokensUsed, compactsAt: limit };
+}
+
+function recordWait(state, reason) {
+  state.awaitingUser = reason;
+  if (reason === FRESH_SESSION_OFFER || reason === SWITCH_SESSION_WAIT) state.offerOrigin = { ids: shellSessions() };
+  note(state, 'await-user', reason);
+}
+
+function recordHandoff(state, text, conversation, choice) {
+  const estimate = freshSession(state, state.stage, text, conversation);
+  if (choice === 'check' && estimate.ask) recordWait(state, FRESH_SESSION_OFFER);
+  if (choice === 'fresh') recordWait(state, SWITCH_SESSION_WAIT);
+  return choice === 'here' || choice === 'fresh' ? { ...estimate, ask: false } : estimate;
+}
+
+/** Whether the saved handoff can proceed without an answer in this session. */
+function skipFreshSessionOffer(wait, estimate) {
+  if (wait.answered) return false;
+  if (estimate.long !== null) return !estimate.long;
+  const session = conversationSession();
+  const origin = wait.offerOrigin?.ids;
+  return Boolean(session && origin?.length && !origin.includes(session));
 }
 
 /**
@@ -960,7 +993,7 @@ function nextStage(dir, state, text) {
   const marks = sliceMarks(sliceEntries(text));
   if (state.stage === 'test') {
     // Going back to Test leaves the marks alone, so they do not show whether its tests are finished.
-    if (openReopen(state)?.target === 'test') return 'test';
+    if (state.pullTest || openReopen(state)?.target === 'test') return 'test';
     const scope = currentSlice(text, history, 'build')?.split(',');
     return scope?.every((id) => marks.get(id) === 'tested') ? 'build' : 'test';
   }
@@ -989,11 +1022,12 @@ function nextStage(dir, state, text) {
     const answered = answeredGoBack(log);
     if (answered) return `goBack${answered}`;
     if (last.detail.startsWith('fail')) return 'build';
-    if (state.verdict?.fingerprint !== fingerprint(cwd, state.baseCommit)) return 'review';
+    if (state.verdict?.fingerprint !== fingerprint(cwd, state.baseCommit)) return 'reviewAgain';
     if (!marks.size || last.slice === WHOLE_BRANCH) {
       const picked = pickedMinors(text);
       return picked && !picked.closing ? 'picked' : 'done';
     }
+    if (reopenedSlices(history, marks)) return 'reviewPassed';
     if (!last.slice?.split(',').every((id) => marks.get(id) === 'passed')) return 'review';
     const left = [...marks.values()];
     return left.includes('tested') ? 'build' : left.includes('todo') ? 'test' : 'review';
@@ -1088,15 +1122,20 @@ function saveAnswer({ dir, state }, text) {
 }
 
 /** A saved answer is only for a session that ends before the step it answers has run. */
-const dropAnswers = (dir, state) => rmSync(savedFile(dir, state.task, 'answers'), { force: true });
+function dropAnswers(dir, state, keep) {
+  if (keep) {
+    const { answers = [] } = readSaved(dir, state.task, 'answers') ?? {};
+    const kept = answers.filter(keep);
+    if (kept.length) {
+      if (kept.length < answers.length) writeSaved(dir, state.task, 'answers', { answers: kept });
+      return;
+    }
+  }
+  rmSync(savedFile(dir, state.task, 'answers'), { force: true });
+}
 
 /** The yes to a remote operation ends with its wait, however that ends, so the operation is never carried out twice. */
-function dropRemoteYes(dir, state) {
-  const { answers = [] } = readSaved(dir, state.task, 'answers') ?? {};
-  const kept = answers.filter((a) => a.wait !== REMOTE_WAIT);
-  if (!kept.length) dropAnswers(dir, state);
-  else if (kept.length < answers.length) writeSaved(dir, state.task, 'answers', { answers: kept });
-}
+const dropRemoteYes = (dir, state) => dropAnswers(dir, state, (a) => a.wait !== REMOTE_WAIT);
 
 /** Each reviewer pass of a round saves on its own, so a later pass must not drop the findings of an earlier one. */
 function saveText({ dir, state }, kind, value) {
@@ -1325,12 +1364,16 @@ function activeState(file) {
   return state?.task && resolve(dir, state.task) === file ? state : null;
 }
 
-/** A writer command's edit; the active task's progress block is rewritten in the same write, any other file keeps its block. `marksPassed`: it marks a slice as passed. */
-function editTask(file, change, marksPassed) {
+/** A writer command's edit; the active task's progress block is rewritten in the same write, any other file keeps its block. */
+function editTask(file, change, passedSlice) {
   const state = activeState(file);
   if (!state) return rewriteTask(file, change);
-  const reviewPassed = marksPassed && lastOutcome(state)?.detail.startsWith('pass');
+  const verdict = passedSlice && lastOutcome(state);
+  const reviewPassed = verdict?.detail.startsWith('pass');
+  const confirmsPass = reviewPassed && verdict.needsSliceMarks && verdict.slice.split(',').includes(passedSlice);
+  if (confirmsPass) noteBeforeAnswer(state, 'slice-passed', passedSlice);
   rewriteTask(file, (t) => withProgress(change(t), state), finishedIn(state), reviewPassed);
+  if (confirmsPass) writeState(hewpinPath(cwd), worktreeId(cwd), state);
 }
 
 /** Where a task is, `plan-0` for one without a state: its stage, and how many stages and review rounds have begun. */
@@ -1657,6 +1700,7 @@ function clearWaits(state) {
   delete state.awaitingUser;
   delete state.question;
   delete state.answered;
+  delete state.offerOrigin;
   delete state.setAside;
 }
 
@@ -1886,7 +1930,14 @@ function pauseTask(dir, id, state, reason, stashChanges) {
 
 /** An approved edit of a locked test ends when the task moves to another stage. */
 function moveStage(state, name) {
-  if (name !== state.stage) for (const l of state.lockedTests ?? []) delete l.approved;
+  if (name === state.stage) return;
+  if (name === 'test' && ['build', 'review'].includes(state.stage) && state.pulledReason) {
+    const paths = pendingPulledLocks(state);
+    if (paths.length) {
+      state.pullTest = { paths, reason: state.pulledReason, returnStage: state.stage, since: state.history.length };
+    }
+  } else if (state.stage === 'test') delete state.pullTest;
+  for (const l of state.lockedTests ?? []) delete l.approved;
   state.stage = name;
 }
 
@@ -1945,6 +1996,34 @@ function pulledLockedTests(state, from, to) {
   }
 }
 
+function pendingPulledLocks(state) {
+  if (!state?.pulledSnapshot?.length) return [];
+  const top = gitTopLevel(cwd);
+  const relocked = new Set(
+    state.history
+      .slice(state.baseMovedAt ?? 0)
+      .filter((e) => e.event === 'lock')
+      .map((e) => e.detail),
+  );
+  return state.lockedTests
+    .filter((l) => {
+      const abs = resolve(top, l.path);
+      return (
+        state.pulledSnapshot.includes(l.path) &&
+        !relocked.has(l.path) &&
+        existsSync(abs) &&
+        sha256File(abs) !== l.sha256
+      );
+    })
+    .map((l) => l.path);
+}
+
+function unfinishedPullLocks(state) {
+  const { paths, since } = state.pullTest;
+  const changes = state.history.slice(since).filter((e) => e.event === 'lock' || e.event === 'unlock');
+  return paths.filter((path) => changes.findLast((e) => e.detail === path)?.event !== 'lock');
+}
+
 /** The answered HEAD when it sits on the way from the base to `to`: those commits stay in the review. */
 const keptHead = (state, to) =>
   state.answeredHead && isAncestor(state.baseCommit, state.answeredHead) && isAncestor(state.answeredHead, to)
@@ -1955,6 +2034,7 @@ const keptHead = (state, to) =>
 function moveBase(state, head) {
   const files = pulledLockedTests(state, state.baseCommit, head);
   state.pulledSnapshot = files?.length ? files : undefined;
+  delete state.pulledReason;
   state.baseMovedAt = state.history.length;
   state.baseCommit = head;
 }
@@ -2105,6 +2185,7 @@ try {
         // The locked tests a pull changed, and where in the history the base moved, so a re-lock after it counts
         // as handled; both kept across restarts that leave the base alone.
         pulledSnapshot: pulledSnapshot?.length ? pulledSnapshot : undefined,
+        pulledReason: baseMoved ? undefined : kept.pulledReason,
         baseMovedAt: baseMoved ? (kept?.history?.length ?? 0) : kept.baseMovedAt,
         answeredHead: kept?.answeredHead,
         madeCommits: kept?.madeCommits,
@@ -2211,7 +2292,7 @@ try {
         if (reopens) refuseOverwrite(cmd, file, id);
         return marked;
       };
-      editTask(file, change, to === 'passed');
+      editTask(file, change, to === 'passed' ? id : undefined);
       const state = to === 'passed' && activeState(file);
       if (state) dropAnswers(hewpinPath(cwd), state); // The answer about the slice commit has no use after this.
       break;
@@ -2262,10 +2343,18 @@ try {
       break;
     }
     case 'stage': {
+      const handoff = flag(rest, '--handoff');
       const name = rest[0];
       refuseUnused(cmd, rest.slice(1));
       if (!STAGES.includes(name)) fail(`hewpin: invalid stage '${name ?? ''}' (one of ${STAGES.join(', ')})`);
+      if (handoff !== undefined && !['check', 'here', 'fresh'].includes(handoff))
+        fail('hewpin: stage: --handoff takes check, here or fresh');
       const { dir, id, state } = requireState();
+      if (
+        handoff &&
+        (name === 'plan' || (handoff !== 'check' && (state.stage !== 'plan' || !['test', 'build'].includes(name))))
+      )
+        fail('hewpin: stage: --handoff is for Test through Done; here and fresh are only for leaving Plan');
       const moves = name !== state.stage;
       moveStage(state, name);
       state.stopBlocks = 0;
@@ -2275,21 +2364,24 @@ try {
       const conversation = readConversation(cwd);
       const size = conversation.unknown ? undefined : conversation;
       note(state, 'stage', name, { slice: sliceFor(dir, state, name), size });
+      const file = join(dir, state.task);
+      const text = existsSync(file) ? readTaskText(file) : '';
+      const estimate = recordHandoff(state, text, conversation, handoff);
       writeState(dir, id, state);
       if (moves) dropAnswers(dir, state);
       else dropRemoteYes(dir, state);
-      const file = join(dir, state.task);
       const header = headerResult([setHeader(file, 'stage', name)]);
       refreshTaskFile(file, state);
-      const text = existsSync(file) ? readTaskText(file) : '';
-      out({ stage: name, header, freshSession: freshSession(state, name, text, conversation) });
+      out({ stage: name, header, awaitingUser: state.awaitingUser, freshSession: estimate });
       break;
     }
     case 'reopen': {
       const target = rest[0];
       if (target !== 'plan' && target !== 'test') fail('hewpin: usage: reopen <plan|test> "<reason>"');
       const named = flag(rest, '--slice');
+      const handoff = target === 'test' ? flag(rest, '--handoff') : undefined;
       refuseUnused(cmd, rest.slice(2));
+      if (handoff !== undefined && handoff !== 'check') fail('hewpin: reopen test: --handoff takes check');
       const reason = (rest[1] ?? '').trim();
       if (!reason) fail('hewpin: reopen requires a reason');
       const { dir, id, state } = requireState();
@@ -2309,8 +2401,8 @@ try {
       state.stopBlocks = 0;
       clearWaits(state);
       joinSession(state);
-      note(state, 'reopen', target, { slice: back });
-      state.history.at(-1).reason = reason;
+      note(state, 'reopen', target, { slice: back, reason });
+      const estimate = handoff && recordHandoff(state, text, readConversation(cwd), handoff);
       writeState(dir, id, state);
       dropAnswers(dir, state);
       // Both lines are attempted even if the first misses, so a partial header is still fixed.
@@ -2327,7 +2419,7 @@ try {
       set.push(tryRewrite(file, 'the go-back line', (t) => logGoBack(t, target, reason)));
       const header = headerResult(set);
       refreshTaskFile(file, state);
-      out({ stage: target, reopened: true, header });
+      out({ stage: target, reopened: true, header, awaitingUser: state.awaitingUser, freshSession: estimate });
       break;
     }
     case 'lock': {
@@ -2337,6 +2429,8 @@ try {
       const files = new Map(rest.map((p) => [repoRelative(cwd, p), p]));
       if (state.stage !== 'test' && !approvedEdit(state, [...files.keys()]))
         fail('hewpin: tests can only be locked in stage test, or after approve-edit in build or review');
+      if (state.pullTest && [...files.keys()].some((p) => !state.pullTest.paths.includes(p)))
+        fail('hewpin: lock: only the locked tests changed by the approved pull may be re-locked here');
       for (const [rel, p] of files) {
         const abs = isAbsolute(p) ? p : resolve(cwd, p);
         if (!existsSync(abs)) fail(`hewpin: cannot lock missing file ${p}`);
@@ -2360,6 +2454,8 @@ try {
       const paths = rest.map((p) => repoRelative(cwd, p));
       if (state.stage !== 'test' && !approvedEdit(state, paths))
         fail('hewpin: unlock only works in stage test, or after approve-edit in build or review');
+      if (state.pullTest && paths.some((p) => !state.pullTest.paths.includes(p)))
+        fail('hewpin: unlock: only the locked tests changed by the approved pull may be unlocked here');
       const notLocked = paths.filter((p) => !state.lockedTests.some((l) => l.path === p));
       if (notLocked.length) fail(`hewpin: unlock: not locked: ${notLocked.join(', ')}`);
       for (const p of paths) {
@@ -2425,14 +2521,21 @@ try {
       const { dir, id, state } = requireState();
       const flags = lockFlags(state.history);
       const items = [...rest.map((p) => repoRelative(cwd, p)), ...(restart ? ['--restart'] : [])];
-      const flagged = (item) =>
-        item === '--restart' ? flags.forcedRestartAfterBuild : flags.lockedAfterBuild.includes(item);
+      const pull = state.pullTest;
+      if (pull && reason !== pull.reason) fail('hewpin: accept-locks: use the recorded pull reason');
+      const unfinished = pull && unfinishedPullLocks(state);
+      const flagged = (item) => {
+        if (pull && (!pull.paths.includes(item) || unfinished.includes(item))) return false;
+        return item === '--restart' ? flags.forcedRestartAfterBuild : flags.lockedAfterBuild.includes(item);
+      };
       const accepted = items.filter(flagged);
       for (const item of accepted) {
         note(state, 'accept-locks', item);
         state.history.at(-1).reason = reason;
       }
-      if (accepted.length) writeState(dir, id, state);
+      const recordsPull = restart && state.pulledSnapshot?.length && !state.pulledReason;
+      if (recordsPull) state.pulledReason = reason;
+      if (accepted.length || recordsPull) writeState(dir, id, state);
       out({ accepted, notFlagged: items.filter((item) => !flagged(item)) });
       break;
     }
@@ -2449,6 +2552,7 @@ try {
       if (pulled) {
         const files = pulledLockedTests(state, keptHead(state, head) ?? state.baseCommit, head);
         state.pulledSnapshot = files?.length ? files : undefined;
+        state.pulledReason = state.pulledSnapshot && reason;
         state.baseMovedAt = state.history.length;
       }
       state.answeredHead = head;
@@ -2465,6 +2569,7 @@ try {
       const { dir, id, state } = requireState();
       const baseMoved = { from: state.baseCommit, to: gitOut(['rev-parse', 'HEAD']) };
       moveBase(state, baseMoved.to);
+      if (state.pulledSnapshot) state.pulledReason = reason;
       // A change review from the old snapshot would show the work just left out, so the next review is a full one. The
       // verdict stays: its fingerprint tells Done whether the change still is the reviewed one.
       delete state.reviewed;
@@ -2543,7 +2648,14 @@ try {
       const commit = head.slice(0, 7);
       noteBeforeAnswer(state, 'commit', commit, skipHooks ? { skippedHooks: true } : undefined);
       writeState(dir, id, state);
-      dropAnswers(dir, state);
+      // A pause commit can interrupt an approved proposal or a fresh session choice still to be acted on.
+      const offerOpen = [...setAsideWaits(state), state].some((w) => w.awaitingUser === FRESH_SESSION_OFFER);
+      dropAnswers(
+        dir,
+        state,
+        (a) =>
+          (state.stage === 'plan' && a.wait === PLAN_PROPOSAL_WAIT) || (offerOpen && a.wait === FRESH_SESSION_OFFER),
+      );
       process.stdout.write(`committed ${commit}\n`);
       if (rewritten) process.stdout.write(`hooks rewrote files after the review:\n${rewritten}\n`);
       break;
@@ -2569,10 +2681,13 @@ try {
       if (roundRaw === undefined || !Number.isInteger(round) || round < 0) fail('hewpin: verdict requires --round <n>');
       refuseUnused(cmd, rest);
       const { dir, id, state } = requireState();
+      const slice = sliceFor(dir, state, 'review');
+      const reopened = taskHistory(state).findLast((e) => e.event === 'reopen')?.slice;
+      const needsSliceMarks = (result === 'pass' && slice && slice === reopened) || undefined;
       state.verdict = { pass: result === 'pass', fingerprint: fingerprint(cwd, state.baseCommit), round };
       // The reviewed code as a git tree, so the next round can look only at what changed since (review-diff).
       try {
-        state.reviewed = { tree: flatTrees(cwd, [null]).trees[0], round, scope: sliceFor(dir, state, 'review') };
+        state.reviewed = { tree: flatTrees(cwd, [null]).trees[0], round, scope: slice };
       } catch (err) {
         delete state.reviewed;
         process.stderr.write(
@@ -2580,7 +2695,7 @@ try {
         );
       }
       clearWaits(state);
-      note(state, 'verdict', `${result} round ${round}`, { slice: sliceFor(dir, state, 'review') });
+      note(state, 'verdict', `${result} round ${round}`, { slice, needsSliceMarks });
       writeState(dir, id, state);
       dropAnswers(dir, state);
       refreshTaskFile(join(dir, state.task), state, state.verdict.pass);
@@ -2645,17 +2760,16 @@ try {
       const { dir, id, state } = requireState();
       const interrupts = aside || reason === GOAL_INTAKE_WAIT;
       if (interrupts && leavesWait(state)) break;
-      const { awaitingUser: open, question, answered } = state;
+      const { awaitingUser: open, question, answered, offerOrigin } = state;
       const waits = setAsideWaits(state);
       if (interrupts) {
         // An intake may start again before this task's question is answered.
         if (open && !(open === GOAL_INTAKE_WAIT && reason === open))
-          waits.push({ awaitingUser: open, question, answered });
+          waits.push({ awaitingUser: open, question, answered, offerOrigin });
       } else if (open === GOAL_INTAKE_WAIT) waits.pop(); // The task goes on, so its new wait replaces the one set aside.
       clearWaits(state);
       if (waits.length) state.setAside = waits;
-      state.awaitingUser = reason;
-      note(state, 'await-user', reason);
+      recordWait(state, reason);
       writeState(dir, id, state);
       if (!waits.some((w) => w.awaitingUser === REMOTE_WAIT)) dropRemoteYes(dir, state);
       refreshTaskFile(join(dir, state.task), state);
@@ -2804,7 +2918,12 @@ try {
       // interrupted is the open one.
       const waits = [...setAsideWaits(state), state]
         .filter((w) => w.awaitingUser && ![GOAL_INTAKE_WAIT, CODEX_REVIEW_WAIT].includes(w.awaitingUser))
-        .map(({ awaitingUser, question, answered }) => ({ awaitingUser, question, answered }));
+        .map(({ awaitingUser, question, answered, offerOrigin }) => ({
+          awaitingUser,
+          question,
+          answered,
+          offerOrigin,
+        }));
       clearWaits(state);
       Object.assign(state, waits.pop());
       if (waits.length) state.setAside = waits;
@@ -3053,25 +3172,8 @@ try {
         flags.lockedAfterBuild.length || flags.forcedRestartAfterBuild
           ? { lockedAfterBuild: flags.lockedAfterBuild, forcedRestartAfterBuild: flags.forcedRestartAfterBuild }
           : undefined;
-      const top = state?.pulledSnapshot?.length && gitTopLevel(cwd);
-      const relocked = new Set(
-        history
-          .slice(state?.baseMovedAt ?? 0)
-          .filter((e) => e.event === 'lock')
-          .map((e) => e.detail),
-      );
-      const pulledLocks = (state?.lockedTests ?? [])
-        .filter((l) => {
-          const abs = top && resolve(top, l.path);
-          return (
-            abs &&
-            state.pulledSnapshot.includes(l.path) &&
-            !relocked.has(l.path) &&
-            existsSync(abs) &&
-            sha256File(abs) !== l.sha256
-          );
-        })
-        .map((l) => l.path);
+      const pull = state?.pullTest;
+      const pulledLocks = pull ? unfinishedPullLocks(state) : pendingPulledLocks(state);
       const slice = state && BRIEF_STAGES[rest[0]] ? sliceFor(dir, state, BRIEF_STAGES[rest[0]]) : undefined;
       out({
         dir,
@@ -3084,6 +3186,7 @@ try {
         awaitingUser: state?.awaitingUser,
         flaggedLocks,
         pulledLocks: pulledLocks.length ? pulledLocks : undefined,
+        pullTest: pull && { paths: pull.paths, reason: pull.reason, returnStage: pull.returnStage },
         headMoved: state && movedHead(state),
         ownCommits: state ? ownCommits(state) : undefined,
         reopened: state ? openReopen(state) : null,
@@ -3128,7 +3231,16 @@ try {
       }
       const file = join(dir, state.task);
       const text = existsSync(file) ? readTaskText(file) : '';
-      const next = role === 'main' ? nextStage(dir, state, text) : undefined;
+      const offer =
+        role === 'main' && [...setAsideWaits(state), state].find((w) => w.awaitingUser === FRESH_SESSION_OFFER);
+      const offerEstimate =
+        offer && !offer.answered ? freshSession(state, state.stage, text, readConversation(cwd)) : undefined;
+      const skipOffer = !offer || skipFreshSessionOffer(offer, offerEstimate);
+      const switchPending =
+        role === 'main' &&
+        state.awaitingUser === SWITCH_SESSION_WAIT &&
+        state.offerOrigin?.ids.includes(conversationSession());
+      const next = role === 'main' ? (offer || switchPending ? state.stage : nextStage(dir, state, text)) : undefined;
       const context = startingContext({
         role,
         pass,
@@ -3136,8 +3248,11 @@ try {
         text,
         state,
         next,
+        skipOffer,
+        offerEstimate,
+        switchPending,
         // A go-back chosen in Review is Review's work until it has run.
-        slice: sliceFor(dir, state, BRIEF_STAGES[role] ?? (next?.startsWith('goBack') ? 'review' : next)),
+        slice: sliceFor(dir, state, BRIEF_STAGES[role] ?? (/^(goBack|review)/.test(next) ? 'review' : next)),
         wentBack: lastOutcome(state)?.event === 'reopen',
         point: stagePoint(state),
         saved: (kind) => readSaved(dir, state.task, kind),

@@ -2,6 +2,7 @@
 import {
   CODEX_REVIEW_WAIT,
   CODEX_REVIEW_WAIT_NOTE,
+  FRESH_SESSION_OFFER,
   GOAL_INTAKE_WAIT,
   ICON_PREFIX,
   HEWPIN_COMMAND,
@@ -16,6 +17,7 @@ import {
 } from './lib.mjs';
 import {
   FINISHED_ITEM,
+  HEADING_LINES,
   ID_SECTIONS,
   LATER_PICK,
   SETTING_KEYS,
@@ -55,12 +57,16 @@ const NEXT = {
   test: 'Continue /hewpin-test.',
   build: 'Continue /hewpin-build; locked tests must not be edited.',
   review: 'Continue /hewpin-review.',
+  reviewAgain:
+    'The passing verdict is stale. Take the "Fresh session offer" steps in hewpin-flow with Review as the next stage before entering /hewpin-review.',
+  reviewPassed: 'Continue /hewpin-review at "After a pass" for the reopened slices, without running another review.',
   done: 'Run /hewpin-done.',
 };
 
 /** A report outlives a session that ended before the main thread dealt with it; Review has no step for these. */
 const REPORT_SAVED =
   "The implementer's report is saved, but Build may not have dealt with it yet: go on at step 3 of the Build skill (root cause, deviations no recorded decision or work item settles, blocked checks), then continue /hewpin-review.";
+export const PLAN_PROPOSAL_WAIT = 'the plan proposal';
 
 /** The waits of the fix-round cap: a plain `resume` loses the answer, because a new session then goes on with Build. */
 const handFix = 'the hand fix, then /hewpin-review again';
@@ -148,13 +154,13 @@ function nextLines(state, next, waits, answers) {
   return lines;
 }
 
-function opening(role, task, state, slice, next, fileGone, answers) {
+function opening(role, task, state, slice, next, fileGone, answers, skipOffer, offerEstimate, proposal, switchPending) {
   const lines = [
     role === 'main' ? `hewpin: active task ${task}` : `hewpin: starting context for the ${role}, task ${task}`,
     `Stage: ${state.stage}${slice ? `, scope ${slice}` : ''}`,
   ];
   if (role !== 'main') return lines;
-  const open = openWait(state);
+  const open = openWait(state, skipOffer);
   const { awaitingUser: wait, question, answered, during } = open;
   const others = answers?.answers.some((a) => a.wait !== REMOTE_WAIT);
   if (fileGone) lines.push(missingFile(task, wait));
@@ -164,14 +170,31 @@ function opening(role, task, state, slice, next, fileGone, answers) {
     );
   else if (causeCheck(open)) {
     if (!fileGone) lines.push(causeCheck(open), ...nextLines(state, next, true, others));
+  } else if (!fileGone && proposal && (!wait || wait === PLAN_PROPOSAL_WAIT)) {
+    lines.push('Continue /hewpin-plan at Confirm with the saved answer to the proposal; do not ask again.');
   } else if (wait && !answered) {
-    const then = CAP_WAITS.includes(wait)
-      ? 'follow Setup of the Review skill, which says what ends this wait, and run no hewpin.mjs resume before that'
-      : 'run hewpin.mjs resume';
+    let then = 'run hewpin.mjs resume';
+    if (wait === FRESH_SESSION_OFFER) then = 'follow "Fresh session offer" in hewpin-flow for the stage above';
+    else if (wait === PLAN_PROPOSAL_WAIT) then = 'follow Proposal in hewpin-plan';
+    else if (CAP_WAITS.includes(wait))
+      then =
+        'follow Setup of the Review skill, which says what ends this wait, and run no hewpin.mjs resume before that';
     lines.push(
       `Waiting on the user: ${wait === legacyHandFix ? handFix : wait} — do not proceed until they answer; then ${then}.`,
     );
-  } else if (!fileGone) lines.push(...nextLines(state, next, !!wait && !yesGiven(open), others));
+  } else if (!fileGone && wait === FRESH_SESSION_OFFER) {
+    lines.push(
+      'Act on the saved answer to the fresh session offer as hewpin-flow says, before entering the stage above.',
+    );
+  } else if (!fileGone && !wait && switchPending) {
+    lines.push('The user chose a fresh session. Follow hewpin-flow to tell them how to switch; do not ask again.');
+  } else if (!fileGone) {
+    if (skipOffer && state.awaitingUser === FRESH_SESSION_OFFER)
+      lines.push(
+        'If this handoff is still waiting, run hewpin.mjs resume before entering the stage below; no answer is needed.',
+      );
+    lines.push(...nextLines(state, next, !!wait && !yesGiven(open), others));
+  }
   const approved = (state.lockedTests ?? []).filter((l) => l.approved).map((l) => l.path);
   if (approved.length && !fileGone)
     lines.push(
@@ -193,7 +216,15 @@ function opening(role, task, state, slice, next, fileGone, answers) {
   const waits = [...setAsideWaits(state), state].map((w) => w.awaitingUser);
   for (const work of [GOAL_INTAKE_WAIT, TIDY_WAIT, TRIAGE_WAIT].filter((w) => waits.includes(w)))
     lines.push(`Still ${work} in this conversation? Finish that and leave this task alone.`);
-  if (wait && question && !answered)
+  if (wait === FRESH_SESSION_OFFER && !answered && offerEstimate) {
+    const { currentTokensUsed, expectedTokensUsed, compactsAt, reason } = offerEstimate;
+    lines.push(
+      reason
+        ? `Conversation size unknown: ${reason}.`
+        : `Current size: ${currentTokensUsed} tokens; projected size: ${expectedTokensUsed} tokens; compacts at ${compactsAt} tokens.`,
+      'Ask whether to continue here or in a fresh session.',
+    );
+  } else if (wait && question && !answered)
     lines.push(
       'The question asked, with its options:',
       ...question.flatMap((q) => [q.question, ...(q.options ?? []).map((o) => `- ${o.label}: ${o.description}`)]),
@@ -207,9 +238,26 @@ function opening(role, task, state, slice, next, fileGone, answers) {
  * review result. `point`: the `once:` label a decision gets now. `saved(kind)` reads a saved text, and `text` is the
  * task's text (`readTaskText`), empty when its file is missing.
  */
-export function startingContext({ role, pass, task, text, state, slice, next, wentBack, point, saved }) {
+export function startingContext({
+  role,
+  pass,
+  task,
+  text,
+  state,
+  slice,
+  next,
+  wentBack,
+  point,
+  saved,
+  skipOffer,
+  offerEstimate,
+  switchPending,
+}) {
   const main = role === 'main';
   const seesFindings = main || role === 'implementer' || pass === 'change';
+  let answers = main ? saved('answers') : undefined;
+  const proposal = state.stage === 'plan' && answers?.answers.some((a) => a.wait === PLAN_PROPOSAL_WAIT);
+  if (proposal) slice = undefined;
   const scope = /^S\d/.test(slice ?? '') ? slice.split(',') : null;
   const all = (letters) => entriesOf(text, ID_SECTIONS[letters], `${letters}\\d+`);
 
@@ -235,7 +283,10 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
   const isPast = (d) => d.once && !(main && d.once === point);
   const [oneTime, shown] = [decisions.shown.filter(isPast), decisions.shown.filter((d) => !isPast(d))];
 
-  const answers = main && saved('answers');
+  if (skipOffer && answers) {
+    const kept = answers.answers.filter((a) => a.wait !== FRESH_SESSION_OFFER);
+    answers = kept.length ? { ...answers, answers: kept } : undefined;
+  }
   const texts = [];
   const note = (main || role === 'implementer') && saved('note');
   if (note) texts.push(...part(savedTitle('note', note), note.text));
@@ -275,9 +326,26 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
     .map(([name, list]) => `- ${name}: ${[...new Set(list.map((e) => e.id))].join(', ')}`);
   if (main && saved('report')) left.push(`- the implementer report: ${HEWPIN_COMMAND} saved report`);
 
+  let writtenSlices;
+  let openWork = work;
+  if (proposal) {
+    const itemLines = new Set(items.flatMap((w) => w.lines));
+    const sliceIds = new Map(slices.map(({ id, lines: [line] }) => [line, id]));
+    writtenSlices = slices
+      .flatMap(unlabelled)
+      .filter((l) => !itemLines.has(l))
+      .join('\n');
+    openWork = work.flatMap((l) => {
+      const id = sliceIds.get(l);
+      if (id) return [`${id}:`];
+      return itemLines.has(l) || HEADING_LINES.includes(l) ? [l] : [];
+    });
+  }
   const fix = settingValue(header(text), 'kind') === 'fix';
   return [
-    opening(role, task, state, slice, next, !text, answers).join('\n'),
+    opening(role, task, state, slice, next, !text, answers, skipOffer, offerEstimate, proposal, switchPending).join(
+      '\n',
+    ),
     ...(text || main ? [] : ['The task file is missing.']),
     ...repeatedSections(text).map(
       (name) =>
@@ -297,7 +365,8 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
       ? [...part('Bug report', sectionBody(text, 'Bug report')), ...part('Root cause', sectionBody(text, 'Root cause'))]
       : []),
     ...part('Acceptance criteria', shownCriteria.flatMap(unlabelled).join('\n')),
-    ...part('Open work items', work.join('\n')),
+    ...part('Slices', writtenSlices),
+    ...part('Open work items', openWork.join('\n')),
     ...part('Decisions', shown.flatMap((d) => unlabelled(d).filter((l) => !DETAIL.test(l))).join('\n')),
     ...texts,
     ...part(

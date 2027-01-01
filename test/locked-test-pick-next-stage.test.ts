@@ -8,7 +8,6 @@ const TEST_FOR_A_LOCKED_TEST = /\bTest\b[^.;]{0,60}locked test|locked test[^.;]{
 
 describe('the next stage after picked minor findings', () => {
   const opening = review.split('\n## After a pass')[1]!.trim().split('\n\n')[0]!;
-  const offer = lines(review, /^- Large, after marking the slices/)[0]!;
   const outside = lines(review, /^\s*- Picked, outside locked tests/)[0]!.split('→')[1]!;
   const overview = lines(readSkill('flow'), /^- A failed review returns to/)[0]!;
   const checklist = lines(readRepoFile('docs/dogfood-checklist.md'), /^- \[ \] Minor review findings/)[0]!;
@@ -23,14 +22,8 @@ describe('the next stage after picked minor findings', () => {
     expect(opening).not.toMatch(/(offer|fresh session)[^.;]{0,60}\bbefore\b[^.;]{0,40}(`reopen|go-back)/i);
   });
 
-  it('is moved to with `stage test`, `stage build` or `stage done` on a large task, by what was picked', () => {
-    expect(offer).toMatch(
-      /stage test`(?:(?!stage (?:build|done))[^.;]){0,80}locked test|locked test(?:(?!stage (?:build|done))[^.;]){0,80}stage test`/,
-    );
-    expect(offer).toMatch(/stage build`[^.;,]{0,60}(only|other)|(only|other)[^.;]{0,60}stage build`/);
-    expect(offer).toMatch(
-      /stage done`[^.;,]{0,40}\b(no (minor )?finding|none)\b|\b(no (minor )?finding|none)\b[^.;,]{0,40}stage done`/,
-    );
+  it('is Done rather than Test or Build when no fixes were picked', () => {
+    expect(lines(review, /^- A final pass with no picked fixes/, /Done as the next stage/)).toHaveLength(1);
   });
 
   it('is Build with one change review only when no picked finding is inside a locked test', () => {

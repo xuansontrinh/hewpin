@@ -4,16 +4,26 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { gitTopLevel, shellSessions } from './lib.mjs';
 
+export function conversationSession() {
+  const { PI_SESSION_ID: pi, HEWPIN_PI_CONVERSATION: report } = process.env;
+  // The extension supplies a report only to pi's bash commands, even when pi inherited a parent session id.
+  if (pi && report) return pi;
+  const ids = shellSessions();
+  if (ids.length === 1) return ids[0];
+}
+
 /**
  * The tokens the conversation holds and the limit at which its tool compacts it, with the session and how often it was
- * compacted; `{ unknown: <why> }` when that cannot be read, never an error.
+ * compacted; `unknown` names why the size cannot be read.
  */
 export function readConversation(cwd) {
   try {
     const { CLAUDE_CODE_SESSION_ID: claude, PI_SESSION_ID: pi, CODEX_SESSION_ID: codex } = process.env;
-    if (shellSessions().length > 1) return { unknown: 'the command has the session ids of more than one tool' };
-    if (claude) return claudeConversation(claude, cwd);
-    if (pi) return piConversation(pi);
+    const session = conversationSession();
+    if (session && session === pi) return piConversation(pi);
+    if (session && session === claude) return claudeConversation(claude, cwd);
+    if (!session && shellSessions().length > 1)
+      return { unknown: 'the command has the session ids of more than one tool' };
     return { unknown: `Hewpin cannot read the size of a conversation in ${codex ? 'Codex' : 'this tool'}` };
   } catch (error) {
     return { unknown: error.message };
