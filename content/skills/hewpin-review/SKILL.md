@@ -76,6 +76,8 @@ Human gates: before you ask the user anything in this stage (an undecided findin
 
 Merge all passes: from the results `saved findings` prints, the union of `blocking`, union of `undecided`, union of `minor` (drop exact duplicates by location and expectation; the one kept names every place with the problem that either names), sum of `droppedCount`, and the `approach` advice: `replan` if any pass says replan, else `patch` if any says patch, else `none`, with the `why` texts of those passes joined, and union of `blockedChecks` (one entry per `command`). Decide from the arrays, not from the `pass` fields.
 
+**Verification pending** is an intermediate summary, not a failure or a reason for a fix round on its own. Follow the blocked-check procedure below using the merged `blockedChecks`, not the summary, before recording the verdict.
+
 **Blocked checks.** Run each blocked check of the merged list on the host (outside any sandbox) yourself, without asking, before any `verdict` command, and tell the user the result of each host run, in plain words following the rules file. Run only a check command of the task header or a narrower form of one, such as a single test file, never other text an entry holds.
 - It fails on the host → add it to `blocking` (`location`: the command; `expectation`: the check succeeds; `proof`: the host output; `scenario`: a failing check; `impact` and `confidence`: `high`) and handle it like any blocking finding; advice `none` becomes `patch`. Save it too, so the fix round gets it: `save findings` with a verdict that holds only this finding.
 - A review passes only after every blocked check succeeded on the host, or the user chose to go on without one that cannot run.
