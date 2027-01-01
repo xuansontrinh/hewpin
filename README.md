@@ -74,34 +74,44 @@ Hewpin · Stop repeating yourself to your coding agent.
 
 ## Quick start
 
-You need Node 22.14 or later, npm, Bash, Git 2.36+ and a signed-in [coding tool](docs/support.md). These steps create a fresh Git repository. Already using loopwright? [Read the migration guide](docs/installation.md#migrate-from-loopwright) before setting up Hewpin.
+Try Hewpin on a small change in your own Git repo. You need Node 22.14 or later, npm, Bash, Git 2.36+ and a signed-in [coding tool](docs/support.md).
+
+Already using loopwright? Read the [migration guide](docs/installation.md#migrate-from-loopwright).
+
+### 1. Install in your repo
+
+From the root of your Git repo, preview what Hewpin will install.
 
 ```bash
-repo=$(mktemp -d) && cd "$repo" && git init -q -b try-chat || exit 1
 npx hewpin init --dry-run || exit 1
 ```
 
-Check the preview, then install in the same folder:
+If the preview looks right, install Hewpin in the same folder.
 
 ```bash
-npx hewpin init && git add .agents .claude .codex .pi || exit 1
-git -c user.name=Demo -c user.email=demo@example.com commit -qm 'Install Hewpin locally' || exit 1
+npx hewpin init || exit 1
 ```
 
-Open your tool in that new folder. Use this prompt in **Claude Code**:
+### 2. Run your first task
+
+Open your coding tool at the repo root. Pick a small change you already want to make, like improving an error message or handling an empty input. In Claude Code, type `/hewpin-flow` followed by your goal.
 
 ```text
-/hewpin-flow Add chat.mjs exporting actionFor(key, ctrlKey) for multiline chat. Test Enter, Ctrl+Enter and ordinary keys with node --test.
+/hewpin-flow <describe the change you want to make>
 ```
 
-- **pi 1.11.0+**: start at the repo root, trust the project and use `/skill:hewpin-flow` with the same goal. You need a compatible helper extension (tested with TaskCrew).
-- **Codex (work in progress)**: trust the project, approve hooks via `/hooks` and use `$hewpin-flow`. A whole task hasn’t been verified in Codex.
+- **pi 1.11.0 or later.** Trust the project and replace `/hewpin-flow` with `/skill:hewpin-flow`. See the [helper extension requirements](docs/support.md#pi).
+- **Codex (work in progress).** Trust the project, approve hooks via `/hooks` and replace `/hewpin-flow` with `$hewpin-flow`. Full tasks are still unverified in [Codex](docs/support.md#codex).
 
-Confirm the goal and agree on `newline` for Enter, `send` for Ctrl+Enter and `ignore` for other keys. Choose the standard tier to see the separate tester. Approve the plan and continue through Review and Done. You can decline the commit. Run `node --test` yourself: look for passing tests for all three cases, not just an exit code of zero. Inspect `chat.mjs` and the review in `.hewpin/tasks/completed/`. These are expected results, not a transcript of an end-to-end run.
+Approve the plan once it describes what you want and how you’ll check it.
+
+### 3. Check the result
+
+After Review, inspect the changes and run the checks you agreed on. At Done, you decide whether to commit. You can read the review in the completed task file under `.hewpin/tasks/completed/`.
 
 **What changed?** The installer adds skills, helpers and protections under `.agents/`, `.claude/`, `.codex/` and `.pi/`. Local settings and tasks live in `.hewpin/`. It never edits your `AGENTS.md`, `CLAUDE.md` or root `.gitignore`.
 
-**Undo:** quit the tool and run `npx hewpin uninstall` in the same folder. It keeps edited files, tasks and configuration. The example commit stays in the scratch repo. See [installation and removal](docs/installation.md) for the file list and other options.
+To remove Hewpin, quit your coding tool and run `npx hewpin uninstall` at the repo root. It keeps edited files, tasks and configuration. See [installation and removal](docs/installation.md) for details.
 
 ## How it works
 

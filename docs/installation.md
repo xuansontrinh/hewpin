@@ -1,6 +1,6 @@
 # Install Hewpin or migrate from loopwright
 
-Already using loopwright? [Preview the migration](#migrate-from-loopwright) before installing Hewpin. For a first task in a throwaway repo, follow the [quick start](../README.md#quick-start).
+Already using loopwright? [Preview the migration](#migrate-from-loopwright) before installing Hewpin. To try Hewpin on a task in your own repo, follow the [quick start](../README.md#quick-start).
 
 ## Choose where to install
 
