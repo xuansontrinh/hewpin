@@ -17,16 +17,10 @@ describe.each(['build', 'review'])('hewpin-%s sends a pulled locked test back to
     expect(step).toMatch(/before[^.]{0,30}(implementer|reviewer)/i);
   });
 
-  it('uses reopen test once Build has begun and stage test otherwise', () => {
+  it('records a go-back once Build has begun and uses the shared handoff to enter Test', () => {
     expect(step).toMatch(/hewpin\.mjs" reopen test/);
-    expect(step).toMatch(/hewpin\.mjs" stage test/);
     expect(step).toMatch(/Build has begun|begun Build/i);
-  });
-
-  it('accepts the re-locks with accept-locks under the pull decision', () => {
-    expect(step).toContain('accept-locks');
-    expect(step).toContain('--reason');
-    expect(step).toMatch(/pull[^.]{0,60}decision|decision[^.]{0,60}pull/i);
+    expect(step).toMatch(/fresh session offer/i);
   });
 });
 
@@ -43,6 +37,12 @@ describe('test skill and tester agent allow the pulled re-lock', () => {
     expect(scope).toMatch(/still tests? its (acceptance criteria|ACs)/i);
     expect(scope).toMatch(/only what the pull broke/i);
     expect(scope).toMatch(/re-lock/i);
+  });
+
+  it('accepts just the re-locked pulled paths under the recorded pull decision', () => {
+    const [step] = lines(test, 'accept-locks', 'pullTest.paths');
+    expect(step).toContain("accept-locks --reason '<pullTest.reason>' <paths from pullTest.paths>");
+    expect(step).toMatch(/recorded approval without asking again/i);
   });
 
   it('test skill re-lock rule names the pulled-locks scope as an exception', () => {

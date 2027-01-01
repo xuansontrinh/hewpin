@@ -89,7 +89,7 @@ describe('Test keeps its reopened scope inside the slices of the scope', () => {
     expect(line).toContain('the tester runs and its prompt names no slice');
     expect(line).toContain('Step 4 marks no slice');
     expect(lines(body, /Write tests only for slice S<n>/)[0]).toContain('`whole branch`: name no slice');
-    expect(lines(body, /^4\. Write the test file/)[0]).toContain('`whole branch`: mark no slice');
+    expect(lines(body, /^4\./, /write the test file/)[0]).toContain('`whole branch`: mark no slice');
     expect(lines(body, /Lock only in this stage/)[0]).toContain(
       'for `whole branch` the ACs its reason names and the ACs Plan added or changed',
     );
@@ -142,12 +142,6 @@ describe('Review treats the scope as every slice it names', () => {
     expect(lines(body, /offer a local commit/)[0]).toContain('before marking the slices `[passed]`');
   });
 
-  it('runs Review again for the whole scope after a hook rewrite', () => {
-    expect(lines(body, /names files a hook rewrote/)[0]).toContain(
-      'Review runs again for this scope (the verdict is stale) before its slices are marked `[passed]`',
-    );
-  });
-
   it('makes the fresh session offer after marking the slices of the scope', () => {
     expect(lines(body, /continue here or in a fresh session/)[0]).toContain('after marking the slices `[passed]`');
   });
@@ -161,23 +155,9 @@ describe('Done lists exactly the slices a go-back redoes', () => {
   });
 });
 
-describe('Build and Review read the scope again after a pull sends slices back to Test', () => {
-  it('has Build take the slice from a fresh brief before the implementer runs', () => {
-    const line = lines(readSkill('build'), /After a pull \(step 5 or 6\)/)[0];
-    expect(line).toContain(
-      'then run `brief implementer` again (the go-back can change the scope), take `slice` from that brief for the implementer prompt, and continue with Steps',
-    );
-  });
-
-  it('has Review redo its scope and fix-round count from a fresh brief before the first reviewer', () => {
-    const line = lines(
-      readSkill('review'),
-      /`pulledLocks` in `brief` \(a pulled commit changed those locked tests\) → before the first reviewer/,
-    )[0];
-    expect(line).toContain(
-      'take `slice` from that brief, redo steps 5 and 6 for it (the go-back can change the scope and its fix-round count), and continue with step 9',
-    );
-  });
+it('gets the Build scope from a fresh brief after a pull sends slices back to Test', () => {
+  const line = lines(readSkill('build'), /After a pull \(step 5 or 6\)/)[0];
+  expect(line).toContain('On return, use a fresh `brief implementer` for the scope before starting the implementer.');
 });
 
 it('takes the reason of an unfinished go-back to Plan from the last scope-change line', () => {

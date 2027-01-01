@@ -48,12 +48,11 @@ describe('the one question about the plan', () => {
     expect(lines(text, /^- /, /\b(one|single) question\b/i, /proposal/i, /confirm/i)).not.toEqual([]);
   });
 
-  it('has one row on the benchmark answer sheet, with the fresh session answer on the second run', () => {
+  it('has one row on the benchmark answer sheet, with the same fresh session answer in both runs', () => {
     const sheet = sectionOf(benchmarking, 'Answer sheet');
     const rows = lines(sheet, /^\|[^|]*(proposal\b|plan confirmation|plan question)/i);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatch(/second run/i);
-    expect(rows[0]).toMatch(/fresh session/i);
+    expect(rows[0]).toMatch(/continue here in both runs/i);
   });
 
   it('is told apart from the two questions behind earlier benchmark results', () => {

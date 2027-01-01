@@ -11,6 +11,6 @@ describe.each(['build', 'review'])('hewpin-%s on a moved branch with an earlier 
 
 describe('hewpin-test with pulledLocks', () => {
   it('leaves the slice markers alone', () => {
-    expect(readSkill('test')).toMatch(/`pulledLocks`: leave the slice markers alone/);
+    expect(readSkill('test')).toMatch(/`pullTest` present[^\n]*Leave the criteria and slice marks alone/);
   });
 });

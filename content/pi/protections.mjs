@@ -49,6 +49,14 @@ function reservedTokens({ provider, id }, cwd, trusted) {
   return own(project) ?? own(user) ?? project?.reserveTokens ?? user?.reserveTokens ?? 16_384;
 }
 
+function conversationReport(ctx) {
+  const usage = ctx.getContextUsage();
+  if (!usage) return;
+  const limit = usage.contextWindow - reservedTokens(ctx.model, ctx.cwd, ctx.isProjectTrusted());
+  const compactions = ctx.sessionManager.getBranch().filter((entry) => entry.type === 'compaction').length;
+  return { tokens: usage.tokens, limit, compactions: compactions || undefined };
+}
+
 /** Connects the protections to a pi session; `role` is the helper's role, none in a main session. */
 export default function protect(pi, role) {
   let active = false;
@@ -120,13 +128,10 @@ export default function protect(pi, role) {
   const waiting = new Set();
 
   // The state tool cannot ask pi how full the conversation is, so bash inherits what pi reports.
-  connect('tool_call', 'the report of the conversation size', ({ toolName, toolCallId }, _run, cwd, ctx) => {
+  connect('tool_call', 'the report of the conversation size', ({ toolName, toolCallId }, _run, _cwd, ctx) => {
     if (role || toolName !== 'bash') return;
-    const usage = ctx.getContextUsage();
-    if (!usage) return;
-    const limit = usage.contextWindow - reservedTokens(ctx.model, cwd, ctx.isProjectTrusted());
-    const compactions = ctx.sessionManager.getBranch().filter((entry) => entry.type === 'compaction').length;
-    const report = { tokens: usage.tokens, limit, compactions: compactions || undefined };
+    const report = conversationReport(ctx);
+    if (!report) return;
     process.env.HEWPIN_PI_CONVERSATION = JSON.stringify(report);
     waiting.add(toolCallId);
   });
@@ -150,13 +155,14 @@ export default function protect(pi, role) {
   // Added to each request instead of saved with pi.sendMessage, which at the end of a run would start the model again.
   // Going by the summary in the request also restores the context after a reload or in a resumed session.
   let restored = {};
-  connect('context', 'context restore', async ({ messages }, run) => {
+  connect('context', 'context restore', async ({ messages }, run, _cwd, ctx) => {
     const at = messages.findLastIndex((message) => message.role === 'compactionSummary');
     if (at === -1) return;
     const { timestamp } = messages[at];
     if (restored.timestamp !== timestamp) {
       restored = { timestamp };
-      restored.content = (await run('reinject-context.mjs')).stdout;
+      const conversation = role ? undefined : conversationReport(ctx);
+      restored.content = (await run('reinject-context.mjs', { conversation })).stdout;
     }
     if (!restored.content) return;
     const message = { role: 'custom', customType: 'hewpin', display: false, ...restored };

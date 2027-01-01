@@ -17,12 +17,8 @@ describe('the fresh session offer in the flow skill', () => {
     expect(offer).toContain('freshSession');
   });
 
-  it('goes on with one line that switching is safe when that answer says not to ask', () => {
-    expect(lines(offer, /`ask`/, /\b(false|not|otherwise)\b/i, /safe to switch/i)).not.toEqual([]);
-  });
-
-  it('recommends switching in that line when the conversation is long', () => {
-    expect(lines(offer, /`long`/, /recommend/i)).not.toEqual([]);
+  it('goes on without offering or recommending a switch when the answer says not to ask', () => {
+    expect(lines(offer, /`ask` is false/, /go on without recommending or offering/i)).not.toEqual([]);
   });
 
   it('says it could not read the size when it asks without knowing it', () => {
@@ -69,31 +65,30 @@ describe('the pi rules', () => {
 describe('the workflow docs', () => {
   const fresh = section(workflow, /^## .*fresh session/i);
 
-  it('say that a large task asks from 70% of the limit, with the expected growth counted', () => {
-    expect(fresh).toMatch(/\b70%/);
-    expect(fresh).toMatch(/grow(th|s)?\b[\s\S]*\b70%|\b70%[\s\S]*\bgrow(th|s)?\b/i);
+  it('say that every tier asks from 80% of the compaction point, with the expected growth counted', () => {
+    expect(lines(fresh, /on any tier/i, /expected growth reaches 80%/)).toHaveLength(1);
   });
 
   it('say that it asks when the size cannot be read, as in Codex', () => {
     expect(lines(fresh, /Codex/, /unknown|cannot|can't/i)).not.toEqual([]);
   });
 
-  it('say that it no longer stops once only the minor fixes and Done are left', () => {
-    expect(lines(fresh, /minor/i, /\bDone\b/, /\b(no|not|never|without)\b/i)).not.toEqual([]);
-  });
-
-  it('list the offer among the stops only when the conversation is long or its size unknown', () => {
-    expect(lines(section(workflow, /stops and waits for you/), OFFER, /\blarge\b/i, LONG)).not.toEqual([]);
+  it('include fix rounds and picked minor fixes, but not Done', () => {
+    expect(
+      lines(
+        fresh,
+        /includes fix rounds and picked minor fixes/i,
+        /never asks or recommends switching on the way into Done/,
+      ),
+    ).toHaveLength(1);
   });
 });
 
 describe('the other pages about the fresh session offer', () => {
-  it('check in the dogfood checklist that only a long conversation is asked about', () => {
-    expect(lines(readRepoFile('docs/dogfood-checklist.md'), OFFER, /\blarge\b/i, LONG)).not.toEqual([]);
-  });
-
-  it('check in the dogfood checklist that the minor fixes are not interrupted', () => {
-    expect(lines(readRepoFile('docs/dogfood-checklist.md'), /^- \[ \]/, OFFER, /minor/i)).not.toEqual([]);
+  it('checks long and unknown conversations separately for picked minor fixes', () => {
+    expect(
+      lines(readRepoFile('docs/dogfood-checklist.md'), OFFER, /minor findings/, /unknown size.*not during minor fixes/),
+    ).toHaveLength(1);
   });
 
   it('answer it in the benchmark only when Hewpin asks', () => {

@@ -8,14 +8,13 @@ const flowOffer = readSkill('flow').split('## Fresh session offer')[1]!.split('#
 const COMMAND = 'claude --model sonnet "/hewpin-flow"';
 
 describe('cheaper model for the main thread after Plan', () => {
-  it('is offered where a fresh session is taken, in both skills', () => {
-    for (const s of [planConfirm, flowOffer]) {
-      expect(s).toContain(COMMAND);
-      expect(s).toMatch(/cheaper model/);
-      expect(s).toMatch(/subagents keep their configured models/);
-      expect(s).toMatch(/`inherit`[^\n]*session model/);
-      expect(s).toContain('`/clear`, then `/hewpin-flow`');
-    }
+  it('is offered in the shared handoff that Plan follows', () => {
+    expect(planConfirm).toContain('follows "Fresh session offer" in `hewpin-flow`');
+    expect(flowOffer).toContain(COMMAND);
+    expect(flowOffer).toMatch(/cheaper model/);
+    expect(flowOffer).toMatch(/subagents keep their configured models/);
+    expect(flowOffer).toMatch(/`inherit`[^\n]*session model/);
+    expect(flowOffer).toContain('`/clear`, then `/hewpin-flow`');
   });
 
   it('is explained in the workflow docs and checked in the dogfood list', () => {

@@ -98,8 +98,8 @@ export const settingValue = (text, key) => new RegExp(`^${ICON_PREFIX}${key}:[ \
  * https://github.com/openai/codex/blob/main/codex-rs/core/src/exec_env.rs (CODEX_SESSION_ID)
  * https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (PI_SESSION_ID)
  */
-export const shellSessions = () =>
-  ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'].flatMap((name) => process.env[name] || []);
+export const SESSION_ENV = { claude: 'CLAUDE_CODE_SESSION_ID', codex: 'CODEX_SESSION_ID', pi: 'PI_SESSION_ID' };
+export const shellSessions = () => Object.values(SESSION_ENV).flatMap((name) => process.env[name] || []);
 
 /** Hooks sit in `<Hewpin home>/hooks`, the prompts beside them. */
 export const promptFile = (name) => fileURLToPath(new URL(`../prompts/${name}.md`, import.meta.url));
@@ -113,11 +113,13 @@ export const CODEX_REVIEW_WAIT = 'codex review running';
 export const CODEX_REVIEW_WAIT_NOTE =
   'A background review (hewpin.mjs codex-review or claude-run) is running: no user answer is pending. Resume when its completion notice arrives (run hewpin.mjs resume).';
 
+export const FRESH_SESSION_OFFER = 'fresh session offer';
+export const SWITCH_SESSION_WAIT = 'switching to a fresh session';
 export const GOAL_INTAKE_WAIT = 'handing a new goal to a new worktree';
 export const TIDY_WAIT = 'tidying the instruction files';
 export const TRIAGE_WAIT = 'triaging issues';
-/** Waits a new session does not go on waiting in: three are about other work, and the new session settles the offer. */
-const PASSING_WAITS = ['fresh session offer', 'switching to a fresh session', GOAL_INTAKE_WAIT, TIDY_WAIT, TRIAGE_WAIT];
+/** Waits a new session does not go on waiting in. */
+const PASSING_WAITS = [SWITCH_SESSION_WAIT, GOAL_INTAKE_WAIT, TIDY_WAIT, TRIAGE_WAIT];
 
 export const OVERRIDE_WAIT = 'override';
 export const REMOTE_WAIT = 'remote operation';
@@ -129,8 +131,10 @@ export const setAsideWaits = (state) => [state.setAside ?? []].flat().filter((w)
  * The wait this task really has, also during an interruption, and the waits of the interruptions after it (`during`).
  * `answered`: the user's answer is saved, only `resume` has not run yet.
  */
-export function openWait(state) {
-  const waits = [...setAsideWaits(state), state].filter((w) => w.awaitingUser);
+export function openWait(state, skipFreshSessionOffer = false) {
+  const waits = [...setAsideWaits(state), state].filter(
+    (w) => w.awaitingUser && !(skipFreshSessionOffer && w.awaitingUser === FRESH_SESSION_OFFER),
+  );
   const at = waits.findIndex((w) => !PASSING_WAITS.includes(w.awaitingUser));
   if (at === -1) return { during: [] };
   const { awaitingUser, question, answered } = waits[at];

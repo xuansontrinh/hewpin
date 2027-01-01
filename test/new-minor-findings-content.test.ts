@@ -33,7 +33,9 @@ describe('the review skill question about new minor findings', () => {
 
   it('goes on to Done when there are no new ones or none is picked', () => {
     expect(lines(outcome, /no new|prints nothing/i, /\bDone\b/)).not.toEqual([]);
-    expect(lines(review, /picked no(ne| minor)|none (is |was )?picked/i, /\bDone\b|stage done/)).not.toEqual([]);
+    expect(
+      lines(sectionOf(review, 'After a pass'), /final pass with no picked fixes/i, /Done as the next stage/),
+    ).not.toEqual([]);
   });
 
   it('is not limited to once per task', () => {

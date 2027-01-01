@@ -83,7 +83,8 @@ const occurrences = (whole, part) => (whole ?? '').split(part).length - 1;
 function setUp(root, model, extension) {
   const [home, temp] = [join(root, 'home'), join(root, 'temp')];
   const agentDir = join(home, '.pi/agent');
-  for (const dir of [agentDir, temp]) mkdirSync(dir, { recursive: true });
+  const crewDir = join(agentDir, 'taskcrew');
+  for (const dir of [crewDir, temp]) mkdirSync(dir, { recursive: true });
   const env = {
     ...process.env,
     HOME: home,
@@ -113,6 +114,9 @@ function setUp(root, model, extension) {
   writeFileSync(join(agentDir, 'models.json'), JSON.stringify({ providers: { scripted: provider } }));
   // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/settings.md (Compaction)
   writeFileSync(join(agentDir, 'settings.json'), JSON.stringify({ compaction: { keepRecentTokens: 1 } }));
+  // The assertions need the helpers' final requests before pi exits.
+  // https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md#settings
+  writeFileSync(join(crewDir, 'settings.json'), JSON.stringify({ subagentExecution: 'foreground' }));
   node(root, env, [CLI, 'init', '--global', '--force']);
 
   const hewpin = (repo, args, input) =>

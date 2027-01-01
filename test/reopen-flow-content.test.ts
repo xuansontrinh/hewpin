@@ -23,7 +23,7 @@ describe('test stage after a reopen', () => {
     const body = readSkill('test');
     expect(lineWith(body, /Reopened task \(/)).toMatch(/not the first `\[todo\]` slice/);
     expect(lineWith(body, /Never re-lock/)).toContain('after a reopen');
-    expect(lineWith(body, /Every in-scope AC/)).toMatch(/may pass/);
+    expect(lineWith(body, /every in-scope AC/i)).toMatch(/may pass/);
   });
 
   it('tester may edit and re-lock tests in a reopened scope and report passing ones', () => {

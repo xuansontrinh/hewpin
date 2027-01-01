@@ -78,13 +78,8 @@ describe('Plan shows ids and decisions in plain words', () => {
     expectPlainWordsFollowingRules(section(plan, '6. '));
   });
 
-  it('gives the confirmation summary in plain words, not as counts of ids', () => {
-    const summary = section(plan, '7. ')
-      .split('\n')
-      .find((l) => /summary/i.test(l));
-    expect(summary).toBeDefined();
-    expectPlainWordsFollowingRules(summary!);
-    expect(summary).not.toContain('decisions count, ACs');
+  it('gives the proposal summary without counts of decisions or criteria', () => {
+    expect(section(plan, '6. ')).toMatch(/a short summary:.*not counts of decisions or criteria/);
   });
 });
 

@@ -8,29 +8,29 @@ const TOOLS: [tool: string, shellAt: (tokens: number) => NodeJS.ProcessEnv][] = 
 ];
 
 describe.each(TOOLS)('a large task in a %s session', (_tool, shellAt) => {
-  it('asks when the size and the expected growth reach 70% of the limit', () => {
-    expect(freshSession(largeSession().repo, 'test', shellAt(220_000))).toMatchObject({
+  it('asks when the size and the expected growth reach 80% of the limit', () => {
+    expect(freshSession(largeSession().repo, 'test', shellAt(260_000))).toMatchObject({
       ask: true,
       long: true,
-      currentTokensUsed: 220_000,
-      expectedTokensUsed: 280_000,
+      currentTokensUsed: 260_000,
+      expectedTokensUsed: 320_000,
       compactsAt: 400_000,
     });
   });
 
-  it('does not ask just below 70% of the limit', () => {
-    expect(freshSession(largeSession().repo, 'test', shellAt(219_999))).toMatchObject({
+  it('does not ask just below 80% of the limit', () => {
+    expect(freshSession(largeSession().repo, 'test', shellAt(259_999))).toMatchObject({
       ask: false,
       long: false,
-      currentTokensUsed: 219_999,
-      expectedTokensUsed: 279_999,
+      currentTokensUsed: 259_999,
+      expectedTokensUsed: 319_999,
       compactsAt: 400_000,
     });
   });
 });
 
 it('asks by the compaction window the user set in Claude Code', () => {
-  const env = { ...claudeSession().at(80_000), CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000' };
+  const env = { ...claudeSession().at(100_000), CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000' };
   expect(freshSession(largeSession().repo, 'test', env)).toMatchObject({ ask: true, compactsAt: 200_000 });
 });
 
@@ -42,13 +42,13 @@ it('asks by the compaction point pi reports', () => {
 });
 
 describe.each([
-  ['standard', 'test', 230_000, 200_000],
-  ['small', 'build', 250_000, 200_000],
+  ['standard', 'test', 260_000, 200_000],
+  ['small', 'build', 280_000, 200_000],
 ])('a %s task', (tier, stage, longSize, shortSize) => {
   const task = () => trailSession({ tier }).repo;
 
-  it('is not asked about a long conversation, which it calls long with the expected growth counted', () => {
-    expect(freshSession(task(), stage, claudeSession().at(longSize))).toMatchObject({ ask: false, long: true });
+  it('is asked about a long conversation, with the expected growth counted', () => {
+    expect(freshSession(task(), stage, claudeSession().at(longSize))).toMatchObject({ ask: true, long: true });
   });
 
   it('is not asked about a short conversation, which it does not call long', () => {

@@ -84,6 +84,37 @@ describe('brief pulledLocks after the base moves over a locked file', () => {
   });
 });
 
+it('keeps an approved pull scoped through Test after a restart', () => {
+  const repo = building();
+  runHp(repo, ['stage', 'test']);
+  writeFileSync(join(repo, 'b.txt'), 'unrelated re-lock\n');
+  runHp(repo, ['lock', 'b.txt']);
+  runHp(repo, ['stage', 'review']);
+  commitFile(repo, 'a.txt', 'pulled\n');
+  runHp(repo, ['start', TASK, '--force', '--base', 'HEAD']);
+  runHp(repo, ['stage', 'review']);
+  const reason = 'Use the upstream test correction';
+  runHp(repo, ['accept-locks', '--restart', '--reason', reason]);
+  runHp(repo, ['reopen', 'test', reason]);
+  const tester = () => JSON.parse(runHp(repo, ['brief', 'tester']).stdout);
+  expect(tester()).toMatchObject({
+    pulledLocks: ['a.txt'],
+    pullTest: { reason, returnStage: 'review', paths: ['a.txt'] },
+  });
+  expect(runHp(repo, ['lock', 'a.txt', 'b.txt'])).toMatchObject({
+    code: 1,
+    stderr: expect.stringContaining('approved pull'),
+  });
+  expect(tester().pulledLocks).toEqual(['a.txt']);
+  expect(runHp(repo, ['lock', 'a.txt']).code).toBe(0);
+  expect(tester()).not.toHaveProperty('pulledLocks');
+  const acceptance = runHp(repo, ['accept-locks', '--reason', reason, 'a.txt', 'b.txt']);
+  expect(JSON.parse(acceptance.stdout)).toEqual({ accepted: ['a.txt'], notFlagged: ['b.txt'] });
+  runHp(repo, ['stage', 'review']);
+  expect(brief(repo)).not.toHaveProperty('pullTest');
+  expect(locks(repo).lockedAfterBuild).toEqual(['b.txt']);
+});
+
 describe('brief pulledLocks when the base does not move', () => {
   it('does not list a locked file edited in the working tree, which stays in changed', () => {
     const repo = building();

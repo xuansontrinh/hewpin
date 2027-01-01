@@ -23,7 +23,7 @@ describe('instructions read the locked files from the command that prints them',
   it.each([
     ['its setup call', 'hewpin.mjs" brief implementer', '`slice`'],
     ['a standard or large task', 'a slice in `slice` is still `[todo]`', '/hewpin-test'],
-    ['a fix', 'insists on going on without a repro test', '/hewpin-test'],
+    ['a fix', 'insists on going on without a repro test', 'same Test handoff'],
   ])('the Build skill reads the number of locked files for %s', (_name, ...step) => {
     const found = lines(sectionOf(readSkill('build'), 'Setup'), ...step);
     expect(found).toHaveLength(1);
