@@ -4,17 +4,10 @@ import { docPages, lines, readRepoFile } from './helpers.js';
 
 const STATUS = 'Tested on Claude Code and used on real tasks in pi. Codex support is work in progress.';
 
-describe('README support section', () => {
-  it('states the status of each tool in at most three lines, without a table', () => {
-    const support = docSection('README.md', 'Support');
-    expect(support).toContain(STATUS);
-    expect(support.split('\n').filter((line) => line.trim() !== '').length).toBeLessThanOrEqual(3);
-    expect(tableRows(support)).toEqual([]);
-  });
-
-  it.each(['Support', 'Learn more'])('links the support page under %s', (heading) => {
-    expect(docSection('README.md', heading)).toContain('](docs/support.md');
-  });
+it('links tool support and states each tool’s status before the demo', () => {
+  const opening = readRepoFile('README.md').split('docs/assets/demo.gif')[0]!;
+  expect(lines(opening, STATUS, '](docs/support.md')).toHaveLength(1);
+  expect(docSection('README.md', 'Learn more')).toContain('](docs/support.md');
 });
 
 describe('support page', () => {
@@ -66,15 +59,8 @@ describe('support page', () => {
 });
 
 describe('status of pi in the README and docs', () => {
-  it('is the same in the README answer on tools', () => {
-    const answer = docSection('README.md', 'FAQ').split('### Which coding tools')[1]!.split('###')[0]!;
-    expect(answer).toContain('tested on Claude Code and used on real tasks in pi');
-    expect(answer).toContain('Codex support is work in progress');
-  });
-
   const pagesWith = (pattern: RegExp, text: (page: string) => string = readRepoFile) =>
     ['README.md', ...docPages()].flatMap((page) => lines(text(page), pattern).map(() => page));
-
   it('is labelled work in progress only for the pi launches', () => {
     // Without link addresses, so that `#pi-launches-wip` cannot stand in for the visible label.
     const visible = (page: string) => readRepoFile(page).replace(/\]\([^)]*\)/g, ']');

@@ -22,7 +22,7 @@ describe('writing guidelines', () => {
     const list = itemsOf(docSection(GUIDELINES, 'Structure of the README'))
       .filter((item) => /^\d+\. /.test(item))
       .join('\n');
-    const parts = ['[Bb]adges', '[Dd]emo', 'Why', 'Quick start', 'How it works', '[Cc]ompar', 'FAQ', 'Support'];
+    const parts = ['[Bb]adges', 'Support', '[Dd]emo', 'Why', 'Quick start', 'How it works', '[Cc]ompar', 'FAQ'];
     expect(list).toMatch(new RegExp(parts.join('[\\s\\S]*')));
   });
 

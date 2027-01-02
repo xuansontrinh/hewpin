@@ -4,13 +4,15 @@
 
 **Stop repeating yourself to your coding agent.**
 
-“Ask before you guess.” “Fix the code, not the test.” “We already agreed on this.” Hewpin installs a workflow in your Git repo that brings assumptions to you, protects acceptance tests and carries decisions into the next session. A separate reviewer checks the work before you decide whether to commit.
+Hewpin gives your coding agent a workflow for planning, testing and reviewing changes in a Git repo. You decide how the code should behave. Hewpin saves those decisions and your progress locally so you can continue in a fresh session.
 
-[Try one task](#quick-start) · [Play the interactive demo](https://xuansontrinh.github.io/hewpin/) · [Read the transcript](docs/assets/demo-session.txt)
+Tested on Claude Code and used on real tasks in pi. Codex support is work in progress. [Check tool support](docs/support.md).
+
+[Quick start](#quick-start) · [Play the interactive demo](https://xuansontrinh.github.io/hewpin/) · [How it works](#how-it-works)
 
 ![In a fictional team chat, Enter sends “I quit” too soon. Hewpin helps the developer change Enter to insert a new line and Ctrl+Enter to send.](docs/assets/demo.gif)
 
-A fictional 30-second reenactment, not a recording of an agent run.
+A fictional 30-second demo.
 
 <details>
 <summary>Read the demo as text</summary>
@@ -63,140 +65,148 @@ Hewpin · Stop repeating yourself to your coding agent.
 
 ## Why
 
-**Pick up exactly where you left off.** Start a fresh session in the same repo and run the flow again, without a new goal. Hewpin reads the local task record in `.hewpin/tasks/`. The agent gets the goal, relevant decisions, progress and next action or open question, not a replay of the chat or the whole task history. Context restore uses the same focused starting context after a long conversation gets shortened. It can’t recall a decision that never made it to disk.
-
-| What you keep typing | What Hewpin does |
+| What you keep telling your agent | How Hewpin helps |
 |---|---|
-| “Ask me first.” | Plan surfaces assumptions while changing your mind still costs a sentence, not a rewrite. |
-| “That test was right.” | A separate tester writes acceptance tests. During Build a hook blocks supported edits to locked tests. |
-| “Check more than the happy path.” | An independent reviewer checks the change against the plan and runs the repo’s checks. |
-| “What’s left?” | Open the task file in your editor. Keep the record for later or discard the completed file and its folder. |
+| “Ask me before you guess.” | The agent checks the repo first, then asks you about decisions the code can’t answer. |
+| “That test was right.” | Hewpin locks agreed acceptance tests so the implementer can’t change them with supported editing tools. |
+| “We already decided this.” | A new session starts with the decisions and progress saved for the task. |
+| “Did you try the other cases?” | A separate reviewer checks the change against the plan and runs your project’s checks. |
 
 ## Quick start
 
-Try Hewpin on a small change in your own Git repo. You need Node 22.14 or later, npm, Bash, Git 2.36+ and a signed-in [coding tool](docs/support.md).
+In an existing Git repo, you’ll need Node 22.14 or later, npm, Bash, Git 2.36+ and a signed-in [coding tool](docs/support.md).
 
-Already using loopwright? Read the [migration guide](docs/installation.md#migrate-from-loopwright).
+Prefer a fresh repo? [Try the chat example](docs/try-chat.md). Already using loopwright? [Migrate first](docs/installation.md#migrate-from-loopwright).
 
 ### 1. Install in your repo
 
-From the root of your Git repo, preview what Hewpin will install.
+From the root of your repo, preview the files Hewpin will add.
 
 ```bash
-npx hewpin init --dry-run || exit 1
+npx hewpin init --dry-run
 ```
 
-If the preview looks right, install Hewpin in the same folder.
+If the preview looks right, install in the same folder.
 
 ```bash
-npx hewpin init || exit 1
+npx hewpin init
 ```
 
-### 2. Run your first task
+### 2. Start a task
 
-Open your coding tool at the repo root. Pick a small change you already want to make, like improving an error message or handling an empty input. In Claude Code, type `/hewpin-flow` followed by your goal.
+Start or restart your coding tool in that folder. In Claude Code, type `/hewpin-flow` followed by a change you want to make. For example, in a chat app you could ask for multiline messages.
 
 ```text
-/hewpin-flow <describe the change you want to make>
+/hewpin-flow Add multiline support to the chat input.
 ```
 
-- **pi 1.11.0 or later.** Trust the project and replace `/hewpin-flow` with `/skill:hewpin-flow`. See the [helper extension requirements](docs/support.md#pi).
-- **Codex (work in progress).** Trust the project, approve hooks via `/hooks` and replace `/hewpin-flow` with `$hewpin-flow`. Full tasks are still unverified in [Codex](docs/support.md#codex).
+- **pi 1.11.0+** — Trust the project, set up a [compatible helper extension](docs/support.md#pi) and use `/skill:hewpin-flow`.
+- **Codex (work in progress)** — Trust the project, approve hooks via `/hooks` and use `$hewpin-flow`. A full task is still unverified in [Codex](docs/support.md#codex).
 
-Approve the plan once it describes what you want and how you’ll check it.
+### 3. Agree on the behavior and check the result
 
-### 3. Check the result
+Before approving the plan, specify that Enter inserts a new line and Ctrl+Enter sends the message. After review, try both shortcuts, inspect the diff and confirm the tests pass before deciding whether to commit.
 
-After Review, inspect the changes and run the checks you agreed on. At Done, you decide whether to commit. You can read the review in the completed task file under `.hewpin/tasks/completed/`.
+### Resume a task
 
-**What changed?** The installer adds skills, helpers and protections under `.agents/`, `.claude/`, `.codex/` and `.pi/`. Local settings and tasks live in `.hewpin/`. It never edits your `AGENTS.md`, `CLAUDE.md` or root `.gitignore`.
-
-To remove Hewpin, quit your coding tool and run `npx hewpin uninstall` at the repo root. It keeps edited files, tasks and configuration. See [installation and removal](docs/installation.md) for details.
+To continue an unfinished task, start a fresh session in the same folder and run `/hewpin-flow` without a goal. Hewpin reads your saved decisions, progress and next step or open question from `.hewpin/tasks/`. It can’t recover details that stayed only in the chat.
 
 ## How it works
 
-1. **Plan**: the agent restates your goal, reads your repo and asks what it cannot know. Work beyond your goal is kept or saved as a stub for later, your choice. You confirm the plan.
-2. **Test**: a tester writes and locks acceptance tests from the plan before implementation. Small feature tasks skip this stage; even small fixes get a test that reproduces the bug.
-3. **Build**: an implementer makes those tests pass. If the expected behavior really needs to change, you decide whether to go back.
-4. **Review**: a separate reviewer runs your checks and reports what it can prove. Problems that normal use would run into go back to Build; you pick which minor findings to fix.
-5. **Done**: the agent suggests lessons for your `AGENTS.md` and drafts the commit message. You approve each one, then the commit.
+Small features can skip the separate Test stage. Bug fixes start with a test that reproduces the problem. Review can send work back for another pass.
 
-Each task's goal, decisions and review log live in `.hewpin/tasks/<date>-<HH-MM>-<title>.md` and the folder next to it. You can [pause a task](docs/workflow.md#pausing-a-task) and continue it later, and closed tasks move to `tasks/completed/`. [Workflow in detail](docs/workflow.md) has the charts, the path for large tasks and every point where Hewpin waits for you.
+```mermaid
+flowchart LR
+    plan[Plan] --> test[Test]
+    test --> build[Build]
+    build --> review{Review}
+    review -->|Needs fixes| build
+    review -->|Passed| done[Done]
+    plan -.->|Small feature| build
+```
 
-### What real changes looked like
+1. **Plan** — The agent restates your goal and checks the repo. You approve the plan and can save extra work as a stub for later.
+2. **Test** — A tester turns your decisions into acceptance tests and locks them. For the chat change, those tests cover both shortcuts.
+3. **Build** — An implementer makes the tests pass. If the expected behavior needs to change, you decide whether to revisit the plan.
+4. **Review** — An independent reviewer runs your checks. Problems that affect normal use go back to Build. You choose which minor findings to fix.
+5. **Done** — You decide whether to save lessons in `AGENTS.md` and whether to commit the change.
 
-**[loopwright, before the rename](https://github.com/xuansontrinh/loopwright/pull/312)** — What if resuming a task can’t restore its stash? In a scratch repo, a failed restore replaced a second draft with the first, staged one. The fix checks whether the entire restore will fit before writing. The same reproduction kept the second draft. That’s a risk reproduced in a test, not a report of someone losing work.
-
-**[TaskCrew](https://github.com/xuansontrinh/pi-extensions/commit/470b35a)** — Can cleanup delete an old helper session if its parent has stopped? The helper might still be writing. The tests cover the child outliving its parent, and the cleanup code keeps the session when it can’t tell whether the process has exited.
+For large changes, each piece goes through Test, Build and Review before a final review of the whole branch. [See the detailed workflow](docs/workflow.md) or [learn how to pause a task](docs/workflow.md#pausing-a-task).
 
 ### Commands
 
-Run a single stage, or the whole loop with `flow`. `flow`, `fix`, `triage` and `explore` start only when you type them. In Codex, use `$` instead of `/`; in pi, write `/skill:hewpin-flow`, and the other skills the same way.
-
-| Command | Does |
+| Command | When to use it |
 |---|---|
-| `/hewpin-flow` | Run or resume the whole loop, stopping wherever you must decide |
-| `/hewpin-fix` | Fix a bug: a repro test is locked first, then the root cause is fixed |
-| `/hewpin-triage` | Choose what to work on: suggests which issues matter most and which belong together |
-| `/hewpin-park` | Capture work found mid-task as a startable stub, without growing the current task |
-| `/hewpin-explore` | Understand an unfamiliar codebase: a verified walkthrough, written under `.hewpin/` |
-| `/hewpin-tidy` | Clean up `AGENTS.md`, `CLAUDE.md` and the docs they link: you approve each change from one list |
-| `/hewpin-plan` | Plan stage |
-| `/hewpin-test` | Test stage |
-| `/hewpin-build` | Build stage |
-| `/hewpin-review` | Review stage |
-| `/hewpin-done` | Done stage |
+| `/hewpin-flow` | Start a task with a goal or resume one without a goal. |
+| `/hewpin-fix` | Report a bug so the agent can reproduce it and fix the root cause. |
+
+<details>
+<summary>More commands and individual stages</summary>
+
+`flow`, `fix`, `triage` and `explore` start only when you type them. Use the same command names with `/skill:` in pi or `$` in Codex.
+
+| Command | When to use it |
+|---|---|
+| `/hewpin-explore` | Get a verified walkthrough of an unfamiliar repo. |
+| `/hewpin-triage` | Decide which issues to tackle first. |
+| `/hewpin-park` | Save a follow-up without expanding the current task. |
+| `/hewpin-tidy` | Review proposed edits to project instructions and linked docs. |
+| `/hewpin-plan` | Agree on the goal and checks. |
+| `/hewpin-test` | Write acceptance tests. |
+| `/hewpin-build` | Implement the plan. |
+| `/hewpin-review` | Check the implementation against the plan. |
+| `/hewpin-done` | Finish the task and review the proposed commit. |
+
+</details>
 
 ## How it compares
 
-If you already have a plan from [Superpowers](https://github.com/obra/superpowers), [Spec Kit](https://github.com/github/spec-kit) or [OpenSpec](https://github.com/Fission-AI/OpenSpec), bring it as input. Hewpin focuses on what happens after you make a decision: who tests it, who implements it, who checks the result and how the next session finds it. You don’t need a permanent spec or a strict test-first practice.
-
-[Compare all five workflows, including GSD](docs/comparison.md), or check [what Hewpin can enforce](docs/enforcement.md). The edit guard doesn’t block shell writes; Review checks locked files again. The stop gate warns and lets a session end after three blocks.
+Already have a plan from [Superpowers](https://github.com/obra/superpowers), [Spec Kit](https://github.com/github/spec-kit) or [OpenSpec](https://github.com/Fission-AI/OpenSpec)? Bring it to Hewpin. Separate agents can turn your decisions into tests, implement the change and check the result. [Compare workflows](docs/comparison.md).
 
 ## FAQ
 
-### Does it work in a repo I already have?
+### Does it work in an existing repo?
 
-Yes. Plan first restates your goal, then reads your repo before it asks you about the code, and follows the repo's conventions and check commands. A session that uses no Hewpin command is left alone. If the codebase is new to you, `/hewpin-explore` writes a verified walkthrough of it.
+Yes. The agent restates your goal, then reads your repo before it asks you about the code. It follows your conventions and check commands. If you’re new to the project, start with `/hewpin-explore`.
 
 ### What does it cost in time and tokens?
 
-Expect more questions, time and tokens than a direct edit. For a typo, skip the workflow. For a change that spans sessions or could lose someone’s work, I’d rather settle the risky decisions early and pay for a separate review. The [effort profile](docs/configuration.md#effort-profiles) controls how much effort helpers spend, not a guaranteed saving.
+Questions, tests and a separate review take more time and tokens than a direct edit. For a typo, skip the workflow. For larger tasks, [choose how much effort helpers spend](docs/configuration.md#effort-profiles).
 
 ### Will it commit or push without asking?
 
-No. It commits only after you approve, and by default only on a [working branch](docs/configuration.md#where-commits-are-made). It pushes, opens a PR or changes anything else on your remote only when you ask and say yes.
+No. Hewpin commits only with your approval, by default on a [working branch](docs/configuration.md#where-commits-are-made). It pushes, opens a PR or changes anything else on your remote only when you ask and say yes.
 
 ### Can I overrule a rule?
 
-Yes, you have the final say. Insist on something a rule refuses, and the agent gives one warning: what could go wrong and a safer way. After your yes, it does what you chose.
+You have the final say. If you insist on an action a rule refuses, the agent warns you about the risk and suggests a safer option. Confirm to proceed in that case.
 
-### Which coding tools does it work with?
+### What can Hewpin enforce?
 
-It is tested on Claude Code and used on real tasks in pi, and Codex support is work in progress. [Support by tool](docs/support.md) says what works in each and how to start.
+During Build, hooks block supported edits to locked tests. Shell commands can still change those files, so Review checks them again. A session can end after three blocked attempts. [See the limits of enforcement](docs/enforcement.md).
+
+### What does installation change?
+
+The installer adds skills, helpers and protections under `.agents/`, `.claude/`, `.codex/` and `.pi/`. It never edits your `AGENTS.md`, `CLAUDE.md` or root `.gitignore`. Find each task in `.hewpin/tasks/<date>-<HH-MM>-<title>.md` and the folder beside it. Sessions that use no Hewpin commands are left alone.
 
 ### How do I remove it?
 
-Run `npx hewpin uninstall` in the repo, or `npx hewpin uninstall --global` for a global install. [Update and uninstall](docs/installation.md#update-and-uninstall) says what it removes and what it keeps.
-
-## Support
-
-Tested on Claude Code and used on real tasks in pi. Codex support is work in progress. See [Support by tool](docs/support.md).
+Quit your coding tool and run `npx hewpin uninstall` at the repo root. It keeps edited files, tasks and configuration. [Update and uninstall](docs/installation.md#update-and-uninstall) covers global installs too.
 
 ## Learn more
 
-- [Installation](docs/installation.md): repo and user-wide setup, migration and recovery, flags, files written, update, uninstall, worktrees.
-- [Configuration](docs/configuration.md): models (also for one task only), fix rounds, cross-agent review, effort profiles (`lean`, `balanced`, `thorough`, `deep`; set with `--profile`).
-- [Support by tool](docs/support.md): what works in Claude Code, Codex and pi, and how to start in pi.
-- [Workflow in detail](docs/workflow.md): the full flow with charts: slices, the Plan and Review stages, and where it waits for you.
-- [Enforcement and its limits](docs/enforcement.md): what the hooks block, and what they cannot.
-- [Start a role from another tool](docs/headless-launch.md): the permission rules for running one role headless with `claude -p --agent`, launches on Codex and pi (WIP), and how to see denied calls.
-- [Dogfood checklist](docs/dogfood-checklist.md): a manual end-to-end test run.
-- [Changelog](https://github.com/xuansontrinh/hewpin/blob/main/CHANGELOG.md): release notes by version.
+- [Installation](docs/installation.md) covers setup, migration and removal.
+- [Tool support](docs/support.md) lists requirements for each coding agent.
+- [Workflow](docs/workflow.md) explains when Hewpin waits for you and how to resume.
+- [Configuration](docs/configuration.md) covers models, effort and review settings.
+- [Enforcement](docs/enforcement.md) explains what hooks can block and what Review checks.
+- [Examples from real projects](docs/examples.md) show how tests capture edge cases.
+- [The headless launch guide](docs/headless-launch.md) explains how to run one role from another tool, including pi (WIP).
+- [Changelog](https://github.com/xuansontrinh/hewpin/blob/main/CHANGELOG.md) lists changes by release.
 
 ## Contributing
 
-[Build the local command](docs/installation.md#build-the-local-command) to test changes to Hewpin. See [CLAUDE.md](CLAUDE.md) for the project layout and conventions, [writing documentation guidelines](docs/writing-documentation-guidelines.md) before editing docs, and [Releasing](docs/releasing.md) for maintainers.
+[Build the local command](docs/installation.md#build-the-local-command), then see the [project guide](CLAUDE.md), [documentation guidelines](docs/writing-documentation-guidelines.md) and [manual test checklist](docs/dogfood-checklist.md).
 
 ## License
 

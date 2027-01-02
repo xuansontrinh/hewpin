@@ -30,7 +30,6 @@ describe('README opening', () => {
       '## How it works',
       '## How it compares',
       '## FAQ',
-      '## Support',
       '## Learn more',
       '## Contributing',
       '## License',
@@ -67,17 +66,6 @@ describe('README quick start', () => {
     ]);
   });
 
-  it('says what the install writes and which files it never edits', () => {
-    expect(quickStart).toContain('.hewpin/');
-    expect(lines(quickStart, /\bnever edits?\b/i, 'AGENTS.md', 'CLAUDE.md', '.gitignore')).not.toEqual([]);
-    expect(quickStart).toContain('](docs/installation.md');
-  });
-
-  it('says how to undo the install and that your edited files and tasks stay', () => {
-    expect(quickStart).toContain('npx hewpin uninstall');
-    expect(lines(quickStart, /\bkeeps?\b/i, /\bedited\b/i, /\btasks\b/i)).not.toEqual([]);
-  });
-
   it('leaves out the force push example', () => {
     expect(quickStart).not.toMatch(/force[ -]push/i);
   });
@@ -100,13 +88,19 @@ describe('README how it works', () => {
     for (const step of steps) expect(step.length, step).toBeLessThanOrEqual(240);
   });
 
-  it('leaves the chart to the workflow page and links it', () => {
-    expect(readme).not.toContain('```mermaid');
+  it('shows the review loop and small-feature shortcut before linking the full workflow', () => {
+    const charts = fencedBlocks(howItWorks).filter((block) => block.language === 'mermaid');
+    expect(charts).toHaveLength(1);
+    expect(charts[0]!.body).toContain('review -->|Needs fixes| build');
+    expect(charts[0]!.body).toContain('plan -.->|Small feature| build');
     expect(howItWorks).toContain('](docs/workflow.md');
   });
 
   it('lists every command once in the commands table', () => {
-    const [, ...rows] = tableRows(howItWorks.split('\n### Commands\n')[1] ?? '');
+    const [primary, more] = (howItWorks.split('\n### Commands\n')[1] ?? '').split('<details>');
+    const rows = tableRows(primary!).slice(1);
+    expect(rows.map(([command]) => command)).toEqual(['`/hewpin-flow`', '`/hewpin-fix`']);
+    rows.push(...tableRows(more!).slice(1));
     const names = ['flow', 'fix', 'park', 'explore', 'tidy', 'triage', 'plan', 'test', 'build', 'review', 'done'];
     expect(rows.map(([command]) => command).sort()).toEqual(names.map((name) => `\`/hewpin-${name}\``).sort());
   });
@@ -129,23 +123,36 @@ describe('README comparison', () => {
     expect(docSection('README.md', 'How it compares')).toContain(`](${url}`);
   });
 
-  it('links to the limits of enforcement', () => {
-    expect(docSection('README.md', 'How it compares')).toContain('](docs/enforcement.md');
-  });
-
   it.each(['README.md', 'docs/support.md'])('%s never says Hewpin is for one tool', (file) => {
     expect(readRepoFile(file)).not.toMatch(/other than Claude Code|Claude Code only|only (?:for|on) Claude Code/i);
   });
 });
 
 describe('README FAQ', () => {
-  const answers = () => docSection('README.md', 'FAQ').split(/^### /m).slice(1);
+  const faq = docSection('README.md', 'FAQ');
 
-  it('answers six questions in order', () => {
+  it('says what the install writes and which files it never edits', () => {
+    expect(faq).toContain('.hewpin/');
+    expect(lines(faq, /\bnever edits?\b/i, 'AGENTS.md', 'CLAUDE.md', '.gitignore')).not.toEqual([]);
+    expect(faq).toContain('](docs/installation.md');
+  });
+
+  it('says how to undo the install and that your edited files and tasks stay', () => {
+    expect(faq).toContain('npx hewpin uninstall');
+    expect(lines(faq, /\bkeeps?\b/i, /\bedited\b/i, /\btasks\b/i)).not.toEqual([]);
+  });
+
+  it('links to the limits of enforcement', () => {
+    expect(faq).toContain('](docs/enforcement.md');
+  });
+
+  const answers = () => faq.split(/^### /m).slice(1);
+
+  it('answers seven questions in order', () => {
     const questions = answers().map((answer) => answer.split('\n')[0]!.trim());
     expect(questions).toEqual(
-      [/repo/i, /cost/i, /commit or push|push or commit/i, /overrule/i, /coding tools?/i, /remove/i].map((topic) =>
-        expect.stringMatching(topic),
+      [/repo/i, /cost/i, /commit or push|push or commit/i, /overrule/i, /enforce/i, /installation/i, /remove/i].map(
+        (topic) => expect.stringMatching(topic),
       ),
     );
     for (const question of questions) expect(question).toMatch(/\?$/);
@@ -164,6 +171,6 @@ describe('README FAQ', () => {
   });
 
   it('gives the uninstall command as the way to remove it', () => {
-    expect(answers()[5]).toContain('npx hewpin uninstall');
+    expect(answers()[6]).toContain('npx hewpin uninstall');
   });
 });
