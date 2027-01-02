@@ -17,7 +17,7 @@ it('takes a first task from public installation to an observable result and give
   const result = installed.slice(task!.index + task![0].length);
   expect(result).toMatch(/\b(?:pass(?:es|ed|ing)?|green|reviewed|done|completed)\b|\bgit (?:diff|show|log)\b/i);
   expect(quickStart).toContain('.hewpin/');
-  expect(quickStart).toContain('npx hewpin uninstall');
+  expect(docSection('README.md', 'FAQ')).toContain('npx hewpin uninstall');
   expect(quickStart).toContain('](docs/installation.md');
 });
 
@@ -31,7 +31,7 @@ it('connects the quick start to tool-specific invocations and the limits of Code
 it('explains what a fresh session recovers from the local task record instead of the chat', () => {
   const opening = prose.split('docs/assets/demo.gif')[0]!;
   expect(opening).toContain('Stop repeating yourself to your coding agent.');
-  const continuity = prose.split('Pick up exactly where you left off.')[1]?.split('\n## ')[0] ?? '';
+  const continuity = prose.split('### Resume a task')[1]?.split('\n## ')[0] ?? '';
   for (const topic of [
     /decision|agreed/i,
     /progress|done|finished|completed/i,
@@ -59,8 +59,12 @@ it('pairs the fictional GIF with its exact text and a direct link to the public 
 });
 
 it('cites the historical loopwright and TaskCrew findings outside the fictional transcript', () => {
-  expect(prose).toMatch(/https:\/\/github\.com\/xuansontrinh\/(?:loopwright|hewpin)\/(?:pull\/312\b|commit\/256d009)/);
-  expect(prose).toContain('https://github.com/xuansontrinh/pi-extensions/commit/470b35a');
-  expect(prose).toMatch(/\bTaskCrew\b/i);
+  expect(prose).toContain('](docs/examples.md)');
+  const examples = readRepoFile('docs/examples.md');
+  expect(examples).toMatch(
+    /https:\/\/github\.com\/xuansontrinh\/(?:loopwright|hewpin)\/(?:pull\/312\b|commit\/256d009)/,
+  );
+  expect(examples).toContain('https://github.com/xuansontrinh/pi-extensions/commit/470b35a');
+  expect(examples).toMatch(/\bTaskCrew\b/i);
   expect(transcript).not.toMatch(/github\.com|\b(?:loopwright|TaskCrew)\b/i);
 });

@@ -126,7 +126,8 @@ const legacy: Record<string, string[]> = {
     'lw-minor-fixes-line.test.ts',
   ],
   'test/usage-report-stage-calls.test.ts': ["['hewpin.mjs', 'lw.mjs']"],
-  'README.md': ['using loopwright', 'migrate-from-loopwright', 'loopwright, before the rename', 'loopwright/pull/312'],
+  'README.md': ['using loopwright', 'migrate-from-loopwright'],
+  'docs/examples.md': ['loopwright, before the rename', 'loopwright/pull/312'],
   'docs/installation.md': [
     'migrate from loopwright',
     'Migrate from loopwright',

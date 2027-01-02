@@ -25,16 +25,15 @@ The reader is a developer who wants to *use* Hewpin's skills in their own repo. 
 In this order, for a reader who has never heard of Hewpin:
 
 1. Title, then one line of badges: CI status, npm version and license.
-2. Opening: name the developer's problem and what Hewpin does about it.
+2. Opening: name the developer's problem and what Hewpin does about it. Support goes on one line with a link to the tool table.
 3. Demo: label the story fictional, link the interactive version and include matching text below the GIF.
 4. Why: pair common reminders with Hewpin's answers. Keep verified examples separate from the fictional demo.
-5. Quick start: requirements, local setup, one task, how to check the result, what the install changes and how to undo it.
-6. How it works: the five stages as short numbered steps, then the commands table. The charts live in `docs/workflow.md`.
+5. Quick start: requirements, local setup, one task, how to check the result, how to resume.
+6. How it works: show the review loop and small-feature shortcut, then the five stages and commands. Detailed charts live in `docs/workflow.md`.
 7. How it compares: what Hewpin is built around. Keep the comparison short; back claims with sources.
-8. FAQ: the questions a reader asks before installing, each answered in a few lines.
-9. Support: the status of each coding tool in one line, with a link to the table in `docs/support.md`.
-10. Learn more: links to `docs/` pages, one line each saying what is in it.
-11. Contributing, then license.
+8. FAQ: the questions a reader asks before installing, including what changes and how to uninstall.
+9. Learn more: links to `docs/` pages, one line each saying what is in it.
+10. Contributing, then license.
 
 ## Recording the demo
 
