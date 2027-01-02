@@ -1,7 +1,7 @@
 {
   "name": "hewpin",
   "author": "Xuan Son Trinh",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Agent workflow installer for Claude Code, Codex and pi",
   "type": "module",
   "bin": {
