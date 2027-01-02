@@ -15,7 +15,8 @@ const SHELL = /^(?:bash|sh|shell|zsh|console)\b/;
 // https://code.claude.com/docs/en/memory (Choose where to put CLAUDE.md files)
 const PERSONAL = 'CLAUDE.local.md';
 // `run` and a file name directly after the package manager start a file, as in `bun setup.ts`; other words can be packages.
-const PACKAGE_COMMAND = /(?:^|\s)(?:npm|pnpm|yarn|bun|deno|pip3?|pipx|uv|poetry|conda)\s+(?!\s|run\s|\S+\.\w+(?:\s|$))/;
+const PACKAGE_COMMAND =
+  /(?:^|\s)(?:npm|pnpm|yarn|bun|deno|pip3?|pipx|uv|poetry|conda)\s+(?!\s|run(?:-script)?\s|\S+\.\w+(?:\s|$))/;
 
 const inside = (folder, path) => {
   const rel = relative(folder, path);
@@ -29,7 +30,7 @@ const pathFrom = (root, path) => relative(root, path).split(sep).join('/');
  * symlink, `path` is the name a tool loads and `source` the file to edit.
  */
 function fileAt(root, path) {
-  if (!existsSync(path) || !statSync(path).isFile()) return undefined;
+  if (basename(path) === PERSONAL || !existsSync(path) || !statSync(path).isFile()) return undefined;
   const source = pathFrom(realpathResolve(root), realpathResolve(path));
   if (!inside(root, resolve(root, source)) || basename(source) === PERSONAL) return undefined;
   const content = readFileSync(path);
@@ -80,7 +81,10 @@ function claudeFiles(root) {
   );
   const files = new Map();
   const missing = [];
-  let found = [...(main.length ? main : present(root, ['AGENTS.md', '.claude/AGENTS.md'])), ...rules];
+  // A personal file disables the fallback even though we never read its contents.
+  const personal = join(root, PERSONAL);
+  const useAgents = !main.length && !(existsSync(personal) && statSync(personal).isFile());
+  let found = [...(useAgents ? present(root, ['AGENTS.md', '.claude/AGENTS.md']) : main), ...rules];
   for (let hop = 0; hop <= IMPORT_HOPS; hop++) {
     const imported = [];
     for (const file of found) {
@@ -101,15 +105,18 @@ function claudeFiles(root) {
   return { files: [...files.values()], missing };
 }
 
-/** The arguments of the commands in `code`, without quoted text, comments, redirect targets and packages to install. */
+/** Skip quoted phrases, comments, redirect targets and packages to install. Keep quoted file names. */
 const argumentsIn = (code) =>
   code
-    .replace(/(["'])[^"']*\s[^"']*\1/g, '')
+    .replace(/"[^"]*"|'[^']*'/g, (quoted) => (/\s/.test(quoted) ? '' : quoted))
     .replace(/(?:^|\s)#.*$/, '')
     .split(/[;&|<>()]+/)
     .map((command) => command.trim().replace(/^(?:(?:\$|sudo|npx|\w+=\S*|-\S+)\s+)+/, ''))
     .filter((command) => /^[\w./-]+\s/.test(command) && !PACKAGE_COMMAND.test(command))
-    .flatMap((command) => command.split(/\s+/).slice(1));
+    .flatMap((command) => command.split(/\s+/).slice(1))
+    .map(unquote);
+
+const unquote = (word) => word.replace(/^(["'])([^"']+)\1$/, '$2');
 
 /**
  * The links and the paths in code that a line of `file` holds; `path` is absolute. In code, a word without a slash is a
@@ -144,12 +151,22 @@ function referencesIn(root, paths, file, line) {
     .flatMap((span) => {
       const whole = bare(span).trim();
       if (/\s/.test(whole) && isPresent(whole)) return [whole];
+      // The name after npm run belongs to package.json even when it looks like a file.
+      // Keep arguments after the name: `npm run lint -- setup.js` does name a file.
+      let command = span;
+      for (const { name, start } of npmRuns(span).reverse()) {
+        // A quote on the name may close the whole command, as in `sh -c "npm run build"`.
+        const masked = name.replace(/[^"']+/g, 'script');
+        command = command.slice(0, start) + masked + command.slice(start + name.length);
+      }
       return [
-        ...span
+        ...command
           .split(/\s+/)
+          .map(unquote)
           .map(bare)
+          .filter((word) => !(/^s\/[^/]*\/[^/]*\/\w*$/.test(word) && /\bsed\s/.test(command)))
           .filter((word) => word.includes('/') && isPath(root, word)),
-        ...[span, ...argumentsIn(span)].map(bare).filter(isFileName),
+        ...[span, ...argumentsIn(command)].map(bare).filter(isFileName),
       ];
     })
     .map((text) => ({ line: line.number, text, path: join(root, text), exists: isPresent(text), inCode: true }));
@@ -189,23 +206,51 @@ function npmScripts(root) {
   try {
     const content = JSON.parse(manifest.text);
     if (!content || typeof content !== 'object' || Array.isArray(content)) throw new Error('it holds no object');
-    return content.scripts ?? {};
+    // https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#scripts
+    const { scripts = {} } = content;
+    if (!scripts || typeof scripts !== 'object' || Array.isArray(scripts)) throw new Error('scripts must be an object');
+    return scripts;
   } catch (err) {
     process.stderr.write(`hewpin: package.json cannot be read, so npm scripts are not checked (${err.message})\n`);
     return undefined;
   }
 }
 
+// https://docs.npmjs.com/cli/v11/commands/npm-run/ (Synopsis and Workspaces support)
+// Bound each command by the next one so its workspace flags stay with it.
+function npmRuns(text) {
+  const runs = [...text.matchAll(/\bnpm\s+run(?:-script)?\s+/g)];
+  const scripts = [];
+  for (const [i, run] of runs.entries()) {
+    const start = run.index + run[0].length;
+    const rest = text.slice(start, runs[i + 1]?.index).split(/[`&|;]|\s--(?=\s|$)/, 1)[0];
+    const elsewhere = /(?:^|\s)(?:-w|-C|--workspaces?|--prefix)(?=\s|=|$)/.test(rest);
+    // A workspace or prefix option takes the next word as its value.
+    const words = rest.matchAll(/\S+/g);
+    for (const word of words) {
+      if (/^(?:-w|-C|--workspace|--prefix)$/.test(word[0])) words.next();
+      else if (!word[0].startsWith('-')) {
+        scripts.push({ name: word[0], start: start + word.index, elsewhere });
+        break;
+      }
+    }
+  }
+  return scripts;
+}
+
 function missingScripts(line, scripts) {
-  return Array.from(line.text.matchAll(/\bnpm run(?:-script)?((?:\s+[^\s`&|;]+)+)/g), ([, given]) =>
-    given
-      .split(/\s--(?=\s|$)/)[0]
-      .trim()
-      .split(/\s+/),
-  )
-    .filter((words) => !words.some((word) => /^(?:-w|-C|--workspaces?|--prefix)(?:=|$)/.test(word))) // another package.json
-    .map((words) => words.find((word) => !word.startsWith('-'))?.replace(/[.,:)"'\]]+$/, ''))
-    .filter((script) => /^[\w:./-]+$/.test(script ?? '') && !Object.hasOwn(scripts, script));
+  const missing = [];
+  const commands = npmRuns(line.text);
+  if (!commands.length) return [];
+  const prose = line.lang === undefined ? line.text.replace(CODE_SPAN, (span) => ' '.repeat(span.length)) : '';
+  for (const { name, start, elsewhere } of commands) {
+    if (elsewhere) continue;
+    // In prose, "after npm run the tests" uses run as a verb. Keep literal commands in code.
+    if (/^(?:a|an|the)\s+\w/.test(prose.slice(start))) continue;
+    const script = /^["']/.test(name) ? unquote(name.replace(/[.,:)\]]+$/, '')) : name.replace(/[.,:)"'\]]+$/, '');
+    if (/^[\w:./-]+$/.test(script) && !Object.hasOwn(scripts, script)) missing.push(script);
+  }
+  return missing;
 }
 
 /** The list items and paragraphs of a file, each as its words without the list marker. */
