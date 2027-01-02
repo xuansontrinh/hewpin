@@ -143,10 +143,27 @@ export default function protect(pi, role) {
       if (waiting.delete(toolCallId) && !waiting.size) delete process.env.HEWPIN_PI_CONVERSATION;
     });
 
-  connect('agent_before_settle', 'the stop gate', async (event, run) => {
+  connect('agent_before_settle', 'the stop gate', async (event, run, _cwd, ctx) => {
     // Another extension already keeps the run going, or it failed, and going on would only repeat the error.
     if (event.continue || event.outcome !== 'completed') return;
-    const { blocked, stderr } = await run('stop-gate.mjs');
+    let willResume = false;
+    if (!role) {
+      pi.events.emit('background:will-resume', {
+        sessionId: ctx.sessionManager.getSessionId(),
+        respond(answer) {
+          if (
+            answer &&
+            typeof answer === 'object' &&
+            !Array.isArray(answer) &&
+            Object.getOwnPropertyDescriptor(answer, 'willResume')?.value === true
+          )
+            willResume = true;
+        },
+      });
+    }
+    const { blocked, stderr } = await run('stop-gate.mjs', {
+      background_tasks: willResume ? [{ status: 'running' }] : undefined,
+    });
     if (!blocked) return;
     const reason = { type: 'custom_message', customType: 'hewpin', content: stderr, display: true };
     return { entries: [...event.entries, reason], continue: true };
